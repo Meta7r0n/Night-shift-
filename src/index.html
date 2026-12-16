@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080a0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Nightshift • GT-R | 0.03</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23dcff3c' d='M0 38 16 10h10L10 38zm15 0 16-28h14L29 38z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M4 22V4m0 0q4-3 9-1t8-1v12q-4 2-8 1t-9 1Z"/><path stroke="none" fill="currentColor" d="M4 4q2-1.6 4.3-1.6v4Q6 6.5 4 8zm4.3 2.4q2.1-.3 4.3.6v4q-2.2-.8-4.3-.6zM12.6 3q2.2.8 4.3.6v4q-2.3.2-4.3-.6zm4.3 4.6q2.2-.2 4.1-1.6v4q-2 1.3-4.1 1.6zM4 12q2-1.5 4.3-1.6v4L4 16zm8.6-1q2 .7 4.3.6v4q-2.3.1-4.3-.6Z"/></symbol>
+<symbol id="key" viewBox="0 0 24 24"><path d="M14.8 14.5a6.3 6.3 0 1 0-5.4-5.3L2 16.6V22h5v-3h3v-3H12z"/><circle cx="16.7" cy="7.3" r="1.6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13-2q5 5 0 10m3-13q8 8 0 16"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13 0 6 6m0-6-6 6"/></symbol>
+<symbol id="pad" viewBox="0 0 24 24"><path d="M8 5h8c4 0 5 3 6 11q.3 5-4 2l-3-3H9l-3 3q-5 3-4-2C3 8 4 5 8 5Z"/><path d="M6 10h4M8 8v4m7-1h.3M18 9h.3" stroke-width="2"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+<symbol id="drag" viewBox="0 0 24 24"><path d="m2 20 7-16m13 16L15 4M12 6v2m0 3v3m0 3v4"/></symbol>
+<symbol id="drift" viewBox="0 0 24 24"><path d="M4 22c14-5-5-6 4-11M12 22c14-5-6-6 2-10"/><g transform="rotate(19 14 7)"><path d="m7 6 2-4h10l2 4v4H7zM7 6h14m-12 4v1m10-1v1"/></g></symbol>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zm0 2H2q0 7 5 7m11-7h4q0 7-5 7m-5 4v5m-4 0h8"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" stroke-width="3"/></symbol>
+<symbol id="pedal" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 7v10m4-10v10"/></symbol>
+<symbol id="loc" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+</defs></svg>
+<main id="app">
+<section id="home" class="view" aria-label="Garage">
+  <div class="backdrop" id="studio"><img src="assets/garage.webp" alt=""></div>
+  <div class="backdrop" id="sky"><img src="assets/bay.webp" alt=""></div>
+  <header>
+   <button id="brand" aria-label="Nightshift garage"><svg viewBox="0 0 61 38"><path fill="currentColor" stroke="none" d="M0 35 17 3h6L6 35zm10 0L27 3h10l-1 15L44 3h11L38 35H27l2-16-8 16z"/></svg>NIGHTSHIFT</button>
+   <nav aria-label="Main menu"><button data-tab="garage">Garage</button><button data-tab="events">Race</button><button data-tab="records">Records</button></nav>
+   <div class="tools"><button class="ic" id="help" title="Controls & settings" aria-label="Controls and settings"><svg><use href="#pad"/></svg></button><button class="ic audio" aria-label="Sound" title="Sound"></button><button class="ic" id="full" title="Fullscreen" aria-label="Fullscreen"><svg><use href="#expand"/></svg></button></div>
+  </header>
+  <div id="garage" class="pane">
+    <div id="turntable">
+     <canvas id="hero" role="img" aria-label="Selected car"></canvas>
+     <button id="orbit" title="Next angle · Q and E to rotate · Drag vertically to change height"><svg viewBox="0 0 30 18"><path d="M18 15c6-.6 10-2.5 10-5.4S22 4 15 4 2 6 2 9.4 7 15 13 15m-4-4 4 4-5 2"/></svg> Drag to rotate</button>
+    </div>
+    <div id="spec">
+     <div class="eyebrow"><i></i><span id="manufacturer"></span></div>
+     <h1 id="name"></h1>
+     <div id="ratings"></div>
+    </div>
+    <div id="rail">
+      <div id="lineage">
+       <div class="subhead"><button id="base" class="series">Lineage</button><button id="special" class="series">Editions</button><span class="keys" id="keys"></span></div>
+       <div id="timeline" aria-label="Choose car"></div>
+      </div>
+      <div id="cta"><div id="requirement" aria-live="polite"></div><button class="primary" id="raceBtn"></button></div>
+    </div>
+  </div>
+  <div id="events" class="pane listPane" hidden>
+    <div class="place eyebrow"><i></i>Yokohama &nbsp; / &nbsp; 00:32</div>
+    <h1>Bayside <em>Express</em></h1>
+    <div class="eventGrid" id="eventGrid"></div>
+    <div class="eventFoot"><span id="choice"></span><button class="under" id="change">Change car</button></div>
+  </div>
+  <div class="pane listPane" id="records" hidden>
+    <div class="eyebrow"><i></i>Bayside Express</div>
+    <h1>Personal <em>records</em></h1>
+    <div id="bests"></div>
+    <div class="eventFoot"><span id="stats"></span><button class="under" id="toRace">Select race</button></div>
+  </div>
+</section>
+<section id="road" class="view" hidden>
+ <canvas id="scene" aria-label="Race on Bayside Express"></canvas>
+ <div id="hud">
+   <div id="raceInfo"><div id="position"></div><div id="timer"></div></div>
+   <div id="progress"><div id="progressText"></div><div id="track"><div id="travel"></div></div></div>
+   <div id="tools2"><button class="ic audio" title="Sound" aria-label="Sound"></button><button class="ic" id="pauseBtn" aria-label="Pause" title="Pause"><svg><use href="#pause"/></svg></button></div>
+   <div id="prompt"><div id="big"></div><div id="hint"></div></div>
+   <div id="dash">
+     <div id="shiftCue"></div>
+     <div id="rev"><div id="rpm"></div></div>
+     <div id="speedRow"><div id="gear"></div><span id="speed">0</span><div id="unit">KM/H</div></div>
+     <div id="tank"><b>N₂O</b><div><div id="nitro"></div></div></div>
+   </div>
+   <div id="touch"><div id="steer">
+     <button data-act="left" aria-label="Turn left"><svg><use href="#left"/></svg></button>
+     <button data-act="right" aria-label="Turn right"><svg style="transform:rotate(180deg)"><use href="#left"/></svg></button>
+   </div>
+   <button data-act="up" aria-label="Shift up">Shift +</button>
+   <div id="pedals">
+     <button data-act="boost">N₂O</button>
+     <button data-act="slide">Drift</button>
+     <button data-act="brake">Brake</button>
+     <button data-act="gas"><svg><use href="#pedal"/></svg><span>Gas</span></button>
+   </div></div>
+   <div id="guide"></div>
+ </div>
+</section>
+<div id="shade" hidden>
+ <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="dialogtitle"></div>
+</div>
+<div id="toast" role="status" hidden></div>
+</main>
+<noscript>Open Nightshift in a browser with JavaScript enabled to play.</noscript>
+<script src="engine.js"></script>
+<script src="audio.js"></script>
+<script src="profiles.js"></script>
+<script src="mesh.js"></script>
+<script src="finish.js"></script>
+<script src="car.js"></script>
+<script src="road.js"></script>
+<script src="game.js"></script>
+</body></html>
