@@ -1,0 +1,45 @@
+# Nightshift GT-R · v0.03
+
+Bayside Express is one original, fictional night course inspired by Japanese waterfront expressways. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
+
+## Play
+
+On mobile, open the hosted game in your browser. For offline desktop play, open the bundled HTML in a modern browser. For development, open src/index.html or serve src/ as static files. The build uses no network dependencies. The gamepad icon opens the controls and settings.
+
+- Sprint covers 2.58 km with three rivals. Hold Shift for nitrous. Drift to recharge it.
+- Drag is a straight quarter-mile duel. Hold W or Gas through the countdown. Tap Space or Shift + as the rev bar turns green. The lane is held automatically.
+- Drift is a solo run with a 3,000-point goal. Turn and hold Space or Drift at speed. Straighten up to bank the combo. Hitting a wall loses any unbanked points.
+- W and S control gas and brake. A and D steer. The arrow keys work too. Esc or P pauses. R restarts.
+- On a phone, turn sideways and use both thumbs. Auto-gas is enabled for Sprint and Drift by default. The brake overrides it.
+- Start with the 1991 R32. Each finish earns a key while cars remain to earn. Spend it on an adjacent generation in the garage. Choose the 1973 Kenmeri, then 1971 Hakosuka, or go forward through the R33, R34 and R35.
+
+## Pier workshop
+
+Drag sideways to orbit or use Q and E. Drag vertically to raise or lower the camera. Tap the rotate icon to advance by 45 degrees. The first tap from the starting view gives a low side profile. Change cars to compare them from the same angle. Double-click or double-tap the car to reset the camera. Select any locked car to preview it. The Lineage tab shows the original six generations. The Editions tab contains four branches. Each costs one key after you own the corresponding car.
+
+| Base car | Edition | Distinguishing features |
+| --- | --- | --- |
+| R32 | 1990 R32 Nismo | Gunmetal finish, bumper vents and a second trunk lip |
+| R33 | 1996 R33 400R | Wider arches, lower ride height, rocker stripes and a dual-plane wing |
+| R34 | 2005 R34 Z-tune | Silver wide body, hood vents and six-spoke wheels |
+| R35 | 2024 R35 Nismo | Red body, dark roof, swan-neck rear wing and quad exhausts |
+
+The edition ratings feed into acceleration, top speed and lateral grip. Each variant is an original, stylized interpretation. Car performance is tuned for the game.
+
+Progress uses the current browser's local storage. The original storage key and six base car IDs are unchanged, so the same browser on the same site continues a v0.01 or v0.02 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
+
+## Build and test
+
+Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/runs.cjs` to simulate all 30 car and event combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+
+Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
+
+## Rendering and art
+
+Each generation has separate plan, side, roof, window and bumper sections. The profiles use longitudinal stations in millimetres measured forward from the rear bumper. The mesh builder converts them to metres and fits the trim to the body. Axles remain fixed when the front and rear overhangs are fitted. Special editions share the underlying platform with their base model.
+
+The dimensions are design targets. The sheet metal between landmarks, accessories and details are original approximations. Reference dimensions came from the Nissan Heritage Collection entries for the [Hakosuka](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline_hardtop_2000gt-r.html), [Kenmeri](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline_h_t_2000_kpgc110.html), [R32](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline_gt-r_1991.html) and [R34](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/280_skyline_gt-r_v-spec_ii.html), the [Nismo R33 and 400R specifications](https://www.nismo.co.jp/en/products/complete/400R/spec2.html) and the R35 owner's manual.
+
+The same models run in the garage and on the road. Lighting uses per-pixel normals, paint and glass reflection maps, and emissive lamps. Garage meshes have roughly 66,000 to 77,000 triangles. The game uses fewer samples of the same surfaces while racing. It skips hidden parts and can lower the road resolution when frames take too long. All art, fonts and code are bundled in the HTML file.
+
+The workshop backdrop and the city panorama are original generated illustrations. The new workshop uses an empty industrial bayside shed at sunset. The car, shadow and reflection are rendered by the game. The garage no longer uses car photographs. No commercial game assets were extracted.
