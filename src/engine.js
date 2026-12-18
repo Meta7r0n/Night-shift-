@@ -1,5 +1,5 @@
 'use strict';
-// Bayside Express. Distances in meters, velocities in meters per second.
+// Nightshift. Distances in meters, velocities in meters per second.
 const NS=(()=>{
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,damp=(a,b,k,dt)=>mix(a,b,1-Math.exp(-k*dt));
  const models=[
@@ -20,36 +20,7 @@ const NS=(()=>{
    abbr:id===0?'C10':id===1?'C110':parent?'R'+(30+family):code,
    vmax:49+speed*2.9+(id===9?1.6:0),torque:.74+accel*.033+(id===7||id===9?.02:0),gears:family===5?6:5}
  });
- const length=2580;
- const events=[
- {id:'sprint',label:'Sprint',icon:'flag',length,meta:'2.58 km  ·  4 drivers',copy:'Beat three rivals to the harbor. Drift through bends to refill nitrous.',target:'Finish first'},
- {id:'drag',label:'Drag',icon:'drag',length:402.336,meta:'¼ mile  ·  Duel',copy:'Hold the gas from the countdown. Shift in the green to beat your rival.',target:'Win the duel'},
- {id:'drift',label:'Drift',icon:'drift',length,meta:'2.58 km  ·  Solo',copy:'Steer and hold Drift. Straighten out to bank points before you hit a wall.',target:'Bank 3,000 pts'}];
- const bends=[[434,639,.76],[690,943,-1.14],[1010,1150,.56],[1170,1350,.76],[1420,1620,-.84],[1705,1850,-.53],[1880,2030,.59],[2090,2240,-.68],[2245,2400,.7]];
- function heading(s){
-  let a=0;
-  for(const [start,end,turn] of bends){
-   if(s<=start)break;
-   if(s>=end)a+=turn;
-   else {a+=turn*(.5-.5*Math.cos((s-start)/(end-start)*Math.PI));break}
-  }return a
- }
- function curve(s){
-  for(const [start,end,turn] of bends){
-   if(s<start)return 0;
-   if(s<end)return .5*Math.PI*turn/(end-start)*Math.sin((s-start)*Math.PI/(end-start))
-  }return 0
- }
- function height(s){return 2.6*Math.sin(s*.0065)+1.55*Math.sin(s*.014-1.8)+.65*Math.sin(s*.022)}
- const path=[];let px=0,pz=-80;
- for(let s=-80;s<length+740;s+=2){
-  let a=heading(s);path.push({x:px,z:pz,y:height(s),a,cos:Math.cos(a),sin:Math.sin(a)});
-  px+=2*Math.sin(heading(s+1));pz+=2*Math.cos(heading(s+1))
- }
- function at(s){
-  let t=clamp((s+80)*.5,0,path.length-1.01),i=t|0,p=path[i],n=path[i+1];t-=i;
-  return {x:mix(p.x,n.x,t),z:mix(p.z,n.z,t),y:mix(p.y,n.y,t),a:mix(p.a,n.a,t),cos:mix(p.cos,n.cos,t),sin:mix(p.sin,n.sin,t)}
- }
+ const {venues,events,bay:{curve,heading,at,height}}=typeof module!=='undefined'?require('./tracks.js'):Routes;
  function time(sec){const ms=Math.round(sec*1000);return Math.floor(ms/60000)+':'+String((ms/1000|0)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')}
  function prerequisite(id){return models[id].parent??(id===2?2:id<2?id+1:id-1)}
  function reachable(save,id){return !!models[id]&&!save.owned.includes(id)&&save.owned.includes(prerequisite(id))}
@@ -57,8 +28,8 @@ const NS=(()=>{
  function reward(save,race){
   if(!race.done||race.paid)return {record:false,key:false};
   race.paid=true;
-  const ev=race.mode,score=ev==='drift'?race.points:race.t;
-  const prev=save.records[ev],record=!prev||(ev==='drift'?score>prev.value:score<prev.value);
+  const ev=race.event.key,score=race.solo?race.points:race.t;
+  const prev=save.records[ev],record=!prev||(race.solo?score>prev.value:score<prev.value);
   if(record)save.records[ev]={value:score,car:race.model.id};
   if(race.won)save.wins[ev]=(save.wins[ev]||0)+1;
   save.finishes++;
@@ -68,8 +39,13 @@ const NS=(()=>{
  }
  const blank=()=>({owned:[2],active:2,keys:0,records:{},wins:{},finishes:0,mph:false,auto:true,audio:true,cam:0,music:true});
  class Race{
-  constructor(id,mode){
-   this.model=models[id];this.mode=mode;this.event=events.find(e=>e.id===mode);
+  constructor(id,eventId,venueId='bay'){
+   this.venue=venues.find(v=>v.id===venueId);
+   this.event=this.venue.events.find(e=>e.id===eventId);
+   this.route=this.event.route;this.garage=!!this.event.gates;
+   this.gateIndex=0;this.hits=0;this.clean=0;this.knocked=new Set();this.outside=false;
+   const mode=this.event.mode;
+   this.model=models[id];this.mode=mode;
    this.drag=mode==='drag';this.solo=mode==='drift';this.target=this.event.length;this.t=-3.1;
    this.s=0;this.x=this.solo?0:-2.25;this.v=0;this.vx=0;this.rpm=.16;this.gear=1;
    this.steer=0;this.yaw=0;this.slide=0;this.roll=0;this.brake=false;this.gas=false;
@@ -100,13 +76,30 @@ const NS=(()=>{
    if(this.pending>5){this.points+=Math.round(this.pending);this.message('+'+Math.round(this.pending).toLocaleString('en-US')+'  banked',.85)}
    this.chain=0;this.pending=0
   }
+  // Check every crossing once, including gates crossed within a long frame.
+  gates(){
+   const cones=this.event.gates;
+   while(this.gateIndex<cones.length&&cones[this.gateIndex].s<=this.s+2.3){
+    const i=this.gateIndex++,gate=cones[i],dx=this.x+1.1*Math.sin(this.yaw)-gate.center;
+    const gap=gate.width-Math.abs(dx),hit=Math.abs(gap)<1.15+.75*Math.abs(Math.sin(this.yaw));
+    const missed=gap<0;
+    if(hit||missed){
+     if(hit)this.knocked.add(2*i+(dx>0?1:0));
+     if(this.cd<=0&&(hit||!this.outside)){
+      this.hits++;this.shock=.24;this.cd=.32;this.v*=.9;this.wall=0;
+      this.cues.push('bump');this.message(hit?'Cone hit · Combo lost':'Outside cones · Combo lost',.76)
+     }
+     this.chain=this.pending=0;this.outside=missed;this.recover=dx>0?'Left':'Right'
+    }else{this.clean++;this.outside=false}
+   }
+  }
   rivals(dt){
    for(const a of this.ai){
     const i=a.i;
     if(this.drag){
-     if(this.t>.17)a.v+=dt*(9.8-.106*a.v)
+     if(this.t>.17)a.v+=dt*((this.venue.id==='mid'?9.36:9.8)-.106*a.v)
     }else{
-     const bend=curve(a.s+38);
+     const bend=this.route.curve(a.s+38);
      const pace=[58,64,55][i]+3.2*Math.sin(a.s*.008+i*1.2)-Math.abs(bend)*1460;
      a.v+=dt*clamp((pace-a.v)*1.3,-10,8.85+i*.14-a.v*.08);
      let lane=(i===1?-1:1)*(2.48+1.1*Math.sin(.011*a.s+2*i))+bend*95;
@@ -137,7 +130,7 @@ const NS=(()=>{
    if(this.t<0){this.rpm=damp(this.rpm,this.gas?.68+.055*Math.sin(this.t*24):.15,9,dt);return}
    this.cd-=dt;this.shiftLock-=dt;this.pop-=dt;this.shock=Math.max(0,this.shock-2.4*dt);this.cool-=dt;
    let {model:m,v}=this;
-   let bend=curve(this.s+5),input=this.drag?0:Number(!!k.right)-Number(!!k.left);
+   let bend=this.route.curve(this.s+(this.garage?2:5)),input=this.drag?0:Number(!!k.right)-Number(!!k.left);
    this.steer=damp(this.steer,input,input?7:10,dt);
    const sliding=!this.drag&&k.slide&&v>11&&(Math.abs(this.steer)>.23||Math.abs(this.slide)>.45&&Math.abs(bend)>.0022);
    const side=Math.abs(this.steer)>.23?Math.sign(this.steer):Math.sign(bend);
@@ -146,7 +139,7 @@ const NS=(()=>{
    this.boost=this.mode==='sprint'&&k.boost&&this.gas&&this.tank>.002&&v>6;
    this.burst=damp(this.burst,this.boost?1:0,7,dt);
    if(this.boost){this.tank=Math.max(0,this.tank-dt*.24);if(this.tank<.003)this.tank=0}
-   let max=m.vmax+(this.boost?12:0);
+   let max=this.garage?(this.route.ramp(this.s)?16:20)+(m.speed-8)*.4:m.vmax+(this.boost?12:0);
    const acc=this.gas?Math.max(0,(9.7-v*.066-v*v*.00081)*power)*(this.shiftLock>0?.07:1):-2.75-v*.035;
    let dragLoss=Math.abs(this.steer)*v*.021+slip*(2.3+v*.05)+(this.brake?14.5:0);
    if(this.boost)dragLoss-=12;
@@ -156,37 +149,42 @@ const NS=(()=>{
     if(v>limit*.93&&this.gear<m.gears){this.gear++;this.shiftLock=.115;this.pop=.085;this.cues.push('shift')}
     else if(this.gear>1&&v<this.limits[this.gear-2]*.71){this.gear--;this.shiftLock=.12}
    }
-   this.v=clamp(v+(acc-dragLoss)*dt,0,this.drag?limit:m.vmax+12);
+   this.v=clamp(v+(acc-dragLoss)*dt,0,this.drag?limit:this.garage?Math.max(max,v-dt*5):m.vmax+12);
    const rev=this.v/this.limits[this.gear-1];
    this.rpm=damp(this.rpm,clamp(Math.max(this.gas?.28:.13,rev)+slip*.105,.12,1),16,dt);
    if(this.drag&&rev>.997)this.rpm=.989+.011*Math.sin(this.t*62);
-   let response=clamp(this.v/18,0,1);
-   let push=bend*this.v*this.v*.34*(1.28-m.grip*.04);
+   let response=clamp(this.v/(this.garage?12:18),0,1);
+   let push=bend*this.v*this.v*(this.garage?.231:.34)*(1.28-m.grip*.04);
    let steerPower=(7.8+(m.grip-7)*.33+.015*this.v)*response;
+   // Hold a controllable drift through the constant-radius parking turns.
+   // Countersteering retains full authority for the exit and the slalom.
+   if(this.garage&&bend&&this.steer>0)steerPower=mix(steerPower,Math.max(4.2,push+1.25),slip*.85);
    let targetX=steerPower*(this.steer*(1-slip*.28)+this.slide*.25)-push;
    this.vx=damp(this.vx,targetX,(5.1+.16*m.grip)*(1-.6*slip),dt);
    this.x+=this.vx*dt;
    this.yaw=damp(this.yaw,(this.steer*.122+this.slide*.47)*response,8,dt);
    this.roll=damp(this.roll,(this.steer+this.slide*.65)*.044*response,5,dt);
-   if(Math.abs(this.x)>6.37){
-    let dir=Math.sign(this.x);this.x=dir*6.37;
+   const edge=this.garage?8.26:6.37;
+   if(Math.abs(this.x)>edge){
+    let dir=Math.sign(this.x);this.x=dir*edge;
     if(this.cd<=0&&this.v>5)this.contact(dir,.85);
     else {this.vx=-dir*1.1;this.v*=1-.7*dt}
    }
-   if(slip>.32&&this.v>10&&this.cd<0&&sliding){
+   if(this.garage)this.gates();
+   if(!this.outside&&slip>.32&&this.v>10&&this.cd<0&&sliding){
     this.chain+=dt;this.mult=Math.min(4,1+Math.floor(this.chain/1.25));
     const inTurn=Math.abs(bend)>.0016&&Math.sign(bend)===Math.sign(this.slide);
-    this.pending+=dt*slip*this.v*(inTurn?4:1)*this.mult;
+    this.pending+=dt*slip*this.v*(this.garage?(inTurn?5:3):inTurn?4:1)*this.mult;
     this.tank=clamp(this.tank+dt*slip*.2,0,1);this.cool=.5;
    }else if(this.cool<=0&&this.pending>0)this.bank();
    this.s+=this.v*dt;this.rivals(dt);
    if(this.s>=this.target){
     this.t-=(this.s-this.target)/this.v;this.s=this.target;this.bank();
     this.place=1+this.ai.filter(a=>a.finished&&a.finished<this.t).length;
-    this.won=this.solo?this.points>=3000:this.place===1;this.done=true;this.cues.push('finish')
+    this.won=this.solo?this.points>=this.event.goal:this.place===1;this.done=true;this.cues.push('finish')
    }
   }
  }
- return {Race,time,clamp,damp,mix,curve,heading,at,height,models,events,blank,reward,prerequisite,reachable,unlock}
+ return {Race,time,clamp,damp,mix,curve,heading,at,height,models,events,venues,blank,reward,prerequisite,reachable,unlock}
 })();
 if(typeof module!=='undefined')module.exports=NS;

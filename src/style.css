@@ -242,3 +242,39 @@ nav button.active:after{content:'';background:var(--acid);width:100%;height:3px;
 @media(min-aspect-ratio:19/10){
  #studio img{top:-6%;object-position:65% 60%}
 }
+/* Venues stay in the same position when comparing times and starting an event. */
+.routes{display:flex;align-items:stretch;gap:clamp(14px,3vw,64px);margin-bottom:clamp(12px,3.7vh,58px);border-bottom:1px solid var(--hair)}
+.routes button{color:#d1d9e7;font-size:clamp(14px,1.25vw,22px);text-transform:uppercase;font-weight:700;letter-spacing:.11em;padding:.75em .2em;border-bottom:3px solid transparent}
+.routes button[aria-pressed=true]{border-color:var(--acid);color:var(--acid)}
+.routes button:hover{color:white}
+.listPane h1{margin-bottom:3vh}
+.eventGrid.layouts{grid-template-columns:1fr 1fr}
+#gateStatus{color:var(--acid);font:bold clamp(12px,1vw,16px) Text;letter-spacing:.06em;text-transform:uppercase}
+#gateStatus:empty{display:none}
+@media(max-aspect-ratio:1.0999){
+ .routes{justify-content:space-between;gap:4px;margin-bottom:2.4vh}
+ .routes button{font-size:clamp(13px,3.55vw,17px);letter-spacing:.055em}
+ .listPane{padding-top:2vh}
+ .eventGrid.layouts{grid-template-columns:1fr}
+ .listPane h1{margin-bottom:2vh}
+ .event{padding:1.65vh 3.7vw;gap:.72vh 9px}
+ .event svg{top:1.7vh;width:22px}
+ .event p{font-size:clamp(14px,1.86vh,18px)}
+ #gateStatus{font-size:11px}
+ .layouts .raceType{font-size:min(6.4vw,32px)}
+ #progress{top:calc(var(--edge) + 95px)}
+}
+@media(max-height:590px) and (min-aspect-ratio:1.1){
+ .routes{margin:0 0 2vh;gap:4vw}
+ .routes button{padding:.5em .1em;font-size:13px}
+ .listPane h1{margin:.3vh 0 2vh;font-size:9.1vh}
+ .listPane{padding:1vh var(--sx) 2vh}
+ .district{display:flex;align-items:center;gap:20px;flex-direction:row-reverse;justify-content:flex-end}
+ .district .eyebrow{margin-bottom:2vh;letter-spacing:.04em;font-size:11px}
+ .eventFoot{margin-top:1.5vh}
+ #gateStatus{font-size:11px}
+}
+@media(max-width:365px){.event svg{display:none}}
+.listPane{justify-content:flex-start;padding-top:clamp(18px,6vh,100px)}
+@media(max-aspect-ratio:1.0999){.listPane{padding-top:2.4vh}}
+@media(min-aspect-ratio:1.1) and (max-height:590px){.listPane{padding-top:2vh}}

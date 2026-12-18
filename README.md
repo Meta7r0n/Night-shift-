@@ -1,17 +1,33 @@
-# Nightshift GT-R · v0.03
+# Nightshift GT-R · v0.04
 
-Bayside Express is one original, fictional night course inspired by Japanese waterfront expressways. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
+Three venues share a fictional version of Yokohama at night. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
 ## Play
 
 On mobile, open the hosted game in your browser. For offline desktop play, open the bundled HTML in a modern browser. For development, open src/index.html or serve src/ as static files. The build uses no network dependencies. The gamepad icon opens the controls and settings.
 
-- Sprint covers 2.58 km with three rivals. Hold Shift for nitrous. Drift to recharge it.
-- Drag is a straight quarter-mile duel. Hold W or Gas through the countdown. Tap Space or Shift + as the rev bar turns green. The lane is held automatically.
-- Drift is a solo run with a 3,000-point goal. Turn and hold Space or Drift at speed. Straighten up to bank the combo. Hitting a wall loses any unbanked points.
+Choose **Race**, then tap **Bayside**, **Midtown** or **Pier 9**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start in Midtown.
+
+| Venue | Events | Course |
+| --- | --- | --- |
+| Bayside Express | Sprint, Drag, Drift (3,000 pts) | 2.58 km around the harbor or a quarter-mile duel |
+| Midtown Run | Sprint, Drag, Drift (4,500 pts) | 3.18 km through 14 bends under the elevated railway or a half-mile duel on Central Avenue |
+| Pier 9 Garage | Deck Flow (2,400 pts), Switchback (3,200 pts) | 1.22 km from the rooftop down three ramps to P1 |
+
+- In Sprint, beat three rivals. Hold Shift for nitrous. Drift to recharge it.
+- Drag is a straight duel. Hold W or Gas through the countdown. Tap Space or Shift + as the rev bar turns green. The lane is held automatically.
+- Drift is a solo score run. Turn and hold Space or Drift at speed. Straighten up to bank the combo. Hitting a wall loses any unbanked points.
 - W and S control gas and brake. A and D steer. The arrow keys work too. Esc or P pauses. R restarts.
 - On a phone, turn sideways and use both thumbs. Auto-gas is enabled for Sprint and Drift by default. The brake overrides it.
 - Start with the 1991 R32. Each finish earns a key while cars remain to earn. Spend it on an adjacent generation in the garage. Choose the 1973 Kenmeri, then 1971 Hakosuka, or go forward through the R33, R34 and R35.
+
+## Pier 9 drift course
+
+Start with Deck Flow to learn the two sweeping turns on each deck. Try Switchback for a tighter slalom. Steer between the orange cones and release Drift to bank points. Clipping a cone costs speed and drops the active combo. Rejoin the marked lane to score again. Banked points stay safe.
+
+The four decks share a fixed footprint in `src/tracks.js`. Each ramp descends 4.8 m over 48 m. To add a layout, add a named entry to `patterns` and a Pier 9 event with the matching unique ID and goal. Each row gives distance along the deck, lane center offset (positive to the right) and half-width, all in metres. Cover 0 to 320 m with matching endpoints. The game interpolates a gate every 4 m and mirrors offsets on alternate decks. Both the renderer and the scoring system read these gates.
+
+Future tournament rounds can rotate layouts without changing the building. Planned mountain passes would climb inland with views back toward this skyline. Tournament play, in-game cone editing and mountain roads are outside this build.
 
 ## Pier workshop
 
@@ -26,11 +42,11 @@ Drag sideways to orbit or use Q and E. Drag vertically to raise or lower the cam
 
 The edition ratings feed into acceleration, top speed and lateral grip. Each variant is an original, stylized interpretation. Car performance is tuned for the game.
 
-Progress uses the current browser's local storage. The original storage key and six base car IDs are unchanged, so the same browser on the same site continues a v0.01 or v0.02 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
+Progress uses the current browser's local storage. The original storage key and six base car IDs are unchanged, so the same browser on the same site continues a v0.01 through v0.03 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
 
 ## Build and test
 
-Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/runs.cjs` to simulate all 30 car and event combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/tracks.cjs` to simulate all 80 car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the original 30 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
 

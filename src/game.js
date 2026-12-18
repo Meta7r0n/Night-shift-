@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id),all=sel=>Array.from(document.querySelectorAll(sel));
  const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
- const {models,events,time}=NS;
+ const {models,time}=NS;
  const storeId='nightshift-gtr-v1',num=n=>Math.round(n).toLocaleString('en-US');
  let save=NS.blank(),local=true;
  try{
@@ -100,17 +100,33 @@
   Sound.cue('select');garage()
  }
  function score(mode,value){return mode==='drift'?num(value)+' pts':time(value)}
+ let venue=NS.venues.find(v=>v.id===save.venue)||NS.venues[1];
+ function selectVenue(container,records){
+  const head=$(container),words=venue.name.split(' '),accent=words.pop();
+  head.innerHTML='<div class="routes" role="group" aria-label="Select course">'+
+   NS.venues.map(v=>'<button data-route="'+v.id+'" aria-pressed="'+(v===venue)+'">'+v.short+'</button>').join('')+
+   '</div><div class="district"><div class="eyebrow"><i></i>Yokohama &nbsp; / &nbsp; '+(records?'Personal records':venue.area)+'</div><h1>'+words.join(' ')+' <em>'+accent+'</em></h1></div>';
+  head.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+   venue=NS.venues.find(v=>v.id===b.dataset.route);
+   save.venue=venue.id;persist();Sound.cue('select');
+   if(records)recordsView();else eventsView();
+   head.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+  })
+ }
  function eventsView(){
+  selectVenue('raceCourses',false);
+  $('eventGrid').classList.toggle('layouts',venue.id==='pier');
   const a=models[save.active];$('choice').textContent=a.year+'  /  '+a.nick+' GT-R';
-  $('eventGrid').innerHTML=events.map(e=>{
-   let pb=save.records[e.id];return '<button class="event" data-event="'+e.id+'">'+icon(e.icon)+'<div class="raceType">'+e.label+'</div><div class="raceMeta">'+e.meta+'</div><p>'+e.copy+'</p><div class="raceMeta go">'+(pb?'PB  '+score(e.id,pb.value):e.target)+'</div></button>'
+  $('eventGrid').innerHTML =venue.events.map(e=>{
+   let pb=save.records[e.key];return '<button class="event" data-event="'+e.id+'">'+icon(e.icon)+'<div class="raceType">'+e.label+'</div><div class="raceMeta">'+e.meta+'</div><p>'+e.copy+'</p><div class="raceMeta go">'+(pb?'PB  '+score(e.mode,pb.value):e.target)+'</div></button>'
   }).join('');
   all('[data-event]').forEach(b=>b.onclick=()=>start(b.dataset.event))
  }
  function recordsView(){
-  $('bests').innerHTML=events.map(e=>{
-   let a=save.records[e.id],n=save.wins[e.id]||0;
-   return '<div class="row"><b>'+e.label+'</b><b><em>'+(a?score(e.id,a.value):'—')+'</em></b><span class="rank">'+(a?models[a.car].nick:'No runs')+'</span><span class="rank '+(n?'gold':'')+'">'+(n?icon('cup')+' '+n+(n===1?' win':' wins'):e.target)+'</span></div>'
+  selectVenue('recordCourses',true);
+  $('bests').innerHTML =venue.events.map(e=>{
+   let a=save.records[e.key],n=save.wins[e.key]||0;
+   return '<div class="row"><b>'+e.label+'</b><b><em>'+(a?score(e.mode,a.value):'—')+'</em></b><span class="rank">'+(a?models[a.car].nick:'No runs')+'</span><span class="rank '+(n?'gold':'')+'">'+(n?icon('cup')+' '+n+(n===1?' win':' wins'):e.target)+'</span></div>'
   }).join('');
   $('stats').innerHTML='<span>'+save.finishes+' finishes</span><span>'+save.owned.length+' / '+models.length+' cars</span>'
  }
@@ -149,7 +165,7 @@
   let text=touch?
     '<p>Steer with your left thumb. Hold Drift while turning, then release it to bank points. Auto-gas works in Sprint and Drift. For Drag, hold Gas and tap Shift + in the green.</p>':
     ctrl('Steer','A / D  or  ← / →')+ctrl('Gas and brake','W / S  or  ↑ / ↓')+ctrl('Drift or drag shift','Space')+ctrl('Nitrous in Sprint','Shift')+ctrl('Pause / restart','Esc / R');
-  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Each finish earns a key. Unlock the next generation in either direction or choose an edition of a car you own.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  0.03',hideModal);bindPrefs()
+  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Each finish earns a key. Unlock the next generation in either direction or choose an edition of a car you own.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  0.04',hideModal);bindPrefs()
  }
  $('help').onclick=settings;
  $('shade').onclick=e=>{if(e.target===$('shade')&&popup==='settings')hideModal()};
@@ -182,13 +198,17 @@
    if(popup==='settings')hideModal();else if(state==='pause')resume();else if(state==='race')pause();else if(tab!=='garage')home('garage');
    return
   }
-  if(state!=='home'&&key==='KeyR'&&!e.repeat){start(r.mode);return}
+  if(state!=='home'&&key==='KeyR'&&!e.repeat){start(r.event.id);return}
   if(state==='race'&&key in keyMap){
    e.preventDefault();down.add(key);if(r.drag&&key==='Space'&&!e.repeat)r.shift()
   }else if(state==='home'&&!popup){
+   if(tab!=='garage'&&(key==='ArrowRight'||key==='ArrowLeft')){
+    e.preventDefault();const next=(NS.venues.indexOf(venue)+(key==='ArrowRight'?1:2))%3;
+    $(tab).querySelectorAll('[data-route]')[next].click();return
+   }
    if(tab==='garage'&&(key==='KeyQ'||key==='KeyE')){angle+=key==='KeyE'?.202:-.202;redraw()}
    if(tab==='garage'&&(key==='ArrowRight'||key==='ArrowLeft')){e.preventDefault();choose(selected+(key==='ArrowRight'?1:-1))}
-   if(key==='Enter'&&!e.repeat&&!document.activeElement.matches('button')){if(tab==='garage')$('raceBtn').click();else if(tab==='events')start('sprint')}
+   if(key==='Enter'&&!e.repeat&&!document.activeElement.matches('button')){if(tab==='garage')$('raceBtn').click();else if(tab==='events')start(venue.events[0].id)}
   }
  });
  document.addEventListener('contextmenu',e=>{if(r)e.preventDefault()});
@@ -204,6 +224,7 @@
  function layout(){
   if(!r)return;
   $('road').className='view '+r.mode+(touch?' touch':'')+(save.auto?' auto':'');
+  $('scene').setAttribute('aria-label',r.event.label+' at '+venue.name);
   $('unit').textContent=save.mph?'MPH':'KM/H';
   $('guide').innerHTML=r.drag?'<b>W</b> Gas　<b>SPACE</b> Shift up　<b>ESC</b> Pause':
    '<b>W S</b> Gas / brake　<b>A D</b> Steer　<b>SPACE</b> Drift　'+(r.solo?'':'<b>SHIFT</b> N₂O　')+'<b>ESC</b> Pause';
@@ -213,15 +234,15 @@
  function start(mode){
   wake();Sound.reset();clear();hideModal();$('toast').hidden=true;
   if(document.activeElement?.blur)document.activeElement.blur();
-  state='race';r=new NS.Race(save.active,mode);quality=1;slow=0;
+  state='race';r=new NS.Race(save.active,mode,venue.id);quality=1;slow=0;
   $('road').hidden=false;$('home').hidden=true;layout();run()
  }
  function run(){stopLoop();prevTime=performance.now();schedule()}
  function pause(){
   if(state!=='race')return;
   state='pause';clear();stopLoop();Sound.mix(null);
-  modal('pause','Paused','<div id="prefs">'+prefs()+'</div><div class="actions"><button class="primary" id="resume">Resume</button><button class="primary alt" id="restart">Restart</button><button class="under" id="leave">Exit to garage</button></div>',r.event.label+' / '+time(Math.max(0,r.t)),resume);
-  $('resume').onclick=resume;$('restart').onclick=()=>start(r.mode);$('leave').onclick=()=>home('garage');bindPrefs()
+  modal('pause','Paused','<div id="prefs">'+prefs()+'</div><div class="actions"><button class="primary" id="resume">Resume</button><button class="primary alt" id="restart">Restart</button><button class="under" id="leave">Exit to garage</button></div>',venue.name+' / '+r.event.label+' / '+time(Math.max(0,r.t)),resume);
+  $('resume').onclick=resume;$('restart').onclick=()=>start(r.event.id);$('leave').onclick=()=>home('garage');bindPrefs()
  }
  function resume(){hideModal();wake();state='race';run()}
  $('pauseBtn').onclick=pause;
@@ -229,24 +250,27 @@
   state='done';stopLoop();clear();Sound.mix(null);const result=NS.reward(save,r);persist();
   let eventScore=r.solo?r.points:r.t;
   let head=r.solo?(r.won?'Target cleared':'Drift complete'):['','1st place','2nd place','3rd place','4th place'][r.place];
-  let stats=ctrl(r.solo?'Drift score':'Finish time',score(r.mode,eventScore))+ctrl('Personal best',score(r.mode,save.records[r.mode].value)+(result.record?'  •  New':''));
+  let stats=ctrl(r.solo?'Drift score':'Finish time',score(r.mode,eventScore))+ctrl('Personal best',score(r.mode,save.records[r.event.key].value)+(result.record?'  •  New':''));
   if(r.drag)stats+=ctrl('Perfect shifts',r.perfect+' / '+(r.gear-1));
-  if(r.solo)stats+=ctrl('Target','3,000 pts');
+  if(r.solo)stats+=ctrl('Target',num(r.event.goal)+' pts');
+  if(r.garage)stats+=ctrl('Clean gates',r.clean+' / '+r.event.gates.length)+ctrl('Cone or boundary penalties',r.hits);
   if(result.key){
    const picks=models.filter(m=>NS.reachable(save,m.id)).map(m=>m.nick);
    const options=picks.length===3?picks.slice(0,2).join(', ')+', or '+picks[2]:picks.join(' or ');
    stats+='<p><em>'+icon('key')+'  Key earned.</em> '+(picks.length>3?picks.length+' cars are ready to unlock in the garage.':'Unlock the '+options+' in the garage.')+'</p>'
   }else if(save.keys)stats+='<p><em>'+save.keys+' '+(save.keys===1?'key':'keys')+' ready.</em> Visit the garage to unlock a car.</p>';
   if(!local)stats+='<p>Progress is available for this session only.</p>';
-  modal('results',head,stats+'<div class="actions"><button id="back" class="primary">Garage</button><button class="primary alt" id="again">Race again</button><button class="under" id="switch">Change event</button></div>',r.event.label+'  /  '+r.model.nick);
-  $('back').onclick=()=>home('garage');$('again').onclick=()=>start(r.mode);$('switch').onclick=()=>home('events')
+  modal('results',head,stats+'<div class="actions"><button id="back" class="primary">Garage</button><button class="primary alt" id="again">Race again</button><button class="under" id="switch">Change event</button></div>',venue.name+' / '+r.event.label+' / '+r.model.nick);
+  $('back').onclick=()=>home('garage');$('again').onclick=()=>start(r.event.id);$('switch').onclick=()=>home('events')
  }
  const show=(id,value)=>{const el=$(id);if(el.textContent!==String(value))el.textContent=value};
  let prior='';
  function hud(){
-  let pos=r.solo?num(r.points)+' <small>/ 3,000</small>':r.place+' <small>/ '+(r.ai.length+1)+'</small>';
+  let pos=r.solo?num(r.points)+' <small>/ '+num(r.event.goal)+'</small>':r.place+' <small>/ '+(r.ai.length+1)+'</small>';
   if(pos!==prior){$('position').innerHTML=pos;prior=pos}
-  show('timer',time(Math.max(r.t,0)));show('progressText',r.event.label+'  /  '+Math.floor(r.s/r.target*100)+'%');
+  show('timer',time(Math.max(r.t,0)));const segment=r.garage?(r.route.ramp(r.s)?'Ramp to P'+(r.route.level(r.s)-1):r.s<320?'Rooftop':'Deck P'+r.route.level(r.s)):r.event.label;
+  show('gateStatus',r.garage?r.clean+' / '+r.event.gates.length+' clean':'');
+  show('progressText',segment+'  /  '+Math.floor(r.s/r.target*100)+'%');
   $('travel').style.width=(r.s/r.target*100)+'%';
   show('speed',Math.round(r.v*(save.mph?2.236936:3.6)));show('gear',r.gear);
   const green=r.rpm>=.82&&r.rpm<=.96,shift=r.drag&&r.gear<r.model.gears&&r.t>=0;
@@ -262,7 +286,9 @@
   else if(shift&&r.rpm>=.82){text='Shift +';hint=touch?'Tap Shift +':'Press Space'}
   else if(r.pending>5){text='+'+num(r.pending);hint='Drift   ×'+r.mult+'   /   Release to bank'}
   else if(r.noteUntil>r.t)hint=r.note;
-  else if(r.solo&&r.s>315&&r.s<570&&!r.points)hint=touch?'Steer + Drift':'Steer + Space';
+  else if(r.solo&&r.s>(r.garage?35:315)&&r.s<(r.garage?100:570)&&!r.points)hint=touch?'Steer + Drift':'Steer + Space';
+  if(r.garage&&r.t<0)hint=(touch?(save.auto?'Auto-gas':'Hold Gas'):'Hold W')+'  /  Drift between cones';
+  if(r.garage&&r.outside&&r.t>1)hint='Steer '+r.recover+' to rejoin';
   show('big',text);show('hint',hint)
  }
  function loop(now){

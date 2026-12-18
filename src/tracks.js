@@ -1,0 +1,99 @@
+'use strict';
+// Track space is measured along the centre line, in metres. Right is positive.
+const Routes=(()=>{
+ const {sin,cos,PI}=Math, clamp=t=>Math.max(0,Math.min(1,t)),mix=(a,b,t)=>a+(b-a)*t;
+ const bayBends=[[434,639,.76],[690,943,-1.14],[1010,1150,.56],[1170,1350,.76],[1420,1620,-.84],[1705,1850,-.53],[1880,2030,.59],[2090,2240,-.68],[2245,2400,.7]];
+ const midBends=[[152,325,-.86],[364,580,1.31],[638,774,-.61],[835,957,.54],[1050,1260,-1.33],[1300,1440,.73],[1510,1710,.92],[1760,1930,-1.04],[1970,2116,.65],[2140,2260,-.64],[2300,2490,-.82],[2540,2740,1.17],[2810,2940,.53],[2950,3060,-.52]];
+ function road(length,bends,height){
+  function heading(s){
+   let angle=0;
+   for(const [a,b,t] of bends){
+    if(s<=a)break;
+    if(s>=b)angle+=t;
+    else {angle+=t*(.5-.5*cos((s-a)/(b-a)*PI));break}
+   }
+   return angle
+  }
+  function curve(s){
+   for(const [a,b,t] of bends){
+    if(s<a)return 0;
+    if(s<b)return .5*PI*t/(b-a)*sin((s-a)*PI/(b-a))
+   }return 0
+  }
+  const samples=[];let x=0,z=-80;
+  for(let s=-80;s<length+740;s+=2){
+   const a=heading(s);samples.push({x,z,y:height(s),a,cos:cos(a),sin:sin(a)});
+   x+=2*sin(heading(s+1));z+=2*cos(heading(s+1))
+  }
+  function at(s){
+   let t=Math.min(samples.length-1.01,Math.max(0,(s+80)*.5)),i=t|0,p=samples[i],n=samples[i+1];t-=i;
+   return {x:mix(p.x,n.x,t),z:mix(p.z,n.z,t),y:mix(p.y,n.y,t),a:mix(p.a,n.a,t),cos:mix(p.cos,n.cos,t),sin:mix(p.sin,n.sin,t)}
+  }
+  return {at,curve,heading,height,length}
+ }
+ const bay=road(2580,bayBends,s=>2.6*sin(s*.0065)+1.55*sin(s*.014-1.8)+.65*sin(s*.022));
+ const mid=road(3180,midBends,s=>1.6*sin(s*.008)+.94*sin(s*.017)-2.6*sin(s*.004));
+ const strip=road(804.672,[],s=>.24*sin(s*.012));
+ // A single stadium plan stacked four times. Each transfer descends 4.8 m.
+ const lap=320,rad=64/PI,depth=4.8,finish=3*lap+264;
+ const local=s=>((s%lap)+lap)%lap;
+ function level(s){return 4-Math.min(3,Math.max(0,Math.floor(s/lap)))}
+ function ramp(s){return s>=272&&s<960&&local(s)>=272}
+ function height(s){
+  if(s<=0)return 0;
+  const t=ramp(s)?(local(s)-272)/48:0;
+  return -(4-level(s)+t*t*(3-2*t))*depth
+ }
+ function heading(s){
+  const u=local(s);
+  return Math.floor(s/lap)*2*PI+PI*(clamp((u-48)/64)+clamp((u-208)/64))
+ }
+ function curve(s){const u=local(s);return u>=48&&u<112||u>=208&&u<272?1/rad:0}
+ function at(s){
+  const a=heading(s),u=local(s),c=cos(a),d=sin(a);
+  let x,z;
+  if(u<48||u>=272){x=0;z=u<48?u:u-lap}
+  else if(u<112){x=rad*(1-c);z=48+rad*d}
+  else if(u<208){x=rad*2;z=160-u}
+  else{x=rad*(1-c);z=-48+rad*d}
+  return {x,z,y:height(s),cos:c,sin:d,a}
+ }
+ const structure={at,heading,curve,height,level,ramp,lap,length:finish,local};
+ // Editable gate stations, lane offset and half width. The deck is invariant.
+ const patterns={
+  flow:[[0,0,5.5],[40,0,5.3],[72,1.6,5.4],[104,-.3,5.4],[132,-2.7,4.8],[172,2.7,4.7],[204,-1,5.1],[236,1.5,5.5],[264,-.5,5.4],[284,0,4.5],[320,0,5.5]],
+  switch:[[0,0,4.4],[24,-3.5,4.25],[52,2.3,4.5],[88,-1.3,4.9],[116,2.6,4.7],[144,-3.6,4.2],[176,3.6,4.2],[204,-2.7,4.5],[236,1.4,4.9],[272,-1.7,4.5],[296,1.4,4.3],[320,0,4.4]]
+ };
+ function layout(pattern){
+  const gates=[];
+  for(let s=12;s<finish-4;s+=4){
+   const u=local(s),i=pattern.findIndex(p=>p[0]>=u)||1;
+   const a=pattern[i-1],b=pattern[i],t=.5-.5*cos(PI*(u-a[0])/(b[0]-a[0]));
+   const center=mix(a[1],b[1],t)*(level(s)%2?-1:1),width=mix(a[2],b[2],t);
+   gates.push({s,center,width,left:center-width,right:center+width})
+  }
+  return gates
+ }
+ const events=[
+  {id:'sprint',label:'Sprint',icon:'flag',length:2580,meta:'2.58 km  ·  4 drivers',copy:'Beat three rivals to the harbor. Drift through bends to refill nitrous.',target:'Finish first'},
+  {id:'drag',label:'Drag',icon:'drag',length:402.336,meta:'¼ mile  ·  Duel',copy:'Hold the gas from the countdown. Shift in the green to beat your rival.',target:'Win the duel'},
+  {id:'drift',label:'Drift',icon:'drift',length:2580,meta:'2.58 km  ·  Solo',copy:'Steer and hold Drift. Straighten out to bank points before you hit a wall.',target:'Bank 3,000 pts',goal:3000}
+ ];
+ const venues=[
+  {id:'bay',name:'Bayside Express',short:'Bayside',area:'Harbor route',route:bay,events},
+  {id:'mid',name:'Midtown Run',short:'Midtown',area:'Central district',route:mid,events:[
+   {...events[0],length:3180,meta:'3.18 km  ·  4 drivers',copy:'Cut through the neon district and beat three rivals under the elevated line.'},
+   {...events[1],length:strip.length,route:strip,meta:'½ mile  ·  Duel',copy:'Launch down Central Avenue. Shift in the green and hold top gear to the line.'},
+   {...events[2],length:3180,meta:'3.18 km  ·  Solo',goal:4500,target:'Bank 4,500 pts',copy:'Link the station bends and bank your points before the next intersection.'}
+  ]},
+  {id:'pier',name:'Pier 9 Garage',short:'Pier 9',area:'Underground drift',route:structure,events:[
+   {id:'flow',label:'Deck Flow',goal:2400,meta:'Drift  ·  1.22 km',copy:'Sweep from the roof to P1. Stay between the cones to keep your combo.'},
+   {id:'switch',label:'Switchback',goal:3200,meta:'Drift  ·  1.22 km',copy:'Same decks, tighter slalom. Flick across the lane and release Drift to bank.'}
+  ].map(e=>({...e,mode:'drift',icon:'drift',length:finish,gates:layout(patterns[e.id]),target:'Bank '+e.goal.toLocaleString('en-US')+' pts'}))}
+ ];
+ for(const venue of venues)for(const e of venue.events){
+  e.key=(venue.id==='bay'?'':venue.id+'/')+e.id;e.mode=e.mode||e.id;e.route=e.route||venue.route
+ }
+ return {venues,bay,events,layout,structure}
+})();
+if(typeof module!=='undefined')module.exports=Routes;
