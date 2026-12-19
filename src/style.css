@@ -310,3 +310,19 @@ nav button.active:after{content:'';background:var(--acid);width:100%;height:3px;
  .row{padding:1.6vh 2vw}
  .row b{font-size:20px}
 }
+
+/* The pass stays sunlit from the event selector to the finish. */
+#sky #fujiView{display:none;object-position:55% 44%}
+#home[data-route=fuji] #sky img:first-child{display:none}
+#home[data-route=fuji] #sky #fujiView{display:block}
+#home[data-route=fuji] #sky:after{background:linear-gradient(#082344ce,#08234422 33%,#05162024 52%,#091622e0 100%),linear-gradient(90deg,#07192cac,transparent 70%)}
+#home[data-route=fuji] .listPane{text-shadow:0 2px 8px #041520}
+#home[data-route=fuji] .routes button{color:white;text-shadow:0 1px 4px #000}
+#home[data-route=fuji] .routes button[aria-pressed=true]{color:var(--acid)}
+.daylight #hud{background:linear-gradient(#0019329c,transparent 24%,transparent 67%,#00112983);text-shadow:0 2px 5px #061a31,0 1px 2px #061a31}
+.daylight #hud .ic,.daylight #touch button{background-color:#041830ab}
+.daylight #rpm{box-shadow:0 1px 4px #23334a}
+@media(max-width:390px){
+ .routes button{letter-spacing:0;font-size:clamp(11px,3.25vw,13px)}
+ .routes{gap:3px}
+}

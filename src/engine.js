@@ -42,7 +42,7 @@ const NS=(()=>{
   constructor(id,eventId,venueId='bay'){
    this.venue=venues.find(v=>v.id===venueId);
    this.event=this.venue.events.find(e=>e.id===eventId);
-   this.route=this.event.route;this.garage=!!this.event.gates;
+   this.fuji=venueId==='fuji';this.route=this.event.route;this.garage=!!this.event.gates;
    this.bonuses=0;this.gateIndex=0;this.hits=0;this.clean=0;this.knocked=new Set();this.outside=false;
    const mode=this.event.mode;
    this.model=models[id];this.mode=mode;
@@ -53,7 +53,7 @@ const NS=(()=>{
    this.shock=0;this.wall=0;this.cd=0;this.shiftLock=0;this.pop=0;this.cool=0;
    this.done=false;this.note='';this.noteUntil=-1;this.count=4;this.cues=[];this.perfect=0;
    const opponents=[3,4,1,2,0,5].filter(n=>n!==id);
-   this.ai=opponents.slice(0,this.solo?0:this.drag?1:3).map((car,i)=>({s:i?7:0,x:i===1?-2.25:2.25,v:0,id:car,i}));
+   this.ai=opponents.slice(0,this.solo?0:this.drag||this.fuji?1:3).map((car,i)=>({s:i?7:0,x:i===1?-2.25:2.25,v:0,id:car,i}));
    this.place=this.solo?1:1+this.ai.filter(a=>a.s>0).length;
    this.limits=(this.model.gears===6?[20,31,44,57,70,80]:[21,34,48,62,75]).map(n=>n*this.model.vmax/(this.model.gears===6?78:72))
   }
@@ -102,12 +102,13 @@ const NS=(()=>{
    for(const a of this.ai){
     const i=a.i;
     if(this.drag){
-     if(this.t>.17)a.v+=dt*((this.venue.id==='summit'?9.29:this.venue.id==='mid'?9.36:9.8)-.106*a.v)
+     if(this.t>.17)a.v+=dt*((this.fuji?9.52:this.venue.id==='summit'?9.29:this.venue.id==='mid'?9.36:9.8)-.106*a.v)
     }else{
      const bend=this.route.curve(a.s+38);
-     const pace=[58,64,55][i]+3.2*Math.sin(a.s*.008+i*1.2)-Math.abs(bend)*1460;
+     const pace=this.fuji?Math.max(26,57-Math.abs(bend)*1250):[58,64,55][i]+3.2*Math.sin(a.s*.008+i*1.2)-Math.abs(bend)*1460;
      a.v+=dt*clamp((pace-a.v)*1.3,-10,8.85+i*.14-a.v*.08);
      let lane=(i===1?-1:1)*(2.48+1.1*Math.sin(.011*a.s+2*i))+bend*95;
+     if(this.fuji)lane=clamp(1.2+1.3*Math.sin(.017*a.s)+bend*80,-3.35,3.35);
      if(i===2&&a.s>350)lane=4.38+Math.sin(a.s*.015)*.7;
      for(const other of this.ai)if(other!==a&&other.s>a.s&&other.s<a.s+12&&Math.abs(other.x-lane)<2.1)lane=-3.9;
      if(a.s<this.s&&this.s-a.s<14&&Math.abs(this.x-lane)<2.15)lane=this.x>0?-2.95:2.95;
@@ -118,7 +119,7 @@ const NS=(()=>{
        this.v*=this.s<a.s?.91:.99;this.vx=-dir*3.1;this.shock=.4;this.cd=.45;this.cues.push('bump');
        if(this.s>=a.s)a.v*=.86;
       }
-      a.x=clamp(a.x+dir*2.6*dt,-5.65,5.65);this.x-=dir*dt*1.5;
+      const limit=this.fuji?4:5.65;a.x=clamp(a.x+dir*2.6*dt,-limit,limit);this.x-=dir*dt*1.5;
      }
     }
     a.s+=dt*a.v;
@@ -148,6 +149,13 @@ const NS=(()=>{
    const acc=this.gas?Math.max(0,(9.7-v*.066-v*v*.00081)*power)*(this.shiftLock>0?.07:1):-2.75-v*.035;
    let dragLoss=Math.abs(this.steer)*v*.021+slip*(2.3+v*.05)+(this.brake?14.5:0);
    if(this.boost)dragLoss-=12;
+   // Engine braking on the pass eases turn-in on touch auto-gas.
+   // Entering a hairpin under boost still pushes the car out wide.
+   if(this.fuji&&!this.drag){
+    const curvature=Math.max(Math.abs(bend),Math.abs(this.route.curve(this.s+30)),Math.abs(this.route.curve(this.s+51)));
+    const safe=Math.sqrt(30/Math.max(.005,curvature));
+    if(v>safe)dragLoss+=Math.min(19,(v-safe)*1.18)
+   }
    if(v>max)dragLoss+=(v-max)*1.6;
    const limit=this.limits[this.gear-1];
    if(!this.drag&&this.shiftLock<=0){
@@ -159,7 +167,7 @@ const NS=(()=>{
    this.rpm=damp(this.rpm,clamp(Math.max(this.gas?.28:.13,rev)+slip*.105,.12,1),16,dt);
    if(this.drag&&rev>.997)this.rpm=.989+.011*Math.sin(this.t*62);
    let response=clamp(this.v/(this.garage?12:18),0,1);
-   let push=bend*this.v*this.v*(this.garage?.231:this.venue.id==='summit'?.285:.34)*(1.28-m.grip*.04);
+   let push=bend*this.v*this.v*(this.garage?.231:this.fuji?.205:this.venue.id==='summit'?.285:.34)*(1.28-m.grip*.04);
    let steerPower=(7.8+(m.grip-7)*.33+.015*this.v)*response;
    // Hold a controllable drift through the constant-radius parking turns.
    // Countersteering retains full authority for the exit and the slalom.
@@ -169,7 +177,7 @@ const NS=(()=>{
    this.x+=this.vx*dt;
    this.yaw=damp(this.yaw,(this.steer*.122+this.slide*.47)*response,8,dt);
    this.roll=damp(this.roll,(this.steer+this.slide*.65)*.044*response,5,dt);
-   const edge=this.garage?8.26:6.37;
+   const edge=this.garage?8.26:this.fuji?4.17:6.37;
    if(Math.abs(this.x)>edge){
     let dir=Math.sign(this.x);this.x=dir*edge;
     if(this.cd<=0&&this.v>5)this.contact(dir,.85);

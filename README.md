@@ -1,12 +1,12 @@
-# Nightshift GT-R · v0.05
+# Nightshift GT-R · v0.06
 
-Four venues share a fictional version of Yokohama at night. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
+Five venues share a fictional version of Yokohama and its surrounding mountains. Fuji Skyline is the first daytime route. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
 ## Play
 
 On mobile, open the hosted game in your browser. For offline desktop play, open the bundled HTML in a modern browser. For development, open src/index.html or serve src/ as static files. The build uses no network dependencies. The gamepad icon opens the controls and settings.
 
-Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9** or **Summit**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start with Summit selected.
+Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit** or **Fuji**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start with Fuji selected.
 
 | Venue | Events | Course |
 | --- | --- | --- |
@@ -14,13 +14,20 @@ Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9** or **Summit**. Th
 | Midtown Run | Sprint, Drag, Drift (4,500 pts) | 3.18 km through 14 bends under the elevated railway or a half-mile duel on Central Avenue |
 | Pier 9 Garage | Deck Flow (2,400 pts), Switchback (3,200 pts), Needle Eye (4,200 pts), Razor Line (5,200 pts) | 1.22 km from the rooftop down three ramps to P1 |
 | Summit Pass | Sprint, Drag, Drift (6,000 pts) | 3.64 km downhill or a 1 km duel on Ridge Viaduct |
+| Fuji Skyline | Sprint, Drag, Drift (8,500 pts) | 4.16 km downhill or a 600 m ridge duel |
 
-- In Sprint, beat three rivals. Hold Shift for nitrous. Drift to recharge it.
+- In Sprint, beat three rivals on the wider roads or one rival on Fuji Skyline. Hold Shift for nitrous. Drift to recharge it.
 - Drag is a straight duel. Hold W or Gas through the countdown. Tap Space or Shift + as the rev bar turns green. The lane is held automatically.
 - Drift is a solo score run. Turn and hold Space or Drift at speed. Straighten up to bank the combo. Hitting a wall loses any unbanked points.
 - W and S control gas and brake. A and D steer. The arrow keys work too. Esc or P pauses. R restarts.
 - On a phone, turn sideways and use both thumbs. Auto-gas is enabled for Sprint and Drift by default. The brake overrides it.
 - Start with the 1991 R32. Each finish earns a key while cars remain to earn. Spend it on an adjacent generation in the garage. Choose the 1973 Kenmeri, then 1971 Hakosuka, or go forward through the R33, R34 and R35.
+
+## Fuji Skyline
+
+The pass descends from 1,520 m to 1,237 m over 22 bends. Numbered blue signs mark the six hairpins. Ease off the throttle or brake on the red pavement bands, turn in toward the yellow arrows and accelerate as the road opens up. Engine braking helps control speed on the approach, including with touch auto-gas. The guardrails contain the car, and wall impacts cost speed and unbanked drift points.
+
+The fictional route uses an original generated Mount Fuji panorama. The renderer in `src/fuji.js` projects the dry pavement, cliff faces, forest, mirrors and rails separately. Daylight paint, shadows and brake lights share the existing car meshes. The geometry test also checks daylight rendering on both racing detail levels.
 
 ## Summit Pass
 
@@ -49,11 +56,11 @@ Drag sideways to orbit or use Q and E. Drag vertically to raise or lower the cam
 
 The edition ratings feed into acceleration, top speed and lateral grip. Each variant is an original, stylized interpretation. Car performance is tuned for the game.
 
-Progress uses the current browser's local storage. The original storage key and six base car IDs are unchanged, so the same browser on the same site continues a v0.01 through v0.04 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
+Progress uses the current browser's local storage. The original storage key and six base car IDs are unchanged, so the same browser on the same site continues a v0.01 through v0.05 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
 
 ## Build and test
 
-Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/tracks.cjs` to simulate all 130 car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the original 30 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/tracks.cjs` to simulate all 160 car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the original 30 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
 

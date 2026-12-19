@@ -37,8 +37,8 @@ function checkBody(g,name){
   assert.ok(Math.abs(pair.reduce((a,b)=>a+b[0],0))<.001,name+' lamp symmetry');
  }
 }
-function render(m,geo,level,angle,night,brake=false,spin=0){
- const p={angle,level,night,brake,spin,ox:0,oy:night?1.79:1.76,oz:night?7.19:9.24,pivot:night?1.6:geo.L/2,
+function render(m,geo,level,angle,night,brake=false,spin=0,sun=false){
+ const p={angle,level,night,brake,spin,sun,grade:sun?.07:0,ox:0,oy:night?1.79:1.76,oz:night?7.19:9.24,pivot:night?1.6:geo.L/2,
   cx:430,cy:267,f:night?585:755,ss:1,s:18};
  const result=Finish.draw(m,p);
  assert.ok(result&&result.w>50&&result.h>60);
@@ -69,6 +69,9 @@ for(const m of models){
    }
   }else{
    for(const angle of [-.72,0,.72])render(m,g,level,angle,true);
+   const day=render(m,g,level,0,false,false,0,true);
+   assert.notEqual(day,render(m,g,level,0,false,true,0,true),'Daytime brake lamps');
+   assert.notEqual(day,render(m,g,level,0,false),'Daytime paint and pitch');
    if(level===1){
     assert.notEqual(render(m,g,1,0,true),render(m,g,1,0,true,true),'Brake lights');
     assert.notEqual(render(m,g,1,.56,true),render(m,g,1,.56,true,false,.55),'Wheel rotation')

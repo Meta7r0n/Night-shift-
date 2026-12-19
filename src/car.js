@@ -52,11 +52,20 @@ const Chassis=(()=>{
   ctx.putImageData(chunk,0,0,0,0,w,h);
   c.save();c.translate(dx,dy);
   const rear=Math.cos(o.angle),light=o.light||1;
+  if(o.sun){
+   // Project the contact shadow in the same coordinate system as the car.
+   const ground=(x,z)=>P(x,-.012,z);
+   const half=geo.w-.045;
+   c.fillStyle='#0b182993';c.beginPath();
+   for(const [px,pz] of [[-half-.26,.38],[-half-.43,geo.L-.54],[-half-.19,geo.L],[half-.05,geo.L-.08],[half,.59],[half-.13,.39]]){
+    const [u,v]=ground(px,pz);c.lineTo(u,v)
+   }
+   c.closePath();c.fill()
+  }
   if(!o.night){
-   const foot=P(0,0,geo.L/2),k=foot[2];
    // Render a second view from the virtual camera below the concrete.
    // Diffuse it at low resolution so that the reflected tyres meet the floor.
-   if(!o.fast){
+   if(!o.fast&&!o.sun){
     const ref=Finish.draw(m,{...o,level:0,oy:-o.oy,ss:.33});
     if(ref){
      const ground=canvas(ref.w,ref.h),g=ground.getContext('2d');
@@ -91,7 +100,7 @@ const Chassis=(()=>{
   c.globalCompositeOperation='lighter';
   if(rear>.25){
    for(let pos of geo.lights){
-    const [u,v,k]=P(...pos),a=NS.clamp((rear-.28)*2,0,1)*(o.night?1:.6);
+    const [u,v,k]=P(...pos),a=NS.clamp((rear-.28)*2,0,1)*(o.sun?(o.brake?.62:.09):o.night?1:.6);
     halo(c,u,v,k*.345,k*.316,'255,5,11',a*(o.brake?.94:.55));
     halo(c,u,v,k*.49,k*.104,'255,21,12',a*(o.brake?.61:.27));
     if(o.brake)halo(c,u,v,k*.88,k*.041,'255,97,40',a*.47)
@@ -111,11 +120,11 @@ const Chassis=(()=>{
   }
   c.restore()
  }
- function draw(c,pos,m,angle,roll,s,brake,boost,flame,light,player){
+ function draw(c,pos,m,angle,roll,s,brake,boost,flame,light,player,sun=false){
   let k=pos.f/pos.z;
   const level=player?1:k>87?1:0;
   let o={angle,roll,ox:pos.x,oy:pos.y,oz:pos.z+1.6,pivot:1.6,cx:pos.cx,cy:pos.hz,f:pos.f,
-   spin:s/Finish.model(m.id,level).R,level,night:true,brake,boost,flame,s,light,
+   spin:s/Finish.model(m.id,level).R,level,night:!sun,sun,grade:pos.grade,brake,boost,flame,s,light,
    ss:player?NS.clamp(242/k,1.11,1.95):1};
   composite(c,m,o,Finish.draw(m,o))
  }

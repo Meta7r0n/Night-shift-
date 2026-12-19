@@ -23,6 +23,7 @@ const Finish=(()=>{
  // Preintegrated sky, horizon, roof strips and pavement. Paint has a
  // coloured basecoat, tinted metallic flake, then a neutral specular layer.
  function lighting(night){
+  const sun=night==='sun';
   if(shaders.has(night))return shaders.get(night);
   const buffers=Array.from({length:18},()=>new Uint32Array(262144));
   const base=new Float32Array(262144),coat=new Float32Array(262144*3);
@@ -43,6 +44,15 @@ const Finish=(()=>{
    const soft=4.8+ground*7+12*clamp(ry*.91)+rim*27+strip*glow*89+21*panel;
    let r=soft+glow*(warm*204+cold*55),g=soft*1.12+glow*(warm*(night?42:105)+cold*121),b=soft*1.41+glow*(warm*(night?125:58)+cold*179);
    let diffuse=.255+.36*clamp(y+.3)+.18*clamp(1-x*x)+.18*up+.06*ground;
+   if(sun){
+    // Warm directional sun, cool skylight and a band of hillside reflections.
+    const spec=Math.pow(clamp(1-1.7*((rx+.48)**2+(ry-.67)**2)),15);
+    const hill=band(ry-.14-.08*rx,.19);
+    diffuse=.57+.54*clamp(.4+y*.72-x*.47)+.17*up;
+    r=14+sky*116+spec*248+hill*19+rim*80+ground*21;
+    g=18+sky*178+spec*236+hill*44+rim*89+ground*20;
+    b=23+sky*229+spec*205+hill*26+rim*108+ground*22
+   }
    base[i]=Math.max(.13,diffuse-.28*clamp(-y*2)-.27*rim-.14*band(ry+.14,.16));
    const skylight=1-.53*clamp((y-.67)*3.9);
    coat[i*3]=r*skylight;coat[i*3+1]=g*skylight;coat[i*3+2]=b*skylight;
@@ -67,25 +77,26 @@ const Finish=(()=>{
   const data={buffers,base,coat};shaders.set(night,data);return data
  }
  function materials(m,night,brake){
-  const {buffers,base,coat}=lighting(night),key=m.id*2+(night?1:0);
+  const {buffers,base,coat}=lighting(night),key=night==='sun'?20+m.id:m.id*2+(night?1:0);
   if(!paints.has(key)){
    let table=new Uint32Array(262144),[r,g,b]=m.rgb;
    for(let i=0;i<262144;i++)table[i]=color(r*base[i]+coat[3*i],g*base[i]+coat[3*i+1],b*base[i]+coat[3*i+2]);
    paints.set(key,table)
   }
   buffers[paint]=paints.get(key);
-  if(night&&buffers[lamp][0]!==color(255,brake?179:54,brake?94:31))buffers[lamp].fill(color(255,brake?179:54,brake?94:31));
+  if(night==='sun')buffers[lamp].fill(brake?color(255,115,55):color(178,21,12));
+  else if(night&&buffers[lamp][0]!==color(255,brake?179:54,brake?94:31))buffers[lamp].fill(color(255,brake?179:54,brake?94:31));
   return buffers
  }
  // Reuse large scratch buffers. Only the vehicle's bounding rectangle is
  // ever rasterized or transferred to the racing canvas.
  let points=new Float32Array(0),pixels=new Uint32Array(0),depth=new Float32Array(0);
  function project(geo,o){
-  const {angle,roll=0,ox=0,oy,oz,pivot,f,cx,cy,spin=0}=o;
+  const {angle,roll=0,grade=0,ox=0,oy,oz,pivot,f,cx,cy,spin=0}=o;
   const ca=Math.cos(angle),sa=Math.sin(angle),sn=Math.sin(spin),cs=Math.cos(spin);
   function P(x,y,z){
    let k=f/(oz+ca*(z-pivot)-sa*x);
-   return [cx+k*(ox+ca*x+sa*(z-pivot)),cy+k*(oy+roll*x-y),k]
+   return [cx+k*(ox+ca*x+sa*(z-pivot)),cy+k*(oy+roll*x-y+grade*z),k]
   }
   const V=geo.V,N=V.length/7;
   if(points.length<N*5)points=new Float32Array(N*5);
@@ -103,7 +114,7 @@ const Finish=(()=>{
     y=geo.R+r*cs-b*sn;z=ax+b*cs+r*sn;
     ny=ny*cs-nz*sn;nz=nz*cs+k*sn
    }
-   const invZ=1/(oz+ca*(z-pivot)-sa*x),vx=-(ox+ca*x+sa*(z-pivot))*invZ,vy=(oy+roll*x-y)*invZ;
+   const invZ=1/(oz+ca*(z-pivot)-sa*x),vx=-(ox+ca*x+sa*(z-pivot))*invZ,vy=(oy+roll*x-y+grade*z)*invZ;
    const X=cx-f*vx,Y=cy+f*vy;
    x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);
    points[j]=X;points[j+1]=Y;points[j+2]=invZ;
@@ -168,7 +179,7 @@ const Finish=(()=>{
   if(ss!==1||x0||y0)for(let i=0;i<N*5;i+=5){
    points[i]=(points[i]-x0)*ss-.5;points[i+1]=(points[i+1]-y0)*ss-.5
   }
-  const maps=materials(m,!!o.night,o.brake);
+  const maps=materials(m,o.sun?'sun':!!o.night,o.brake);
   const rgba=raster(geo,maps,w,h);
   return {rgba,w,h,P,x:x0,y:y0,geo,ss}
  }

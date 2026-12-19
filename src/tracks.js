@@ -43,6 +43,19 @@ const Routes=(()=>{
  ];
  const summit=road(3640,summitBends,s=>-.04*s+2.05*sin(s*PI/260)+.54*sin(s*PI/130));
  const viaduct=road(1000,[],s=>.95*sin(s*PI/500));
+ // Fuji Skyline runs above the lake. Alternating hairpins turn the road
+ // back along the mountainside, with rock and valley exchanging sides.
+ const fujiBends=[
+  [132,252,.78],[278,416,-1.09],[464,612,2.58],[680,808,-.94],
+  [842,962,.77],[1016,1156,-2.64],[1196,1328,.88],[1356,1472,-.72],
+  [1544,1676,2.54],[1712,1836,-1.13],[1864,1984,1.04],[2056,2192,-2.62],
+  [2260,2384,.93],[2412,2544,-.87],[2576,2696,.73],[2752,2892,2.49],
+  [2952,3088,-1.05],[3120,3232,.64],[3288,3420,-2.69],[3480,3608,1.07],
+  [3640,3776,-.98],[3816,3976,.81]
+ ];
+ const fuji=road(4160,fujiBends,s=>1520-.068*s+2.38*sin(s*PI/260)+.85*sin(s*PI/130));
+ fuji.hairpins=fujiBends.filter(b=>Math.abs(b[2])>2);
+ const crest=road(600,[],s=>1520-.005*s+.38*sin(s*PI/300));
  // A single stadium plan stacked four times. Each transfer descends 4.8 m.
  const lap=320,rad=64/PI,depth=4.8,finish=3*lap+264;
  const local=s=>((s%lap)+lap)%lap;
@@ -112,6 +125,11 @@ const Routes=(()=>{
    {...events[0],length:summit.length,meta:'3.64 km  ·  4 drivers',copy:'Drop 146 m through the cedars. Save your nitrous for the red bridge.'},
    {...events[1],length:viaduct.length,route:viaduct,meta:'1 km  ·  Duel',copy:'Race across Ridge Viaduct. Hit the green zone and run flat out to the line.'},
    {...events[2],length:summit.length,meta:'3.64 km  ·  Solo',goal:6000,target:'Bank 6,000 pts',copy:'Link 17 bends on the descent. Bank before the tight turns below the bridge.'}
+  ]},
+  {id:'fuji',name:'Fuji Skyline',short:'Fuji',area:'Highlands  /  1,520 m',route:fuji,events:[
+   {...events[0],length:fuji.length,meta:'4.16 km  ·  Duel',copy:'Chase one rival down six hairpins. Brake on the red bands and boost on exit.'},
+   {...events[1],length:crest.length,route:crest,meta:'600 m  ·  Duel',copy:'Launch along the exposed ridge. Shift in the green before the lookout.'},
+   {...events[2],length:fuji.length,meta:'4.16 km  ·  Solo',goal:8500,target:'Bank 8,500 pts',copy:'Link the cliffside bends. Release Drift to bank before the guardrail.'}
   ]}
  ];
  for(const venue of venues)for(const e of venue.events){
