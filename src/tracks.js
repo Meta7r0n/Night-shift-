@@ -34,6 +34,15 @@ const Routes=(()=>{
  const bay=road(2580,bayBends,s=>2.6*sin(s*.0065)+1.55*sin(s*.014-1.8)+.65*sin(s*.022));
  const mid=road(3180,midBends,s=>1.6*sin(s*.008)+.94*sin(s*.017)-2.6*sin(s*.004));
  const strip=road(804.672,[],s=>.24*sin(s*.012));
+ // The upper pass winds down to the city. Its straight viaduct has its own profile.
+ const summitBends=[
+  [132,296,.91],[332,512,-1.56],[550,680,.81],[702,834,-.86],
+  [886,1082,1.77],[1138,1290,-1.18],[1320,1460,-.79],[1504,1652,1.36],
+  [1912,2052,.87],[2088,2270,-1.82],[2312,2432,.7],[2460,2588,.88],
+  [2620,2808,-1.78],[2840,2960,.73],[2988,3112,-.85],[3152,3336,1.68],[3384,3516,-.83]
+ ];
+ const summit=road(3640,summitBends,s=>-.04*s+2.05*sin(s*PI/260)+.54*sin(s*PI/130));
+ const viaduct=road(1000,[],s=>.95*sin(s*PI/500));
  // A single stadium plan stacked four times. Each transfer descends 4.8 m.
  const lap=320,rad=64/PI,depth=4.8,finish=3*lap+264;
  const local=s=>((s%lap)+lap)%lap;
@@ -62,15 +71,22 @@ const Routes=(()=>{
  // Editable gate stations, lane offset and half width. The deck is invariant.
  const patterns={
   flow:[[0,0,5.5],[40,0,5.3],[72,1.6,5.4],[104,-.3,5.4],[132,-2.7,4.8],[172,2.7,4.7],[204,-1,5.1],[236,1.5,5.5],[264,-.5,5.4],[284,0,4.5],[320,0,5.5]],
+  // Offset pinches at turn exits, with room for a long, late apex.
+  needle:[[0,0,4],[40,2.9,3.95],[76,1,4.1],[108,-1.25,3.94],[140,-3.7,3.45],
+   [180,3.45,3.55],[208,1.5,3.9],[240,-.82,4],[268,-1.12,3.95],[296,1.9,3.6],[320,0,4]],
+  // Faster transitions through the straights, with a final change on each ramp.
+  razor:[[0,0,3.8],[22,-3.4,3.55],[48,2.25,3.74],[76,.7,4.08],[104,-1.25,3.85],
+   [130,3.1,3.45],[156,-3.25,3.4],[184,3.1,3.45],[212,-2.4,3.65],[244,1.12,4.06],
+   [270,-1.28,3.94],[296,2.6,3.45],[320,0,3.8]],
   switch:[[0,0,4.4],[24,-3.5,4.25],[52,2.3,4.5],[88,-1.3,4.9],[116,2.6,4.7],[144,-3.6,4.2],[176,3.6,4.2],[204,-2.7,4.5],[236,1.4,4.9],[272,-1.7,4.5],[296,1.4,4.3],[320,0,4.4]]
  };
- function layout(pattern){
+ function layout(pattern,apex=[]){
   const gates=[];
   for(let s=12;s<finish-4;s+=4){
    const u=local(s),i=pattern.findIndex(p=>p[0]>=u)||1;
    const a=pattern[i-1],b=pattern[i],t=.5-.5*cos(PI*(u-a[0])/(b[0]-a[0]));
    const center=mix(a[1],b[1],t)*(level(s)%2?-1:1),width=mix(a[2],b[2],t);
-   gates.push({s,center,width,left:center-width,right:center+width})
+   gates.push({s,center,width,bonus:apex.includes(u),left:center-width,right:center+width})
   }
   return gates
  }
@@ -88,8 +104,15 @@ const Routes=(()=>{
   ]},
   {id:'pier',name:'Pier 9 Garage',short:'Pier 9',area:'Underground drift',route:structure,events:[
    {id:'flow',label:'Deck Flow',goal:2400,meta:'Drift  ·  1.22 km',copy:'Sweep from the roof to P1. Stay between the cones to keep your combo.'},
-   {id:'switch',label:'Switchback',goal:3200,meta:'Drift  ·  1.22 km',copy:'Same decks, tighter slalom. Flick across the lane and release Drift to bank.'}
-  ].map(e=>({...e,mode:'drift',icon:'drift',length:finish,gates:layout(patterns[e.id]),target:'Bank '+e.goal.toLocaleString('en-US')+' pts'}))}
+   {id:'switch',label:'Switchback',goal:3200,meta:'Drift  ·  1.22 km',copy:'Flick across the slalom and release Drift to bank.'},
+   {id:'needle',label:'Needle Eye',goal:4200,meta:'Hard  ·  1.22 km',apex:[72,140,180,240],copy:'Late apexes and tight exits. Drift through blue gates for +100.'},
+   {id:'razor',label:'Razor Line',goal:5200,meta:'Expert  ·  1.22 km',apex:[48,104,156,212,296],copy:'Snap through the slalom. Drift through blue gates for +100.'}
+  ].map(e=>({...e,mode:'drift',icon:'drift',length:finish,gates:layout(patterns[e.id],e.apex),target:'Bank '+e.goal.toLocaleString('en-US')+' pts'}))},
+  {id:'summit',name:'Summit Pass',short:'Summit',area:'Western mountains',route:summit,events:[
+   {...events[0],length:summit.length,meta:'3.64 km  ·  4 drivers',copy:'Drop 146 m through the cedars. Save your nitrous for the red bridge.'},
+   {...events[1],length:viaduct.length,route:viaduct,meta:'1 km  ·  Duel',copy:'Race across Ridge Viaduct. Hit the green zone and run flat out to the line.'},
+   {...events[2],length:summit.length,meta:'3.64 km  ·  Solo',goal:6000,target:'Bank 6,000 pts',copy:'Link 17 bends on the descent. Bank before the tight turns below the bridge.'}
+  ]}
  ];
  for(const venue of venues)for(const e of venue.events){
   e.key=(venue.id==='bay'?'':venue.id+'/')+e.id;e.mode=e.mode||e.id;e.route=e.route||venue.route

@@ -100,7 +100,7 @@
   Sound.cue('select');garage()
  }
  function score(mode,value){return mode==='drift'?num(value)+' pts':time(value)}
- let venue=NS.venues.find(v=>v.id===save.venue)||NS.venues[1];
+ let venue=NS.venues.find(v=>v.id===save.venue)||NS.venues.find(v=>v.id==='summit');
  function selectVenue(container,records){
   const head=$(container),words=venue.name.split(' '),accent=words.pop();
   head.innerHTML='<div class="routes" role="group" aria-label="Select course">'+
@@ -165,7 +165,7 @@
   let text=touch?
     '<p>Steer with your left thumb. Hold Drift while turning, then release it to bank points. Auto-gas works in Sprint and Drift. For Drag, hold Gas and tap Shift + in the green.</p>':
     ctrl('Steer','A / D  or  ← / →')+ctrl('Gas and brake','W / S  or  ↑ / ↓')+ctrl('Drift or drag shift','Space')+ctrl('Nitrous in Sprint','Shift')+ctrl('Pause / restart','Esc / R');
-  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Each finish earns a key. Unlock the next generation in either direction or choose an edition of a car you own.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  0.04',hideModal);bindPrefs()
+  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Each finish earns a key. Unlock the next generation in either direction or choose an edition of a car you own.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  0.05',hideModal);bindPrefs()
  }
  $('help').onclick=settings;
  $('shade').onclick=e=>{if(e.target===$('shade')&&popup==='settings')hideModal()};
@@ -203,7 +203,7 @@
    e.preventDefault();down.add(key);if(r.drag&&key==='Space'&&!e.repeat)r.shift()
   }else if(state==='home'&&!popup){
    if(tab!=='garage'&&(key==='ArrowRight'||key==='ArrowLeft')){
-    e.preventDefault();const next=(NS.venues.indexOf(venue)+(key==='ArrowRight'?1:2))%3;
+    e.preventDefault();const next=(NS.venues.indexOf(venue)+(key==='ArrowRight'?1:NS.venues.length-1))%NS.venues.length;
     $(tab).querySelectorAll('[data-route]')[next].click();return
    }
    if(tab==='garage'&&(key==='KeyQ'||key==='KeyE')){angle+=key==='KeyE'?.202:-.202;redraw()}
@@ -254,6 +254,7 @@
   if(r.drag)stats+=ctrl('Perfect shifts',r.perfect+' / '+(r.gear-1));
   if(r.solo)stats+=ctrl('Target',num(r.event.goal)+' pts');
   if(r.garage)stats+=ctrl('Clean gates',r.clean+' / '+r.event.gates.length)+ctrl('Cone or boundary penalties',r.hits);
+  if(r.event.apex)stats+=ctrl('Blue gates drifted',r.bonuses+' / '+r.event.gates.filter(g=>g.bonus).length);
   if(result.key){
    const picks=models.filter(m=>NS.reachable(save,m.id)).map(m=>m.nick);
    const options=picks.length===3?picks.slice(0,2).join(', ')+', or '+picks[2]:picks.join(' or ');
@@ -269,7 +270,8 @@
   let pos=r.solo?num(r.points)+' <small>/ '+num(r.event.goal)+'</small>':r.place+' <small>/ '+(r.ai.length+1)+'</small>';
   if(pos!==prior){$('position').innerHTML=pos;prior=pos}
   show('timer',time(Math.max(r.t,0)));const segment=r.garage?(r.route.ramp(r.s)?'Ramp to P'+(r.route.level(r.s)-1):r.s<320?'Rooftop':'Deck P'+r.route.level(r.s)):r.event.label;
-  show('gateStatus',r.garage?r.clean+' / '+r.event.gates.length+' clean':'');
+  const pass=venue.id==='summit'&&!r.drag;
+  show('gateStatus',r.event.apex?r.bonuses+' blue  /  '+r.hits+' hits':r.garage?r.clean+' / '+r.event.gates.length+' clean':pass?Math.round((r.route.height(r.s)-r.route.height(r.target))*(save.mph?3.28084:1))+(save.mph?' ft':' m')+' drop left':'');
   show('progressText',segment+'  /  '+Math.floor(r.s/r.target*100)+'%');
   $('travel').style.width=(r.s/r.target*100)+'%';
   show('speed',Math.round(r.v*(save.mph?2.236936:3.6)));show('gear',r.gear);
@@ -288,6 +290,7 @@
   else if(r.noteUntil>r.t)hint=r.note;
   else if(r.solo&&r.s>(r.garage?35:315)&&r.s<(r.garage?100:570)&&!r.points)hint=touch?'Steer + Drift':'Steer + Space';
   if(r.garage&&r.t<0)hint=(touch?(save.auto?'Auto-gas':'Hold Gas'):'Hold W')+'  /  Drift between cones';
+  if(r.event.apex&&r.t<0)hint='Drift through blue gates  /  +100 pts';
   if(r.garage&&r.outside&&r.t>1)hint='Steer '+r.recover+' to rejoin';
   show('big',text);show('hint',hint)
  }

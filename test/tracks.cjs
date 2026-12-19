@@ -2,13 +2,23 @@
 const assert=require('node:assert/strict');
 const NS=require('../src/engine.js');
 const {structure:g,venues}=require('../src/tracks.js');
-const [bay,mid,pier]=venues;
-assert.deepEqual(venues.map(v=>v.events.length),[3,3,2]);
+const [bay,mid,pier,summit]=venues;
+assert.deepEqual(venues.map(v=>v.events.length),[3,3,4,3]);
 const keys=venues.flatMap(v=>v.events.map(e=>e.key));
-assert.equal(new Set(keys).size,8);
+assert.equal(new Set(keys).size,13);
 assert.deepEqual(keys.slice(0,3),['sprint','drag','drift']);
 assert.equal(mid.events[1].length,804.672);
 for(let s=0;s<=805;s++)assert.equal(mid.events[1].route.curve(s),0);
+assert.equal(summit.events[1].length,1000);
+assert.equal(summit.route.length,3640);
+assert.equal(Math.round(-summit.route.height(3640)),146);
+let bends=0;
+for(let i=1;i<=3640;i++){
+ assert.ok(summit.route.height(i)<summit.route.height(i-1));
+ if(summit.route.curve(i)&&!summit.route.curve(i-1))bends++;
+ if(i<=1000)assert.equal(summit.events[1].route.curve(i),0)
+}
+assert.equal(bends,17);
 assert.notDeepEqual(bay.route.at(550),mid.route.at(550));
 for(let i=0;i<=g.length;i++){
  const a=g.at(i),b=g.at(i+1),c=g.at(i+g.lap);
@@ -22,8 +32,24 @@ assert.deepEqual([0,320,640,960].map(s=>Math.round(g.height(s)*10)),[0,-48,-96,-
 assert.equal(pier.events[0].route,pier.events[1].route);
 assert.notDeepEqual(pier.events[0].gates,pier.events[1].gates);
 for(const e of pier.events){
+ assert.equal(e.route,g);
+ for(const other of pier.events)if(other!==e)assert.notDeepEqual(e.gates,other.gates);
+ if(e.apex){
+  assert.ok(e.goal>pier.events[1].goal);
+  assert.ok(e.gates.some(gate=>gate.width<3.6));
+  const index=e.gates.findIndex(gate=>gate.bonus),gate=e.gates[index];
+  assert.equal(e.gates.filter(g=>g.bonus).length,e.id==='razor'?19:16);
+  for(let test of ['grip','slide','clip']){
+   const r=new NS.Race(2,e.id,pier.id);
+   r.s=gate.s;r.gateIndex=index;r.x=test==='clip'?gate.left:gate.center;
+   r.slide=test==='grip'?0:.65;r.v=18;r.gates();r.gates();
+   assert.equal(r.bonuses,test==='slide'?1:0);
+   assert.equal(r.pending,test==='slide'?100:0);
+   assert.equal(r.points,0)
+  }
+ }
  assert.equal(e.gates.length,302);
- for(const gate of e.gates)assert.ok(gate.left>-8.26&&gate.right<8.26&&gate.width>=4);
+ for(const gate of e.gates)assert.ok(gate.left>-8.26&&gate.right<8.26&&gate.width>=(e.apex?3.4:4));
  const a=new NS.Race(2,e.id,pier.id);
  a.s=10;a.pending=124;a.x=e.gates[0].left;a.points=74;a.v=18;
  a.gates();a.gates();
@@ -35,9 +61,9 @@ for(const e of pier.events){
 function drive(m,v,e,late=false){
  const r=new NS.Race(m.id,e.id,v.id);
  for(let j=0;j<120*135&&!r.done;j++){
-  const x=e.gates?.[r.gateIndex+2]?.center||0;
+  const x=e.gates?.[r.gateIndex+(e.apex?1:2)]?.center||0;
   const turn=r.route.curve(r.s+(r.garage?5:13))*r.v*r.v;
-  const guide=turn*(r.garage?.26:.31)+(x-r.x)*(r.garage?2.5:1.6)-r.vx*(r.garage?.58:.15);
+  const guide=turn*(e.apex?.19:r.garage?.26:.31)+(x-r.x)*(r.garage?2.5:1.6)-r.vx*(r.garage?.58:.15);
   if(r.drag&&r.rpm>=(late?.989:.87))r.shift();
   r.tick(1/120,{gas:true,left:guide<-.23,right:guide>.23,slide:r.solo,boost:r.v>32&&Math.abs(r.route.curve(r.s+40))<.003});
   assert.ok(Number.isFinite(r.s+r.t+r.points+r.x+r.v));
@@ -56,8 +82,9 @@ for(const m of NS.models){
   assert.equal(save.records[e.key].value,r.solo?r.points:r.t);
   assert.equal(save.wins[e.key],1);
  }
- assert.equal(save.finishes,8);assert.equal(save.keys,8);
- assert.equal(Object.keys(save.records).length,8);
+ assert.equal(save.finishes,13);assert.equal(save.keys,9);
+ assert.equal(Object.keys(save.records).length,13);
 }
 assert.equal(drive(NS.models[2],mid,mid.events[1],true).won,false);
-console.log('Passed all 80 car/event simulations, record isolation, drag timing, shared deck geometry, penalties and re-entry.');
+assert.equal(drive(NS.models[2],summit,summit.events[1],true).won,false);
+console.log('Passed all 130 car/event simulations, record isolation, drag timing, shared deck geometry, penalties and re-entry.');

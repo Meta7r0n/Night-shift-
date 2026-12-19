@@ -86,8 +86,8 @@ const City=(()=>{
  }
 
  function render(r,options,dt=0){
-  const {curve,heading,height,at}=r.route,garage=r.garage,mid=r.venue.id==='mid';
-  const tunnel=s=>!garage&&!mid&&s>=1300&&s<=1650,bridge=s=>!garage&&!mid&&s>280&&s<812;
+  const {curve,heading,height,at}=r.route,garage=r.garage,mid=r.venue.id==='mid',mountain=r.venue.id==='summit';
+  const tunnel=s=>!garage&&!mid&&!mountain&&s>=1300&&s<=1650,bridge=s=>!garage&&!mid&&!mountain&&s>280&&s<812;
   const portrait=w/h<1.1;
   if(lastTime>r.t){puffs=[];skids=[]}
   lastTime=r.t;
@@ -111,6 +111,8 @@ const City=(()=>{
   }
   const step=garage?2:4,first=Math.floor((r.s-dist-1)/step)*step,tunnelHere=tunnel(r.s-dist);
   c.fillStyle=tunnelHere?'#161325':'#10162c';c.fillRect(0,0,w,h);
+  const pass=mountain&&Summit.scene({c,w,h,hz,camAngle,r,sky,sign,box,stripe,poly,line,billboard,gantry,arrows,signals,slice});
+  if(!mountain){
   if(sky.complete&&sky.naturalWidth){
    let sw=Math.max(w*1.16,h*1.71),sh=sw/3;
    let sx=-(sw-w)*(.48+(garage?Math.sin(camAngle)*.455:clamp(camAngle*.36,-.46,.46)));c.drawImage(sky,sx,hz-sh*.835,sw,sh)
@@ -118,12 +120,14 @@ const City=(()=>{
   let mist=c.createLinearGradient(0,hz-h*.19,0,hz+h*.061);
   mist.addColorStop(0,'#29123500');mist.addColorStop(.81,'#493c8270');mist.addColorStop(1,'#182343');
   c.fillStyle=mist;c.fillRect(0,hz-.19*h,w,h*.25);c.fillStyle='#182343';c.fillRect(0,hz+.06*h,w,h);
+  }
   const visible=[];
   for(let i=0;i<=92;i++){let a=slice(first+i*step);if(garage&&(a.a-station.a>2.12||a.s>r.s+144))break;if(a.z>1.26)visible.push(a)}
   const near=visible[0],cut=Math.min(step-.001,near.z-.89);
   visible.unshift(slice(near.s-cut));
   if(!garage)for(let i=visible.length-1;i>=0;i--){
    const a=visible[i],s=a.s,idx=Math.round(s/4);
+   if(pass){pass.treesAt(a,idx);continue}
    if(mid&&s%16===0){building(a,-1,idx);building(a,1,idx+3);continue}
    if(s%20===0&&!bridge(s)&&!tunnel(s)&&s>120&&s<2500){
     if(s<1070||s>1930)building(a,-1,idx);
@@ -166,6 +170,16 @@ const City=(()=>{
    if(under)box(a,b,-7.52,7.52,'#6a45491c');
    if(a.z>100)box(a,b,-7.5,7.5,rgba('60,73,110',clamp((a.z-95)*.002,0,.65)));
    for(let t of [-1,1]){
+    if(pass){
+     box(a,b,t*6.79,t*6.96,'#ecf3f8');
+     box(a,b,t*.075,t*.19,'#ffb754');
+     if(idx%3===0)box(a,b,t*3.47,t*3.55,'#dbeeff72');
+     if(Math.abs(curve(s))>.009&&idx%2===0)box(a,b,t*6.99,t*7.52,'#ef6228');
+     if(Math.abs(curve(s+36))>.011&&idx%3===0){
+      for(let j=0;j<3;j++)box(slice(s+j),slice(s+j+.38),t*.26,t*6.73,'#fa673c48')
+     }
+     continue
+    }
     box(a,b,t*6.79,t*6.92,under?'#e89645':'#e2d19e');
     box(a,b,t*6.98,t*7.025,'#e8f1fa95');
     if(idx%3===0)box(a,b,t*2.27,t*2.408,'#d3deedeb');
@@ -190,7 +204,7 @@ const City=(()=>{
   }else{checker(4.55);checker(r.target)}
   if(!garage)for(let i=4;i<visible.length-1;i++){
    let a=visible[i],idx=a.s/4;if(idx%7===0||tunnel(a.s)&&idx%3===0){
-    reflect(a,-5.1,tunnel(a.s)?amber:cyan,1);reflect(a,5.1,tunnel(a.s)?amber:pink,.84)
+    reflect(a,-5.1,tunnel(a.s)||pass?amber:cyan,1);reflect(a,5.1,tunnel(a.s)?amber:pass?cyan:pink,.84)
    }
   }
   let beamCenter=slice(r.s+11).p(r.x*.77+r.yaw*4);
@@ -255,6 +269,7 @@ const City=(()=>{
   if(!garage)for(let i=visible.length-2;i>=0;i--){
    let a=visible[i],b=visible[i+1],s=a.s,idx=Math.floor(s/4),under=tunnel(s),over=bridge(s),bend=curve(s);
    if(a.z<.65||a.z>330)continue;
+   if(pass){pass.segment(a,b,idx,bend);continue}
    if(mid&&s%4===0)avenue(a,b,idx);
    if(under){
     poly('#111522',a.p(-8,7.7),a.p(8,7.7),b.p(8,7.7),b.p(-8,7.7));
@@ -379,7 +394,7 @@ const City=(()=>{
     }
    }
   }
-  // Project both layouts onto one structure. Numbering is per deck, not
+  // Project all layouts onto one structure. Numbering is per deck, not
   // per layout. Cone IDs are shared with the physics crossing test.
   function cones(near){
    const gates=r.event.gates;
@@ -390,19 +405,25 @@ const City=(()=>{
     for(let j=0;j<2;j++){
      const off=j?gate.right:gate.left,p=a.p(off);
      if(p.z<1.8||p.y>h+p.k||p.x<-p.k||p.x>w+p.k)continue;
-     const hit=r.knocked.has(i*2+j);
+     const hit=r.knocked.has(i*2+j),blue=gate.bonus;
+     if(blue&&!hit){
+      const tip=a.p(off,1.05);
+      halo(c,tip.x,tip.y,p.k*1.1,p.k*1.45,cyan,.95);
+      line('#8af6ff',p.k*.12,a.p(off,.68),a.p(off,1.3));
+      if(!j)line('#38caff99',p.k*.07,p,a.p(gate.right))
+     }
      c.save();c.translate(p.x,p.y);c.scale(p.k,p.k);
      c.fillStyle='#050916b0';c.beginPath();c.ellipse(.08,0,.48,.105,0,0,Math.PI*2);c.fill();
      if(hit)c.rotate((j?1:-1)*1.43);
      c.fillStyle='#13101b';c.fillRect(-.305,-.08,.61,.11);
-     c.fillStyle='#f74d13';c.fillRect(-.285,-.12,.57,.066);
+     c.fillStyle=blue?'#09aefc':'#f74d13';c.fillRect(-.285,-.12,.57,.066);
      const layers=[[.09,.223],[.32,.172],[.44,.139],[.59,.103],[.704,.075],[.811,.05]];
      for(let k=0;k<5;k++){
       let [y,d]=layers[k],[y1,d1]=layers[k+1];
-      c.fillStyle=k%2?'#fffbea':'#ff6117';
+      c.fillStyle=k%2?'#fffbea':blue?'#02bbff':'#ff6117';
       c.beginPath();c.moveTo(-d,-y);c.lineTo(d,-y);c.lineTo(d1,-y1);c.lineTo(-d1,-y1);c.closePath();c.fill()
      }
-     c.fillStyle='#5e14276b';c.beginPath();c.moveTo(.07,-.09);c.lineTo(.223,-.09);c.lineTo(.05,-.811);c.lineTo(.018,-.811);c.fill();
+     c.fillStyle=blue?'#123ee877':'#5e14276b';c.beginPath();c.moveTo(.07,-.09);c.lineTo(.223,-.09);c.lineTo(.05,-.811);c.lineTo(.018,-.811);c.fill();
      c.restore()
     }
    }

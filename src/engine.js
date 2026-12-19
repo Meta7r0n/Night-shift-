@@ -43,7 +43,7 @@ const NS=(()=>{
    this.venue=venues.find(v=>v.id===venueId);
    this.event=this.venue.events.find(e=>e.id===eventId);
    this.route=this.event.route;this.garage=!!this.event.gates;
-   this.gateIndex=0;this.hits=0;this.clean=0;this.knocked=new Set();this.outside=false;
+   this.bonuses=0;this.gateIndex=0;this.hits=0;this.clean=0;this.knocked=new Set();this.outside=false;
    const mode=this.event.mode;
    this.model=models[id];this.mode=mode;
    this.drag=mode==='drag';this.solo=mode==='drift';this.target=this.event.length;this.t=-3.1;
@@ -90,14 +90,19 @@ const NS=(()=>{
       this.cues.push('bump');this.message(hit?'Cone hit · Combo lost':'Outside cones · Combo lost',.76)
      }
      this.chain=this.pending=0;this.outside=missed;this.recover=dx>0?'Left':'Right'
-    }else{this.clean++;this.outside=false}
+    }else{
+     this.clean++;this.outside=false;
+     if(gate.bonus&&Math.abs(this.slide)>.32&&this.v>10&&this.cd<=0){
+      this.bonuses++;this.pending+=100;this.cool=.5
+     }
+    }
    }
   }
   rivals(dt){
    for(const a of this.ai){
     const i=a.i;
     if(this.drag){
-     if(this.t>.17)a.v+=dt*((this.venue.id==='mid'?9.36:9.8)-.106*a.v)
+     if(this.t>.17)a.v+=dt*((this.venue.id==='summit'?9.29:this.venue.id==='mid'?9.36:9.8)-.106*a.v)
     }else{
      const bend=this.route.curve(a.s+38);
      const pace=[58,64,55][i]+3.2*Math.sin(a.s*.008+i*1.2)-Math.abs(bend)*1460;
@@ -154,7 +159,7 @@ const NS=(()=>{
    this.rpm=damp(this.rpm,clamp(Math.max(this.gas?.28:.13,rev)+slip*.105,.12,1),16,dt);
    if(this.drag&&rev>.997)this.rpm=.989+.011*Math.sin(this.t*62);
    let response=clamp(this.v/(this.garage?12:18),0,1);
-   let push=bend*this.v*this.v*(this.garage?.231:.34)*(1.28-m.grip*.04);
+   let push=bend*this.v*this.v*(this.garage?.231:this.venue.id==='summit'?.285:.34)*(1.28-m.grip*.04);
    let steerPower=(7.8+(m.grip-7)*.33+.015*this.v)*response;
    // Hold a controllable drift through the constant-radius parking turns.
    // Countersteering retains full authority for the exit and the slalom.
