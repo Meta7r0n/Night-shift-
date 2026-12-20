@@ -13,6 +13,7 @@ const Finish=(()=>{
    for(let i=0,j=0;i<V.length;i+=7,j+=2){
     shifts[j]=.027*Math.sin(V[i+2]*1.51);shifts[j+1]=.039*Math.sin(V[i+2]*1.96+V[i]*1.22)
    }
+   if(meshes.size>=15)meshes.delete(meshes.keys().next().value);
    mesh.shifts=shifts;meshes.set(key,mesh)
   }
   return meshes.get(key)
@@ -77,10 +78,11 @@ const Finish=(()=>{
   const data={buffers,base,coat};shaders.set(night,data);return data
  }
  function materials(m,night,brake){
-  const {buffers,base,coat}=lighting(night),key=night==='sun'?20+m.id:m.id*2+(night?1:0);
+  const {buffers,base,coat}=lighting(night),key=m.id*3+(night==='sun'?2:night?1:0);
   if(!paints.has(key)){
    let table=new Uint32Array(262144),[r,g,b]=m.rgb;
    for(let i=0;i<262144;i++)table[i]=color(r*base[i]+coat[3*i],g*base[i]+coat[3*i+1],b*base[i]+coat[3*i+2]);
+   if(paints.size>=12)paints.delete(paints.keys().next().value);
    paints.set(key,table)
   }
   buffers[paint]=paints.get(key);

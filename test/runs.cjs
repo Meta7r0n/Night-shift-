@@ -18,7 +18,7 @@ function steering(r){
 }
 let slow=simulate(2,'drag',drag(.983)),s=blank();
 assert.ok(!slow.won&&!unlock(s,1));
-const next=[6,1,0,3,7,4,8,5,9];
+const next=[6,1,0,3,7,4,8,5,9,20,16,15,19,14,18,13,22,21,12,11,17,10];
 for(const m of models){
  const drift=simulate(m.id,'drift',steering);assert.ok(drift.points>3000);
  const sprint=simulate(m.id,'sprint',steering);assert.ok(sprint.won);
@@ -37,6 +37,19 @@ assert.ok(!simulate(2,'sprint',()=>({gas:true})).won);
 const legacy={...blank(),owned:[2,1,0,3,4,5],keys:4};
 for(let i=6;i<10;i++){assert.ok(unlock(legacy,i));assert.ok(!unlock(legacy,i))}
 assert.equal(legacy.owned.length,10);
+const {lineage,editions,prerequisite}=require('../src/engine.js');
+assert.deepEqual(lineage.map(m=>m.id),[10,17,11,0,1,12,13,22,14,15,16,2,3,4,5]);
+assert.deepEqual(editions.map(m=>[m.id,m.parent]),[[21,22],[18,14],[19,15],[6,2],[20,2],[7,3],[8,4],[9,5]]);
+const previous=JSON.parse(JSON.stringify({...legacy,records:{drag:{value:11,car:6}}}));
+assert.ok(reward(previous,simulate(9,'sprint',steering)).key);
+assert.ok(!unlock(previous,21)&&!unlock(previous,19));
+assert.ok(unlock(previous,15));
+assert.equal(previous.records.drag.car,6);
+assert.equal(models[previous.records.drag.car].nick,'R32 Nismo');
+for(const m of models){
+ const trail=new Set();let id=m.id;
+ while(id!==2){assert.ok(!trail.has(id));trail.add(id);id=prerequisite(id)}
+}
 let a=new Race(2,'sprint');
 function hold(k,t){for(let i=0;i<120*t;i++)a.tick(1/120,k)}
 hold({},4);assert.equal(a.s,0);hold({gas:true},3);assert.ok(a.v>18);

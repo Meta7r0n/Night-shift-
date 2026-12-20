@@ -63,7 +63,7 @@ const Sound=(()=>{
   if(!ctx||!voices)return;
   const t=ctx.currentTime,live=!!r&&active;
   if(live&&bgm&&r.t>-.05)music();
-  let f=live?(r.model.id<2?34:42)+r.rpm*(r.model.family===5?151:173):55;
+  let f=live?(r.model.year<1970?29:r.model.year<1985?34:42)+r.rpm*(r.model.family===5?151:173):55;
   let amp=live?(r.gas?.95:.63)*(r.shiftLock>0?.44:1):0;
   voices.forEach(({g,n},i)=>{
    g.setTargetAtTime(amp*[.084,.117,.04,.10,.034][i],t,.055);

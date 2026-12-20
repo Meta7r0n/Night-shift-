@@ -13,16 +13,34 @@ const NS=(()=>{
  ['bnr32','Nismo','R32 Nismo',1990,[90,101,119],8,9,9,2],
  ['400r','400R','R33 400R',1996,[248,183,12],9,9,8,3],
  ['ztune','Z-tune','R34 Z-tune',2005,[183,192,201],10,9,10,4],
- ['nismo','Nismo','R35 Nismo',2024,[208,14,31],10,10,10,5]
- ].map(([file,code,nick,year,rgb,speed,accel,grip,parent],id)=>{
-  const family=parent??id;
-  return {id,file,code,nick,year,rgb,speed,accel,grip,parent,family,title:family===5?'GT-R':'Skyline GT-R',
-   abbr:id===0?'C10':id===1?'C110':parent?'R'+(30+family):code,
+ ['nismo','Nismo','R35 Nismo',2024,[208,14,31],10,10,10,5],
+ // Append-only save IDs. The last fields separate the edition parent,
+ // showroom trim, platform code and road-car unlock path.
+ ['alsid','ALSID','ALSID-2',1960,[108,193,175],6,6,6,null,'Deluxe','ALSID',17],
+ ['s50','S50','S50D-1',1963,[151,157,144],6,7,7,null,'1500 DX','S50',0],
+ ['c111','C111','C111 Hardtop',1975,[240,235,216],7,7,6,null,'GTX-E','C111',13],
+ ['c210','C210','C210 Coupé',1978,[98,119,143],7,6,7,null,'GT-ES','C210',14],
+ ['dr30','DR30','DR30 Coupé',1981,[183,190,201],7,7,7,null,'2000 RS','DR30',15],
+ ['r31','R31','R31 Coupé',1986,[235,238,240],7,8,7,null,'GTS-X','R31',2],
+ ['hcr32','HCR32','HCR32 Sedan',1990,[159,181,206],8,7,8,null,'GTS-t','HCR32',2],
+ ['blra','BLRA','BLRA-3 Coupé',1962,[223,207,177],6,7,6,null,'Sport','BLRA',11],
+ ['iron','RS-X','Iron Mask Turbo',1984,[226,38,28],8,8,7,14,'RS-X','DR30'],
+ ['gtsr','GTS-R','R31 GTS-R',1987,[20,41,89],8,8,9,15,'GTS-R','R31'],
+ ['groupa','No.12','R32 Group A',1990,[7,98,227],10,10,9,2,'GT-R','R32'],
+ ['delivery','Drift','Midnight Delivery',1980,[14,141,141],8,9,6,22,'Concept','C211'],
+ ['glvan','GL Van','VBC211 Van',1980,[233,228,205],6,6,7,null,'1600 GL','C211',13]
+ ].map(([file,code,nick,year,rgb,speed,accel,grip,link,trim='GT-R',chassis,requires],id)=>{
+  const parent=link??undefined,family=parent??id,make=[10,11,17].includes(id)?'Prince':'Nissan';
+  return {id,file,code,nick,year,rgb,speed,accel,grip,parent,family,make,trim,requires,
+   title:(family===5?'':'Skyline ')+trim,abbr:chassis??(id===0?'C10':id===1?'C110':parent?'R'+(30+family):code),
    vmax:49+speed*2.9+(id===9?1.6:0),torque:.74+accel*.033+(id===7||id===9?.02:0),gears:family===5?6:5}
  });
+ const byYear=(a,b)=>a.year-b.year||a.id-b.id;
+ const lineage=models.filter(m=>m.parent===undefined).sort(byYear);
+ const editions=models.filter(m=>m.parent!==undefined).sort(byYear);
  const {venues,events,bay:{curve,heading,at,height}}=typeof module!=='undefined'?require('./tracks.js'):Routes;
  function time(sec){const ms=Math.round(sec*1000);return Math.floor(ms/60000)+':'+String((ms/1000|0)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')}
- function prerequisite(id){return models[id].parent??(id===2?2:id<2?id+1:id-1)}
+ function prerequisite(id){return models[id].parent??models[id].requires??(id===2?2:id<2?id+1:id-1)}
  function reachable(save,id){return !!models[id]&&!save.owned.includes(id)&&save.owned.includes(prerequisite(id))}
  function unlock(save,id){if(!reachable(save,id)||!save.keys)return false;save.keys--;save.owned.push(id);save.active=id;return true}
  function reward(save,race){
@@ -52,7 +70,7 @@ const NS=(()=>{
    this.points=0;this.pending=0;this.chain=0;this.mult=1;this.tank=.72;this.boost=false;this.burst=0;
    this.shock=0;this.wall=0;this.cd=0;this.shiftLock=0;this.pop=0;this.cool=0;
    this.done=false;this.note='';this.noteUntil=-1;this.count=4;this.cues=[];this.perfect=0;
-   const opponents=[3,4,1,2,0,5].filter(n=>n!==id);
+   const opponents=models.filter(m=>m.id!==id).sort((a,b)=>Math.abs(a.year-this.model.year)-Math.abs(b.year-this.model.year)).map(m=>m.id);
    this.ai=opponents.slice(0,this.solo?0:this.drag||this.fuji?1:3).map((car,i)=>({s:i?7:0,x:i===1?-2.25:2.25,v:0,id:car,i}));
    this.place=this.solo?1:1+this.ai.filter(a=>a.s>0).length;
    this.limits=(this.model.gears===6?[20,31,44,57,70,80]:[21,34,48,62,75]).map(n=>n*this.model.vmax/(this.model.gears===6?78:72))
@@ -198,6 +216,6 @@ const NS=(()=>{
    }
   }
  }
- return {Race,time,clamp,damp,mix,curve,heading,at,height,models,events,venues,blank,reward,prerequisite,reachable,unlock}
+ return {Race,time,clamp,damp,mix,curve,heading,at,height,models,lineage,editions,events,venues,blank,reward,prerequisite,reachable,unlock}
 })();
 if(typeof module!=='undefined')module.exports=NS;

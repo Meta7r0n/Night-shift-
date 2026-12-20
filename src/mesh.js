@@ -10,7 +10,9 @@ const Coachwork=(()=>{
  function build(id,level=2){
   const plan=catalog.get(id);
   const {L,w,rz,fz,H,R,base,g,drop,bottom,section}=plan;
-  const old=g<2,round=g===3,modern=g===5,edition=id>5;
+  const old=g<2,round=g===3,modern=g===5,edition=(id>=6&&id<=9)||(id>=18&&id<=21);
+  const prince=[10,11,17].includes(id),wagon=plan.family===22,wedge=plan.family===14||plan.family===15;
+  const vintageBody=id>=10&&id!==12&&id!==20;
   const levels=(a,b,c)=>level===2?a:level?b:c;
   const hi=level===2,mid=level>0,low=!mid,n=hi?48:mid?24:10;
   const V=[],T=[],lights=[],pipes=[],labels=[],parts=[];
@@ -71,7 +73,7 @@ const Coachwork=(()=>{
   const fore=z=>bump(z-fz,.48),aft=z=>bump(z-rz,.55);
   const width=z=>plan.planWidth(z)+(id===7?.025*(fore(z)+aft(z)):id===8?.015*fore(z):0);
   const half=levels(30,18,10),steps=levels(4,3,2);
-  const arch=R+[.054,.054,.037,.034,.029,.025,.033,.022,.024,.021][id];
+  const arch=R+(id>=10?(edition?.028:old?.052:.042):[.054,.054,.037,.034,.029,.025,.033,.022,.024,.021][id]);
   const sillLine=z=>bottom+smooth((rz-arch-z)/.61)*(old?.116:modern?.111:.084)+smooth((z-fz-arch)/.46)*(old?.047:.009);
   function sectionAt(t,col){
    let k=1;while(k<len&&section[k][0]<t)k++;
@@ -110,9 +112,10 @@ const Coachwork=(()=>{
    let x=width(z)-sectionAt(t,1);
    const fade=smooth((h-y)/.084)*smooth((z-z0)/.176)*smooth((z1-z)/.146);
    let crown=old?0:g===4?.012:bump(d,.078)*.016;
-   if(g===0)crown=.011*bump(y-.61,.027)-.021*bump(y-.356,.166);
+   if(vintageBody)crown=.007*bump(d,.047)-.009*bump(y-.37,.139);
+   else if(g===0)crown=.011*bump(y-.61,.027)-.021*bump(y-.356,.166);
    if(g===1)crown=.027*bump(y-(.571+.158*smooth((2.12-z)/.783)),.083)-.017*bump(y-.386,.138);
-   if(g===2)crown=.013*bump(d,.096)+.01*bump(t-.248,.046)-.021*bump(t-.689,.255);
+   if(g===2&&!vintageBody)crown=.013*bump(d,.096)+.01*bump(t-.248,.046)-.021*bump(t-.689,.255);
    if(g===3)crown=.013*bump(d,.126)-.018*bump(t-.63,.235)+.012*bump(t-.21,.091);
    if(g===4)crown=.01*bump(d,.06)+.026*clamp((.166-t)/.136)*aft(z)-.022*bump(t-.67,.19);
    if(g===5)crown=.011*bump(d,.076)-.061*bump(z-2.722,.69)*bump(y-.475,.214)+.012*bump(y-(.788-.09*sin(PI*z/L)),.033);
@@ -138,7 +141,8 @@ const Coachwork=(()=>{
    patch((u,v,i,j)=>{
     const q=stations[i],t=section[j][0];
     if(q.fr===undefined&&q.cut>0&&section[j][0]>.99)return trim;
-    if(old&&q.fr!==undefined&&((g===0&&j>=10&&j<=11)||(g===1&&j===9)))return steel;
+    if(id===18&&t>=.48)return carbon;
+    if(old&&!vintageBody&&q.fr!==undefined&&((g===0&&j>=10&&j<=11)||(g===1&&j===9)))return steel;
     if(t>.942&&(!old||edition))return carbon;
     return paint
    },stations.length-1,len,(u,v,i,j)=>{
@@ -170,7 +174,7 @@ const Coachwork=(()=>{
   // Wheel-well returns, distinct early bolt-on flares and stamped late arches.
   for(let s of [-1,1]){
    for(let hub of [rz,fz]){
-    const flare=g===1||(g===0&&hub===rz),wide=id===7||id===8&&hub===fz;
+    const flare=id===1||id===21||(id===0&&hub===rz),wide=id===7||id===8&&hub===fz;
     function point(u,v,push){
      let a=PI*clamp((u-.125)/.75),r=arch+v;
      let z=hub-r*cos(a),y=R+r*sin(a)-(R-bottom)*clamp((abs(u-.5)-.375)*8);
@@ -185,7 +189,7 @@ const Coachwork=(()=>{
     const thick=flare?.077:wide?.061:.025;
     patch(flare?carbon:paint,N,steps,(u,v)=>{
      let p=point(u,v*thick,.002);
-     const amount=flare?.052:wide?.016:.01;
+     const amount=id===21?.082:flare?.052:wide?.016:.01;
      p[0]=s*Math.min(w,abs(p[0])+amount*(1-smooth(v))+.003*sin(v*PI));return p
     });
     if(flare||wide){
@@ -202,8 +206,8 @@ const Coachwork=(()=>{
     const y=bottom+.117*u;
     return side(s,z,y,mix(-.083,.009*(1-u),v))
    });
-   const skirt=[.089,.103,.134,.139,.158,.169][g];
-   patch((u,v,i,j)=>j>=4?modern||edition?carbon:trim:j===0&&old?steel:paint,levels(25,16,9),5,(u,v,i,j)=>{
+   const skirt=prince?.051:[.089,.103,.134,.139,.158,.169][g];
+   patch((u,v,i,j)=>id===18?carbon:j>=4?modern||edition?carbon:trim:j===0&&old?steel:paint,levels(25,16,9),5,(u,v,i,j)=>{
     const z=mix(start,finish,u),edge=abs(u*2-1)**5;
     const y=bottom+skirt*[1,.87,.54,.27,.093,0][j]+(modern?.025*edge:0);
     let p=side(s,z,y),lip=[0,.013,.018,.027,.036,.029][j];
@@ -226,7 +230,7 @@ const Coachwork=(()=>{
     lens(trim,...side(s,h,hy,.007),.009,modern?.02:.026,.096);
     box(old?steel:modern?alloy:paint,...side(s,h,hy+.006,.014),.026,old?.018:.025,.155,.009);
     if(!modern)lens(amber,...side(s,fz+(old?.465:-.43),shoulder(fz)-(old?.113:.157),.01),.008,.017,.043);
-    if(g===0||g===1||g===2){
+    if(!vintageBody&&(g===0||g===1||g===2)){
      let crease=z=>g===0?.601:g===1?.565+.157*smooth((2.12-z)/.783):shoulder(z)-(g===4?.202:.155);
      for(const [p,q] of [[z0+.02,rz-arch-.008],[rz+arch+.009,fz-arch-.014],[fz+arch+.019,z1-.008]]){
       if(q-p<.048)continue;
@@ -257,6 +261,57 @@ const Coachwork=(()=>{
      patch((u,v,i,j)=>j===2?stripe:carbon,24,3,(u,v)=>side(s,mix(start+.013,finish-.012,u),bottom+.172+.062*v,.011));
     }
    }
+   if(plan.rearDoor&&mid){
+    const start=plan.rearDoor/1000,post=plan.door[0]/1000;
+    // The rear cut bends forward to clear the wheel tub.
+    bead(trim,u=>{
+     const z=mix(start,post,u);
+     const y=Math.max(bottom+skirt+.013,R+Math.sqrt(Math.max(0,(arch+.035)**2-(z-rz)**2)));
+     return side(s,z,y,.007)
+    },34,.006);
+    const y0=R+Math.sqrt(Math.max(0,(arch+.035)**2-(start-rz)**2));
+    bead(trim,t=>side(s,start+.014*sin(t*PI),mix(y0,shoulder(start)-.009,t),.006),13,.006,2);
+    const z=start+.174,y=shoulder(z)-.096;
+    lens(trim,...side(s,z,y,.008),.009,.023,.091);
+    box(old?steel:paint,...side(s,z,y+.005,.014),.026,.021,.151,.007)
+   }
+   if(id===10||id===17){
+    // Sculpted tail fins taper back into the rear quarters.
+    const fin=(t,v)=>{
+     const z=mix(.07,1.43,t),h=(id===10?.169:.094)*(1-t)**1.44;
+     return [s*(width(z)-.042+.042*v-.021*v*v),shoulder(z)-.076+(h+.076)*v,z+.12*(1-v)]
+    };
+    patch(paint,26,5,fin);
+    patch(paint,26,4,(u,v)=>{let p=fin(u,v);p[0]-=s*.094*(1-v);return p});
+    patch(steel,2,5,(u,v)=>{let p=fin(0,v);p[0]-=s*.094*(1-v)*u;return p});
+    bead(steel,t=>fin(t,1),22,.013);
+    if(id===10){
+     patch((u,v,i,j)=>j===0||j===4?steel:plate,48,5,(u,v)=>{
+      const z=mix(.25,4.14,u);
+      return side(s,z,.776+.024*cos(PI*u)+v*.106*(1-u**3)*smooth(u*10),.01)
+     })
+    }
+   }
+   if(wedge||id===13||wagon){
+    const y=z=>shoulder(z)-.365;
+    for(const [a,b] of [[z0,rz-arch],[rz+arch,fz-arch],[fz+arch,z1]]){
+     patch((u,v,i,j)=>j===0||j===4?alloy:trim,20,5,(u,v)=>{
+      const z=mix(a,b,u);return side(s,z,y(z)+v*.051,.009)
+     })
+    }
+    if(id===18||id===21){
+     patch(carbon,34,9,(u,v)=>{
+      let z=mix(start,finish,u);return side(s,z,mix(bottom+.005,y(z),v),.016)
+     });
+     bead(id===18?amber:plate,t=>{let z=mix(start,finish,t);return side(s,z,y(z)-.025,.021)},28,.008)
+    }
+   }
+   if(id===20||id===21){
+    // Full-depth racing stripes follow the rocker and both fenders.
+    patch((u,v)=>v>.77?white:v>.4?stripe:plate,32,5,(u,v)=>side(s,mix(start+.006,finish-.006,u),bottom+.055+v*.067,.041));
+    if(id===20)patch(plate,13,8,(u,v)=>side(s,2.48+u*.433,.292+v*.491,.021));
+    if(id===21)for(let j=0;j<3;j++)patch(j===2?amber:plate,5,7,(u,v)=>side(s,1.62+.185*j+.111*u+.32*v,.438+.33*v,.021))
+   }
    if(mid){
     const gap=old?.016:.012;
     bead(trim,t=>{let p=deck(s*mix(modern?.67:.734,modern?.384:.639,t),mix(fz-.405,z1-.012,t));p[1]+=gap*.46;return p},36,.006,0)
@@ -285,13 +340,13 @@ const Coachwork=(()=>{
   }
   const bands=levels(32,20,12);
   const roofSurface=level===2?72:level?42:22;
-  patch(id===9?carbon:paint,bands,roofSurface,(u,v)=>crownP(2*u-1,mix(zStart,zEnd,v)));
+  patch(id===10?plate:id===9?carbon:paint,bands,roofSurface,(u,v)=>crownP(2*u-1,mix(zStart,zEnd,v)));
   for(let fr of [false,true]){
    // Gently bowed front and rear glass. The lower corners sweep back
    // into the pillars, the top seal follows the radiused roof header.
    function pane(u,v,h=.012){
     const t=2*u-1,sh=t*t;
-    const z=fr?mix(d+.035*sh,e-(modern?.189:old?.09:.137)*sh,v):mix(a+(old?.074:.106)*sh,b-.036*sh,v);
+    const z=fr?mix(d+.035*sh,e-(modern?.189:old?.09:.137)*sh,v):mix(a+(wagon?.011:old?.074:.106)*sh,b-(wagon?.008:.036)*sh,v);
     const edge=fr?old?.946:.9:g===1?.775:g===0?.875:.852;
     const r=(edge+.032*sin(PI*v)-.019*abs(2*v-1)**7);
     return crownP(t*r,z,h)
@@ -303,13 +358,17 @@ const Coachwork=(()=>{
      bead(old?steel:trim,u=>pane(u,i,.014),bands,.012,2);
      bead(old?steel:trim,v=>pane(i,v,.014),ny,.012,0)
     }
+    if(fr&&id===20){
+     patch(plate,bands,3,(u,v)=>pane(u,v*.17,.019));
+     labels.push(['banner',...pane(.5,.082,.023),.834,.063,1])
+    }
     if(fr)for(let j=0;j<2;j++)bead(black,u=>pane(.048+.40*u+.391*j,.815+.046*u,.021),16,.015,2);
     if(!fr&&hi&&!old)for(let j=1;j<11;j++)bead(trim,u=>pane(.036+.928*u,j/12,.012),22,.0024,2)
    }
   }
   for(let s of [-1,1]){
    const wall=(z,y,offset=0)=>[s*(cabinX(y,z)+offset),y,z];
-   patch(modern?carbon:paint,roofSurface,levels(12,7,4),(u,v)=>{
+   patch(id===10?plate:modern?carbon:paint,roofSurface,levels(12,7,4),(u,v)=>{
     const z=mix(zStart,zEnd,u);return wall(z,mix(hip(z),rail(z),v))
    });
    const lower=z=>Math.max(hip(z)+.025,plan.sill(z)-drop);
@@ -328,6 +387,8 @@ const Coachwork=(()=>{
     bead(old?steel:trim,u=>glassP(paneZ(u),edge,.012),pn,old?.017:.023);
     if(mid&&g===5&&edge===1)bead(alloy,u=>glassP(paneZ(u),edge,.018),pn,.009)
    }
+   if(wagon)patch(paint,5,12,(u,v)=>glassP(1.056+.118*u+.052*v,v,.016));
+   if(prince)patch(steel,2,10,(u,v)=>glassP(win1-.258+.014*u-.135*v,v,.016));
    patch(old?alloy:trim,3,9,(u,v)=>glassP(mix(pillar,atTop,v)+post*(u-.5),v,.014));
    if(mid){
     // A dark seal follows the lower window edge into the mirror triangle.
@@ -370,10 +431,10 @@ const Coachwork=(()=>{
   }
 
   // Tyre casings and concave multi-piece wheels, tagged for axle rotation.
-  const tireEdge=w-(old?.024:edition?.01:modern?.017:.019);
+  const tireEdge=w-(prince||id===15||id===19||id===22?.037:id===21?.016:old?.024:edition?.01:modern?.017:.019);
   for(let s of [-1,1])for(let axle of [rz,fz]){
-   const rimRatio=old?.613:modern?.744:edition?.75:g===2?.671:round?.684:.722;
-   const p=R*rimRatio,D=tireEdge-(g===0&&axle===fz?.035:id===8&&axle===rz?.015:0);
+   const rimRatio=id===21?.739:prince?.565:old?.613:modern?.744:edition?.75:g===2?.671:round?.684:.722;
+   const p=R*rimRatio,D=tireEdge-(id===0&&axle===fz?.035:id===8&&axle===rz?.015:0);
    function lathe(mat,profile,segs=n){
     patch(mat,segs,profile.length-1,(u,v,i,j)=>{
      const [r,off]=profile[j];return [s*(D+off),R+r*cos(tau*u),axle+r*sin(tau*u)]
@@ -382,7 +443,7 @@ const Coachwork=(()=>{
    lathe(tyre,[[.008,-.21],[R-.033,modern?-.277:-.235],[R-.006,modern?-.254:-.209],[R,-.163],[R,-.051],[R-.008,-.021],[R-.031,-.003],[p+.026,.001],[p+.009,-.006],[p,-.009]]);
    lathe(black,[[p,-.009],[p,-.18],[.002,-.172]]);
    commit();
-   const wheelMat=old?alloy:id===9?carbon:id===8?steel:edition?alloy:g===4?dish:alloy;
+   const wheelMat=id===20?plate:old?alloy:id===9?carbon:id===8?steel:edition?alloy:g===4?dish:alloy;
    lathe(old||g===2||id===7?steel:alloy,[[p+.008,-.006],[p-.001,.004],[p-.011,.005],[p-.018,-.004],[p-.02,-.065]]);
    if(hi)for(let [r,off] of [[R-.078,-.001],[R-.053,-.001],[R-.005,-.059],[R-.005,-.161]])lathe(trim,[[r,off],[r+.005,off+.001]]);
    if(mid){
@@ -390,9 +451,9 @@ const Coachwork=(()=>{
     box(old?trim:caliper,s*(D-.062),R,axle-(p*.653),.053,p*1.13,p*.394,hi?.025:0);
    }
    spinner=axle;
-   const spokes=old?8:modern?10:g===4||edition?6:5;
+   const spokes=id===20?5:id===18||id===13?14:old?8:modern?10:g===4||edition?6:5;
    for(let j=0;j<spokes;j++){
-    const ang=j*tau/spokes,slender=modern||id===8,wd=old?.021:slender?.016:.024;
+    const ang=j*tau/spokes,slender=modern||id===8,wd=id===18||id===13?.011:old?.021:slender?.016:.024;
     const rotate=(r,offset,t)=>[s*(D+offset),R+r*cos(ang)-sin(ang)*t,axle+r*sin(ang)+cos(ang)*t];
     patch(wheelMat,hi?5:2,mid?5:2,(u,v,i)=>{
      const width=wd*(1+.36*Math.pow(abs(v-.56)*2,3)+.28*(1-v));
@@ -407,6 +468,16 @@ const Coachwork=(()=>{
     lathe(steel,[[.03,-.02],[.027,-.02]],24);
     for(let j=0;j<(old?4:5);j++){
     const ang=j*tau/(old?4:5);lens(steel,s*(D-.025),R+.041*cos(ang),axle+.041*sin(ang),.009,.009,.009,6)
+    }
+   }
+   if(prince||id===15||id===19||id===22){
+    // Stamped caps, with a whitewall on the two-tone Prince.
+    if(id===10)lathe(plate,[[p+.012,.002],[p+.059,.005],[p+.069,.003]]);
+    lathe(steel,[[.001,.019],[p*.21,.024],[p*.34,.022],[p*.69,.013],[p*.75,.001],[p*.82,-.002],[p*.91,.007]]);
+    lathe(dish,[[.001,.026],[p*.23,.028],[p*.31,.022]]);
+    if(mid)for(let j=0;j<14;j++){
+     const t=j*tau/14,r=p*.788;
+     lens(trim,s*(D+.004),R+r*cos(t),axle+r*sin(t),.004,.009,.009,6)
     }
    }
    spinner=0;commit(s)
@@ -461,7 +532,63 @@ const Coachwork=(()=>{
     const spacing=hi?.017:.031;
     for(let y=y0;y<y1;y+=spacing)front(mat,[[x0,y*1000,y*1000+6],[x1,y*1000,y*1000+6]],push)
    };
-   if(old){
+   if(prince||wagon||id===13){
+    const y=id===10?.715:id===11?.682:id===17?.653:.634;
+    const end=Math.round((capWidth(true)-.048)*1000),lo=y*1000-101,up=lo+201;
+    const surround=prince?steel:alloy;
+    front(black,[[0,lo,up],[end-34,lo+2,up],[end,lo+24,up-19]],.02,14,surround);
+    const last=id===10?473:id===11?302:id===17?362:335;
+    if(mid){
+     grille(0,last,y-.081,y+.085,.03,prince?alloy:carbon);
+     for(let x=10;x<last;x+=id===11?20:36)front(surround,[[x,lo+7,up-9],[x+5,lo+7,up-9]],.033)
+    }
+    front(steel,[[0,lo+83,lo+95],[last,lo+82,lo+94]],.037);
+    const x=id===11?.561:.614;
+    if(prince&&s===1){
+     hoop(steel,true,0,y,.047,.056,.043,1,.001);
+     hoop(burgundy,true,0,y,.032,.042,.045,1,.001);
+     hoop(steel,true,0,y,.013,.031,.046,1,.001)
+    }
+    if(id!==10)bright(true,s,x-.174,y-(id===17?.029:0),.081);
+    bright(true,s,x,y+(id===17?.031:0),id===10?.111:.083,white);
+    lamps.push(face(true,s*x,y,.045));
+    const center=prince?468:436;
+    front(prince?steel:trim,[[0,center-48,center+48],[end,center-46,center+52],[end+31,center-26,center+42]],.056,7,alloy);
+    front(prince?alloy:steel,[[0,center-17,center-5],[end+18,center-17,center-4]],.069);
+    if(prince){
+     if(id!==17)box(steel,s*.371,.466,L-.049,.045,.187,.091,.015);
+     front(amber,[[end-149,521,554],[end-37,522,552]],.046,6,steel)
+    }else{
+     front(amber,[[496,330,380],[683,332,378]],.023,4,trim);
+     front(black,[[0,253,338],[290,261,331]],.021,6,alloy)
+    }
+    if(id===21){
+     front(carbon,[[0,121,221],[712,121,249]],.031);
+     bright(true,s,.498,.265,.079,amber)
+    }
+   }else if(wedge){
+    const iron=id===18,top=iron?652:678,lo=iron?543:524;
+    if(!iron){
+     front(black,[[0,lo,top-20],[351,lo,top-22]],.016,6,trim);
+     if(mid)grille(0,325,.538,.634,.026,carbon)
+    }else front(trim,[[0,500,524],[356,502,524]],.019,3,carbon);
+    front(trim,[[326,lo,top-2],[370,lo,top],[730,lo,top],[773,lo+12,top-9]],.023,7,carbon);
+    for(let j=0;j<2;j++){
+     const x=361+j*183;
+     front(dish,[[x,lo+10,top-10],[x+174,lo+10,top-10]],.029,4,steel);
+     bright(true,s,x/1000+.083,.595,iron?.039:.055,j?white:opal);
+     if(hi)for(let k=x+12;k<x+165;k+=14)front(opal,[[k,lo+13,top-14],[k+3,lo+13,top-14]],.047)
+    }
+    lamps.push(face(true,s*.631,.596,.049));
+    front(iron?carbon:trim,[[0,402,486],[760,408,485],[789,421,477]],.036,7,alloy);
+    front(black,[[0,209,356],[352,212,352],[394,250,346]],.024,7,trim);
+    if(mid)grille(0,341,.224,.347,.036,dish);
+    front(amber,[[496,334,386],[718,339,393]],.041,6,trim);
+    if(id===19||iron){
+     front(black,[[458,214,297],[724,221,302]],.022,6,trim);
+     front(carbon,[[0,158,190],[764,142,193]],.056,3,trim)
+    }
+   }else if(old){
     // The hardtop has a bright rectangular surround. The Kenmeri grille
     // extends to the outer fender and angles in beneath the inner lamps.
     let yc=g===0?.661:.63;
@@ -493,6 +620,7 @@ const Coachwork=(()=>{
      p[1]+=[.008,0,-.024,-.032,-.034][j];
      return p
     });
+    if(id===12)bright(true,s,.394,.306,.086,white);
     const cy=g===0?.449:.427;
     patch(steel,11,4,(u,v)=>{
      const p=face(true,s*.731,cy+.051*(v-.5),.049);
@@ -638,15 +766,65 @@ const Coachwork=(()=>{
    }
    commit(2)
   }
-  labels.push(['badge',modern?0:-.084,(modern?.527:round?.533:g===2?.57:g===4?.593:.657)-drop,L-(old?.047:.032),.088,.086,1]);
+  if(!vintageBody&&id!==12)labels.push(['badge',modern?0:-.084,(modern?.527:round?.533:g===2?.57:g===4?.593:.657)-drop,L-(old?.047:.032),.088,.086,1]);
 
   // Transom, recessed lamp buckets, vertical boot shut and lower apron.
-  const lampY=[.657,.712,.735,.765,.796,.793][g];
-  const plateY=[.532,.474,.409,.426,.413,.56][g];
+  const lampY=vintageBody?(wedge?.725:.701):[.657,.712,.735,.765,.796,.793][g];
+  const plateY=vintageBody?(id===16?.371:prince||wagon?.636:.685):[.532,.474,.409,.426,.413,.56][g];
   const frontOfPlate=Math.max(.011,face(false,0,plateY,.036)[2]);
   for(let s of [-1,1]){
    const rear=(...args)=>strip(false,s,...args);
-   if(g===0){
+   if(vintageBody){
+    const tip=Math.round((capWidth(false)-.041)*1000);
+    const tail=prince||wagon,rect=plan.family===14;
+    if(tail){
+     const left=tip-(wagon?146:127);
+     rear(prince?steel:trim,[[left,507,797],[tip-17,507,809],[tip,522,774]],.021,7,alloy);
+     if(id===10){
+      for(let k=0;k<2;k++){
+       let x=s*(left+.5*(tip-left))/1000,y=.583+k*.14;
+       hoop(steel,false,x,y,.067,.068,.042,1,.001);
+       hoop(red,false,x,y,.054,.055,.046,1,.001);
+       hoop(lamp,false,x,y,.036,.035,.049,1,.001);
+       lights.push(face(false,x,y,.052))
+      }
+     }else{
+      rear(burgundy,[[left+6,521,723],[tip-10,522,719]],.036,4,trim);
+      rear(amber,[[left+7,728,785],[tip-14,727,782]],.037);
+      for(let j=0;j<2;j++){
+       const y=533+91*j;
+       rear(red,[[left+11,y,y+81],[tip-13,y,y+81]],.044);
+       rear(lamp,[[left+17,y+17,y+62],[tip-20,y+17,y+62]],.048);
+       lights.push(face(false,s*(left+56)/1000,(y+43)/1000,.052))
+      }
+     }
+     if(wagon)rear(trim,[[0,803,817],[tip-148,803,817]],.019);
+     rear(steel,[[0,491,504],[left-6,493,508]],.028)
+    }else{
+     const cy=lampY*1000;
+     rear(carbon,[[id===16?329:0,cy-132,cy+121],[tip-33,cy-136,cy+124],[tip,cy-111,cy+94]],.014,8,id===13?steel:trim);
+     if(rect){
+      for(let j=0;j<2;j++){
+       const y=cy-86+j*94;
+       rear(burgundy,[[431,y,y+82],[tip-12,y,y+82]],.026,6,black);
+       rear(red,[[446,y+8,y+73],[tip-23,y+8,y+73]],.031);
+       rear(lamp,[[448,y+25,y+47],[tip-24,y+25,y+47]],.034);
+       lights.push(face(false,s*.59,(y+42)/1000,.036))
+      }
+     }else for(let j=0;j<2;j++){
+      const x=s*(.441+j*.195),r=id===16?.081:.09;
+      for(const [mat,out,start] of [[id===13?steel:trim,.021,1.08],[black,.025,.988],[red,.029,.92],[lamp,.032,.76],[burgundy,.035,.566],[red,.038,.373]]){
+       hoop(mat,false,x,lampY,r,r,out,start,.001)
+      }
+      lights.push(face(false,x,lampY,.041))
+     }
+     rear(amber,[[464,cy-181,cy-142],[tip-22,cy-176,cy-138]],.031,3,trim);
+     rear(opal,[[336,cy-182,cy-142],[449,cy-182,cy-143]],.03)
+    }
+    const by=prince?419:id===16?512:411;
+    rear(prince?steel:id===16?paint:trim,[[0,by-43,by+46],[tip,by-44,by+46],[tip+24,by-28,by+39]],.054,5,alloy);
+    rear(prince?trim:alloy,[[0,by-12,by-1],[tip,by-12,by-1]],.063)
+   }else if(g===0){
     rear(trim,[[0,557,754],[636,551,763],[723,581,753]],.013,12,steel);
     rear(steel,[[291,562,748],[681,563,744],[714,583,732]],.027,5,alloy);
     for(let j=0;j<2;j++){
@@ -719,11 +897,11 @@ const Coachwork=(()=>{
     }
    }
    if(s===-1||modern){
-    const count=modern||old?2:1;
+    const count=prince||id===22?1:modern||old||plan.family===15?2:1;
     for(let i=0;i<count;i++){
      let x=s*((modern?.535:old?.493:.585)+i*(modern?.167:.109));
-     let y=(old?.243:modern?.303:.236)-drop,r=old?.047:modern?.074:edition?.086:.077;
-     let z=modern?.042:old?.036:.027;
+     let y=(prince?.296:old?.243:modern?.303:.236)-drop,r=prince?.036:old||wedge?.047:modern?.074:edition?.086:.077;
+     let z=prince?.098:modern?.042:old?.036:.027;
      patch(alloy,n,2,(u,v)=>[x+cos(u*tau)*r,y+sin(u*tau)*r,z+v*.321],true);
      if(i===0)box(trim,x+(old||modern?s*.061:0),y+.015,.294,r*2.2+(old||modern?.119:0),r*1.61,.34,.011);
      ring(steel,x,y,z,r,r,1,.867);
@@ -731,6 +909,11 @@ const Coachwork=(()=>{
      ring(black,x,y,z+.002,r,r,.695,.012);
      pipes.push([x,y,z-.018])
     }
+   }
+   if(vintageBody){
+    const y=plateY*1000;
+    rear(trim,[[0,y-97,y+97],[199,y-97,y+97]],.023,6,alloy);
+    continue
    }
    const cy=plateY*1000;
    rear(trim,[[0,cy-111,cy+118],[202,cy-111,cy+118],[238,cy-64,cy+97],[248,cy+57,cy+83]],.023,8,paint);
@@ -743,9 +926,10 @@ const Coachwork=(()=>{
   box(plate,0,plateY-drop,frontOfPlate,.355,.174,.018,.006);
   labels.push(['plate',0,plateY-drop,frontOfPlate-.011,.351,.17,-1]);
   const badgeX=g===1?.249:old?.209:.276;
-  labels.push(['badge',badgeX,lampY-drop-.019,face(false,badgeX,lampY,.039)[2],.076,.077,-1]);
-  if(edition)labels.push(['edition',-.237,lampY-.01-drop,face(false,-.237,lampY,.036)[2],.329,.043,-1]);
-  if(!old&&!modern)labels.push(['script',0,lampY-(g===2?.142:.127)-drop,face(false,0,lampY-.126,.032)[2],.597,.046,-1]);
+  if(vintageBody||id===12)labels.push(['script',0,prince||wagon?.776:id===16?.818:id===12?.604:.844-drop,face(false,0,.8,.03)[2],.453,.039,-1]);
+  else labels.push(['badge',badgeX,lampY-drop-.019,face(false,badgeX,lampY,.039)[2],.076,.077,-1]);
+  if(edition&&id<10)labels.push(['edition',-.237,lampY-.01-drop,face(false,-.237,lampY,.036)[2],.329,.043,-1]);
+  if(!vintageBody&&!old&&!modern)labels.push(['script',0,lampY-(g===2?.142:.127)-drop,face(false,0,lampY-.126,.032)[2],.597,.046,-1]);
 
   // Spoilers use lofted aerofoil sections with a rolled leading edge and
   // narrow trailing edge. Supports run along the underside of the blade.
@@ -771,7 +955,13 @@ const Coachwork=(()=>{
     return [s*(x+k(cos(tau*u))*dx*v),y-drop,z+k(sin(tau*u))*dz*v]
    },true)
   }
-  if(id===6||g===1){
+  if(id===15||id===19){
+   const lift=id===19?.094:.041;
+   for(const s of [-1,1])stand(paint,s,[[.664,.887,.234,.058,.124],[.673,.929+lift,.193,.057,.08]]);
+   foil(paint,.728,.172,.171,.923+lift-drop,.004,.036,.052,.025)
+  }
+  if(id===21)foil(carbon,.679,.333,.238,H-.061,.008,.043,.04,.052);
+  if(id===6||id===1){
    // Kenmeri ducktail and the small secondary boot lip on the Nismo.
    let span=g===1?.771:.753;
    patch(g===1?paint:carbon,levels(25,16,10),6,(u,v,i,j)=>{
@@ -780,9 +970,9 @@ const Coachwork=(()=>{
     return [x,back+p[1]*(g===1?1:.47)-t*.02,.114+p[0]+t*.113]
    })
   }
-  if(!old){
-   const h=[0,0,1.057,1.178,1.207,1.207,1.057,1.181,1.205,1.269][id];
-   const span=[0,0,.774,.784,.797,.81,.774,.823,.825,.902][id];
+  if(!old&&!vintageBody){
+   const h=id===20?1.081:[0,0,1.057,1.178,1.207,1.207,1.057,1.181,1.205,1.269][id];
+   const span=id===20?.808:[0,0,.774,.784,.797,.81,.774,.823,.825,.902][id];
    const root=g===2?.198:g===4?.153:round?.178:id===9?.116:.219;
    const material=edition&&id!==6?carbon:paint;
    const chord=g===2?.177:modern?.225:.184;
@@ -813,13 +1003,20 @@ const Coachwork=(()=>{
   // Measure after the separate bumper blades, diffuser and plate have been
   // fitted. Blend small end corrections only through the overhangs. This
   // leaves both tyre contact patches, door cuts and the wheelbase intact.
+  // Keep projecting brightwork inside the new body envelopes.
+  if(id>=10){
+   let extent=0;
+   for(let j=0;j<V.length;j+=7)if(V[j+1]<.8)extent=Math.max(extent,abs(V[j]));
+   for(let j=0;j<V.length;j+=7)V[j]*=w/extent;
+   for(const p of [...lights,...lamps,...pipes])p[0]*=w/extent
+  }
   let lo=Infinity,high=-Infinity;
   for(let j=0;j<V.length;j+=7){lo=Math.min(lo,V[j+2]);high=Math.max(high,V[j+2])}
   const fitZ=z=>z-lo*smooth((rz-R-.077-z)/(rz-R-.077-lo))+(L-high)*smooth((z-fz-R-.077)/(high-fz-R-.077));
   for(let j=0;j<V.length;j+=7)V[j+2]=fitZ(V[j+2]);
   for(const point of [...lamps,...lights,...pipes])point[2]=fitZ(point[2]);
   for(const label of labels)label[3]=fitZ(label[3]);
-  return {id,g,L,w,R,back,H,rz,fz,parts,V:new Float32Array(V),T:new Uint32Array(T),lights,pipes,labels,lamps}
+  return {id,g:plan.family,L,w,R,back,H,rz,fz,parts,V:new Float32Array(V),T:new Uint32Array(T),lights,pipes,labels,lamps}
  }
  return {build,M}
 })();

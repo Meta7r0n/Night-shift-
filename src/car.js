@@ -20,11 +20,13 @@ const Chassis=(()=>{
   let plate=name==='plate',badge=name==='badge',w=badge?144:400,h=plate?192:badge?144:44;
   let el=canvas(w,h),q=el.getContext('2d');
   q.textAlign='center';q.lineJoin='round';
-  if(plate){
+  if(name==='banner'){
+   q.font='italic 700 43px Drive, Arial';q.fillStyle='#0641ad';q.fillText('N I G H T S H I F T',200,38)
+  }else if(plate){
    q.fillStyle='#d2d9db';q.fillRect(0,0,w,h);
    q.strokeStyle='#253335';q.lineWidth=9;q.strokeRect(2,2,w-4,h-4);
-   q.fillStyle='#173535';q.font='bold 36px Arial,sans-serif';q.fillText('横 浜   3 0 '+m.id,200,54);
-   q.font='bold 98px monospace';q.fillText(['10','11','32','33','34','35'][m.family]+'-'+String(m.year).slice(2),204,157);
+   q.fillStyle='#173535';q.font='bold 36px Arial,sans-serif';q.fillText('横 浜   '+(300+m.id),200,54);
+   q.font='bold 98px monospace';q.fillText((['10','11','32','33','34','35'][m.family]||m.abbr.replace(/\D/g,'').slice(-2)||String(m.id))+'-'+String(m.year).slice(2),204,157);
    for(let x of [35,365]){q.beginPath();q.arc(x,31,9,0,tau);q.fill()}
   }else if(badge){
    q.shadowColor='black';q.shadowBlur=6;q.font='900 62px Arial,sans-serif';q.fillStyle='#e9f0f9';q.fillText('GT',72,52);
@@ -37,6 +39,28 @@ const Chassis=(()=>{
    q.font='bold 41px Arial,sans-serif';q.shadowColor='#08101e';q.shadowOffsetY=4;q.shadowBlur=5;q.fillStyle='#c2d4db';q.fillText('S K Y L I N E',200,37)
   }
   decals.set(key,el);return el
+ }
+ // Vinyl lettering is anchored in body space. Map each end independently
+ // so the text follows the door in perspective during an orbit or a slide.
+ const vinyl={
+  18:[['2000 RS-TURBO',1.956,.302,.834,.092,'#edb65c']],
+  20:[['12',2.695,.534,.363,.435,'#0c1327'],['NIGHTSHIFT',1.602,.744,1.54,.133,'white'],['RACING',1.939,.431,.73,.127,'white'],['GT',3.68,.699,.215,.071,'white']],
+  21:[['MIDNIGHT',2.78,.591,.77,.142,'white'],['D E L I V E R Y',2.78,.466,.76,.072,'#ffc14c']]
+ };
+ function livery(c,m,geo,o,P){
+  const sa=Math.sin(o.angle);
+  if(!vinyl[m.id]||Math.abs(sa)<.32)return;
+  const sign=Math.sign(sa);
+  c.save();c.textBaseline='middle';c.textAlign='center';
+  for(const [title,z,y,width,h,color] of vinyl[m.id]){
+   c.font=(title==='12'?'':'italic ')+'900 96px Drive, sans-serif';
+   const span=c.measureText(title).width;
+   const l=P(sign*(geo.w-.012),y,z-sign*width/2),r=P(sign*(geo.w-.012),y,z+sign*width/2);
+   c.save();c.fillStyle=color;
+   c.transform((r[0]-l[0])/span,(r[1]-l[1])/span,0,h*(l[2]+r[2])/144,(r[0]+l[0])/2,(r[1]+l[1])/2);
+   c.fillText(title,0,0);c.restore()
+  }
+  c.restore()
  }
  const layer=canvas(1,1),ctx=layer.getContext('2d');
  let chunk;
@@ -90,8 +114,9 @@ const Chassis=(()=>{
   c.drawImage(layer,0,0,w,h,x,y,w/ss,h/ss);
   c.globalAlpha=1;
   if(o.f/o.oz>26){
+   livery(c,m,geo,o,P);
    for(let [name,u,v,z,bx,by,dir] of geo.labels){
-    if(-dir*rear<.328)continue;
+    if(-dir*rear<.328||name==='banner'&&rear>-.56)continue;
     const center=P(u,v,z),p=P(u+dir*bx/2,v,z),q=P(u-dir*bx/2,v,z),image=decal(name,m);
     c.save();c.transform((q[0]-p[0])/image.width,(q[1]-p[1])/image.width,0,by*center[2]/image.height,center[0],center[1]);
     c.drawImage(image,-image.width*.5,-image.height*.5);c.restore()

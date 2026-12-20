@@ -29,7 +29,7 @@
  };
  const hero=$('hero'),spin=$('turntable');
  const defaultAngle=-2.385,defaultHeight=1.51;
- let angle=defaultAngle,eye=defaultHeight,drag,lastTap=0,pending=0,lastBase=models[save.active].family,lastSpecial=save.active>5?save.active:6;
+ let angle=defaultAngle,eye=defaultHeight,drag,lastTap=0,pending=0,lastBase=models[save.active].family,lastSpecial=models[save.active].parent!==undefined?save.active:6;
  function showCar(fast=false){
   cancelAnimationFrame(pending);
   if(state!=='home'||tab!=='garage')return;
@@ -63,34 +63,64 @@
  };
  hero.ondblclick=()=>{angle=defaultAngle;eye=defaultHeight;redraw()};
  $('orbit').onclick=()=>{angle=(Math.round(angle*4/Math.PI)+1)*Math.PI/4;eye=Math.abs(Math.cos(angle))<.01?.83:defaultHeight;redraw()};
- $('base').onclick=()=>{if(selected>5)choose(lastBase)};
- $('special').onclick=()=>{if(selected<6)choose(lastSpecial)};
+ const cars=()=>models[selected].parent===undefined?NS.lineage:NS.editions;
+ function step(dir){
+  const list=cars(),at=list.indexOf(models[selected]);
+  choose(list[(at+dir+list.length)%list.length].id)
+ }
+ $('earlier').onclick=()=>step(-1);
+ $('later').onclick=()=>step(1);
+ let swipe=null;
+ $('timeline').addEventListener('touchstart',e=>{swipe=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+ $('timeline').addEventListener('touchend',e=>{
+  if(swipe===null)return;
+  const dx=e.changedTouches[0].clientX-swipe;swipe=null;
+  if(Math.abs(dx)>34){e.preventDefault();step(dx<0?1:-1)}
+ },{passive:false});
+ $('base').onclick=()=>{if(models[selected].parent!==undefined)choose(lastBase)};
+ $('special').onclick=()=>{if(models[selected].parent===undefined)choose(lastSpecial)};
  function garage(){
   const m=models[selected],owned=save.owned.includes(selected),can=NS.reachable(save,selected);
   const special=m.parent!==undefined;
-  if(special)lastSpecial=m.id;else{lastBase=m.id;if(m.id>=2)lastSpecial=m.id+4}
-  hero.setAttribute('aria-label',m.year+' Nissan '+m.title+' '+m.nick+' in the harbor workshop');
+  if(special)lastSpecial=m.id;
+  else{
+   lastBase=m.id;
+   if(models[lastSpecial].parent!==m.id)lastSpecial=NS.editions.find(a=>a.parent===m.id)?.id??lastSpecial
+  }
+  hero.setAttribute('aria-label',m.year+' '+m.make+' '+m.title+' '+m.nick+' in the harbor workshop');
   $('base').setAttribute('aria-pressed',!special);$('special').setAttribute('aria-pressed',special);
   $('timeline').classList.toggle('special',special);
-  $('manufacturer').textContent=m.year+'  Nissan  /  '+m.nick;
-  $('name').innerHTML=m.family===5?'Nissan <em>GT-R</em>':'Skyline <em>GT-R</em>';
+  $('manufacturer').textContent=m.year+'  '+m.make+'  /  '+m.nick;
+  $('name').innerHTML=(m.family===5?'Nissan':'Skyline')+' <em>'+m.trim+'</em>';
+  $('name').classList.toggle('long',m.trim.length>4);
+  const list=cars(),count=special?4:5,index=list.indexOf(m);
+  const first=NS.clamp(index-Math.floor(count/2),0,list.length-count);
+  $('base').textContent='Lineage · '+NS.lineage.length;
+  $('special').textContent='Editions · '+NS.editions.length;
   $('ratings').innerHTML=[['Top speed',m.speed],['Accel.',m.accel],['Handling',m.grip]].map(([k,v])=>
    '<div class="rating">'+k+'<div class="scale" aria-label="'+v+' out of 10"><i style="width:'+10*v+'%"></i></div></div>').join('');
   $('keys').innerHTML=save.owned.length===models.length?icon('cup')+'Complete':icon('key')+save.keys+(save.keys===1?' key':' keys');
-  $('timeline').innerHTML=models.filter(a=>(a.parent!==undefined)===special).map(a=>{
+  $('timeline').innerHTML=list.slice(first,first+count).map(a=>{
    const i=a.id;
    let has=save.owned.includes(i),next=save.keys&&NS.reachable(save,i);
    return '<button aria-label="'+a.year+' '+a.nick+(has?', available':', locked')+'" aria-pressed="'+(selected===i)+'" class="era '+(has?'open ':'')+(selected===i?'pick ':'')+(next?'available':'')+'" data-car="'+i+'"><b>'+(special?a.code:a.abbr)+(has?'':icon(next?'key':'lock'))+'</b><span>'+(special?a.abbr+' · ':'')+a.year+'</span></button>'
   }).join('');
   all('[data-car]').forEach(b=>b.onclick=()=>choose(+b.dataset.car));
   const prev=models[NS.prerequisite(selected)];
-  $('requirement').textContent=owned?'':!can?'Unlock the '+prev.nick+' first':!save.keys?'Finish a race to earn a key':'Spend 1 key on the '+m.nick;
+  const hint=$('requirement');
+  hint.textContent=owned?'':!save.keys?'Finish a race to earn a key':'Spend 1 key on the '+m.nick;
+  if(!owned&&!can){
+   const jump=document.createElement('button');
+   jump.textContent='Unlock '+prev.nick+' first ›';
+   jump.onclick=()=>choose(prev.id);
+   hint.replaceChildren(jump)
+  }
   const btn=$('raceBtn');
-  btn.innerHTML=owned?icon('flag')+'Race':can&&save.keys?icon('key')+'Unlock':'Drive '+models[save.active].abbr;
+  btn.innerHTML=owned?icon('flag')+'Race':can&&save.keys?icon('key')+'Unlock':'Drive '+(models[save.active].parent!==undefined?models[save.active].code:models[save.active].abbr);
   btn.onclick=()=>{
    if(owned)home('events');
    else if(can&&NS.unlock(save,selected)){persist();Sound.cue('unlock');toast(m.nick+' unlocked');garage()}
-   else choose(save.active)
+   else home('events')
   }
   showCar()
  }
@@ -117,7 +147,7 @@
  function eventsView(){
   selectVenue('raceCourses',false);
   $('eventGrid').classList.toggle('layouts',venue.id==='pier');
-  const a=models[save.active];$('choice').textContent=a.year+'  /  '+a.nick+' GT-R';
+  const a=models[save.active];$('choice').textContent=a.year+'  /  '+a.nick+(a.nick.includes(a.trim)?'':' '+a.trim);
   $('eventGrid').innerHTML =venue.events.map(e=>{
    let pb=save.records[e.key];return '<button class="event" data-event="'+e.id+'">'+icon(e.icon)+'<div class="raceType">'+e.label+'</div><div class="raceMeta">'+e.meta+'</div><p>'+e.copy+'</p><div class="raceMeta go">'+(pb?'PB  '+score(e.mode,pb.value):e.target)+'</div></button>'
   }).join('');
@@ -166,7 +196,7 @@
   let text=touch?
     '<p>Steer with your left thumb. Hold Drift while turning, then release it to bank points. Auto-gas works in Sprint and Drift. For Drag, hold Gas and tap Shift + in the green.</p>':
     ctrl('Steer','A / D  or  ← / →')+ctrl('Gas and brake','W / S  or  ↑ / ↓')+ctrl('Drift or drag shift','Space')+ctrl('Nitrous in Sprint','Shift')+ctrl('Pause / restart','Esc / R');
-  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Each finish earns a key. Unlock the next generation in either direction or choose an edition of a car you own.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  0.06',hideModal);bindPrefs()
+  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Each finish earns a key. Swipe the car row or tap the arrows to browse. Check the unlock hint above the button for each car.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  0.07',hideModal);bindPrefs()
  }
  $('help').onclick=settings;
  $('shade').onclick=e=>{if(e.target===$('shade')&&popup==='settings')hideModal()};
@@ -208,7 +238,7 @@
     $(tab).querySelectorAll('[data-route]')[next].click();return
    }
    if(tab==='garage'&&(key==='KeyQ'||key==='KeyE')){angle+=key==='KeyE'?.202:-.202;redraw()}
-   if(tab==='garage'&&(key==='ArrowRight'||key==='ArrowLeft')){e.preventDefault();choose(selected+(key==='ArrowRight'?1:-1))}
+   if(tab==='garage'&&(key==='ArrowRight'||key==='ArrowLeft')){e.preventDefault();step(key==='ArrowRight'?1:-1)}
    if(key==='Enter'&&!e.repeat&&!document.activeElement.matches('button')){if(tab==='garage')$('raceBtn').click();else if(tab==='events')start(venue.events[0].id)}
   }
  });

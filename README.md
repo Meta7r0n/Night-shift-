@@ -1,4 +1,4 @@
-# Nightshift GT-R · v0.06
+# Nightshift GT-R · v0.07
 
 Five venues share a fictional version of Yokohama and its surrounding mountains. Fuji Skyline is the first daytime route. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
@@ -21,7 +21,7 @@ Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit** or **
 - Drift is a solo score run. Turn and hold Space or Drift at speed. Straighten up to bank the combo. Hitting a wall loses any unbanked points.
 - W and S control gas and brake. A and D steer. The arrow keys work too. Esc or P pauses. R restarts.
 - On a phone, turn sideways and use both thumbs. Auto-gas is enabled for Sprint and Drift by default. The brake overrides it.
-- Start with the 1991 R32. Each finish earns a key while cars remain to earn. Spend it on an adjacent generation in the garage. Choose the 1973 Kenmeri, then 1971 Hakosuka, or go forward through the R33, R34 and R35.
+- Start with the 1991 R32. Each finish earns a key while cars remain to earn. The original routes through Kenmeri and Hakosuka or R33 through R35 are unchanged. Open the 1990 HCR32 sedan directly, or go back through R31, DR30 and C210 to reach the GL van and C111. The Hakosuka unlocks the S50, followed by the Sport and ALSID-2.
 
 ## Fuji Skyline
 
@@ -45,10 +45,14 @@ The optional `apex` array specifies which gate stations turn blue on each deck. 
 
 ## Pier workshop
 
-Drag sideways to orbit or use Q and E. Drag vertically to raise or lower the camera. Tap the rotate icon to advance by 45 degrees. The first tap from the starting view gives a low side profile. Change cars to compare them from the same angle. Double-click or double-tap the car to reset the camera. Select any locked car to preview it. The Lineage tab shows the original six generations. The Editions tab contains four branches. Each costs one key after you own the corresponding car.
+Drag sideways to orbit or use Q and E. Drag vertically to raise or lower the camera. Tap the rotate icon to advance by 45 degrees. The first tap from the starting view gives a low side profile. Change cars to compare them from the same angle. Double-click or double-tap the car to reset the camera. Select any locked car to preview it. Swipe the car strip or use the arrows to browse each garage by year. Tap the prerequisite link to jump to a required car. The Lineage tab holds 15 road cars including three Princes, the C111 hardtop, C210 coupe, GL van, DR30 RS, R31 GTS-X and HCR32 GTS-t sedan. The Editions tab holds eight builds. Each costs one key after you own the corresponding car.
 
 | Base car | Edition | Distinguishing features |
 | --- | --- | --- |
+| VBC211 Van | Midnight Delivery | Original wide-body drift concept, stripes and roof spoiler |
+| DR30 | 1984 RS-X Turbo | Two-tone Iron Mask nose, gold lettering and multi-spoke wheels |
+| R31 GTS-X | 1987 GTS-R | Navy paint, low air dam and raised rear blade |
+| R32 | 1990 R32 Group A | Blue No. 12 with original Nightshift livery, white wheels and lowered suspension |
 | R32 | 1990 R32 Nismo | Gunmetal finish, bumper vents and a second trunk lip |
 | R33 | 1996 R33 400R | Wider arches, lower ride height, rocker stripes and a dual-plane wing |
 | R34 | 2005 R34 Z-tune | Silver wide body, hood vents and six-spoke wheels |
@@ -56,11 +60,11 @@ Drag sideways to orbit or use Q and E. Drag vertically to raise or lower the cam
 
 The edition ratings feed into acceleration, top speed and lateral grip. Each variant is an original, stylized interpretation. Car performance is tuned for the game.
 
-Progress uses the current browser's local storage. The original storage key and six base car IDs are unchanged, so the same browser on the same site continues a v0.01 through v0.05 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
+Progress uses the current browser's local storage. The original storage key and first ten car IDs are unchanged, so the same browser on the same site continues a v0.01 through v0.06 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
 
 ## Build and test
 
-Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/tracks.cjs` to simulate all 160 car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the original 30 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/tracks.cjs` to simulate all 368 car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 69 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
 

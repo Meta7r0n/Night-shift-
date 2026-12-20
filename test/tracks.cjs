@@ -96,10 +96,10 @@ for(const m of NS.models){
   assert.equal(save.records[e.key].value,r.solo?r.points:r.t);
   assert.equal(save.wins[e.key],1);
  }
- assert.equal(save.finishes,16);assert.equal(save.keys,9);
+ assert.equal(save.finishes,16);assert.equal(save.keys,Math.min(keys.length,NS.models.length-1));
  assert.equal(Object.keys(save.records).length,16);
 }
 assert.equal(drive(NS.models[2],mid,mid.events[1],true).won,false);
 assert.equal(drive(NS.models[2],summit,summit.events[1],true).won,false);
 assert.equal(drive(NS.models[2],fuji,fuji.events[1],true).won,false);
-console.log('Passed all 160 car/event simulations, record isolation, drag timing, shared deck geometry, penalties and re-entry.');
+console.log('Passed all '+NS.models.length*keys.length+' car/event simulations, record isolation, drag timing, shared deck geometry, penalties and re-entry.');
