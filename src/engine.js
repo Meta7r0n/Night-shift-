@@ -2,6 +2,7 @@
 // Nightshift. Distances in meters, velocities in meters per second.
 const NS=(()=>{
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,damp=(a,b,k,dt)=>mix(a,b,1-Math.exp(-k*dt));
+ const spec=typeof module!=='undefined'?require('./specs.js'):MotorBook;
  const models=[
  ['kpgc10','KPGC10','Hakosuka',1971,[181,191,204],6,7,6],
  ['kpgc110','KPGC110','Kenmeri',1973,[205,23,34],7,6,6],
@@ -34,7 +35,7 @@ const NS=(()=>{
   const parent=link??undefined,family=parent??id,make=file==='22b'?'Subaru':[10,11,17].includes(id)?'Prince':'Nissan';
   return {id,file,code,nick,year,rgb,speed,accel,grip,parent,family,make,trim,requires,
    secret:file==='22b',title:(file==='22b'?'Impreza ':family===5?'':'Skyline ')+trim,abbr:chassis??(id===0?'C10':id===1?'C110':parent?'R'+(30+family):code),
-   vmax:49+speed*2.9+(id===9?1.6:0),torque:.74+accel*.033+(id===7||id===9?.02:0),gears:family===5?6:5}
+   vmax:49+speed*2.9+(id===9?1.6:0),torque:.74+accel*.033+(id===7||id===9?.02:0),...spec(file)}
  });
  const byYear=(a,b)=>a.year-b.year||a.id-b.id;
  const impreza=models.find(m=>m.file==='22b');
@@ -73,7 +74,7 @@ const NS=(()=>{
    this.venue=venues.find(v=>v.id===venueId);
    this.event=this.venue.events.find(e=>e.id===eventId);
    this.fuji=venueId==='fuji';this.coast=venueId==='shore';this.route=this.event.route;this.garage=!!this.event.gates;
-   this.bonuses=0;this.gateIndex=0;this.hits=0;this.clean=0;this.knocked=new Set();this.outside=false;
+   this.turnIntent=0;this.bonuses=0;this.gateIndex=0;this.hits=0;this.clean=0;this.knocked=new Set();this.outside=false;
    const mode=this.event.mode;
    this.rally=mode==='rally';this.woods=venueId==='woods'||this.rally;
    this.lap=1;this.splits=[];this.lastSplit=0;this.air=0;this.vy=0;this.jumps=0;this.bump=0;this.kick=0;
@@ -94,13 +95,21 @@ const NS=(()=>{
   // the clearing. Aborting before arrival never counts as a discovery.
   enterSpur(){
    this.spur=true;this.route=this.venue.spur;this.target=this.route.length;
-   this.ai=[];this.x=this.vx=this.s=this.yaw=this.roll=this.slide=this.pending=this.chain=0;
-   this.v=21;this.gear=2;this.boost=false;this.burst=0;this.cues.push('rustle')
+   // Switch to local coordinates, preserving the chase view and turn-in.
+   this.ai=[];this.x=.65;this.bump=0;this.vx=this.s=this.pending=this.chain=0;
+   this.shock=this.cd=this.wall=this.pop=this.shiftLock=this.cool=0;
+   this.boost=false;this.cues.push('rustle')
   }
   approach(dt){
-   this.v=Math.min(21,Math.sqrt(Math.max(0,11*(this.target-this.s))));
-   this.s+=dt*this.v;this.brake=this.v<20;this.rpm=.14+this.v*.025;
-   this.x=damp(this.x,0,4,dt);this.yaw=this.route.curve(this.s+5)*3;
+   const cruise=Math.min(21,Math.sqrt(Math.max(0,11*(this.target-this.s))));
+   this.v=cruise<21?cruise:damp(this.v,21,2.3,dt);
+   this.s+=dt*this.v;this.brake=this.v<20||this.v>24;
+   while(this.gear>1&&this.v<this.limits[this.gear-2]*.8)this.gear--;
+   while(this.gear<this.model.gears&&this.v>this.limits[this.gear-1]*.92)this.gear++;
+   this.rpm=damp(this.rpm,clamp(this.v/this.limits[this.gear-1],.14,1),8,dt);
+   this.x=damp(this.x,0,3,dt);this.yaw=damp(this.yaw,this.route.curve(this.s+5)*3,5,dt);
+   this.steer=damp(this.steer,0,6,dt);this.slide=damp(this.slide,0,6,dt);
+   this.roll=damp(this.roll,0,6,dt);this.burst=damp(this.burst,0,6,dt);
    if(this.s>=this.target-.01){this.s=this.target;this.v=0;this.parked=true}
   }
   pace(){
@@ -117,19 +126,20 @@ const NS=(()=>{
     this.lastJump=key;
     if(this.v>11){this.vy=Math.min(5.6,this.v*.136);this.jumps++;this.cues.push('lift')}
    }
-   this.kick*=Math.exp(-11*dt);
+   const m=this.model,rough=1+(10-m.shocks)*.07;
+   this.kick*=Math.exp(-(6+m.shocks*.5)*dt);
    if(this.vy||this.air){
     this.vy-=9.81*dt;this.air+=this.vy*dt;
     if(this.air<=0){
-     this.kick=Math.min(.16,-this.vy*.034);this.air=this.vy=0;
-     this.shock=this.kick*2;this.v*=1-.034*Math.abs(this.steer);this.cues.push('land')
+     this.kick=Math.min(.16,-this.vy*.034)*rough;this.air=this.vy=0;
+     this.shock=this.kick*2;this.v*=1-.034*rough*Math.abs(this.steer);this.cues.push('land')
     }
    }
-   this.bump=route.bumps(this.s)*Math.min(1,this.v*.043)-this.kick;
+   this.bump=route.bumps(this.s)*rough*Math.min(1,this.v*.043)-this.kick;
    // Loose gravel, engine lugging and a speed penalty for ploughing
    // straight through hairpins. Rotate the car to carry speed.
    const excess=Math.max(0,this.v*this.v*Math.abs(bend)-(slip>.27?22:15));
-   return this.air?0:Math.min(19,excess*.59)+.85+.28*this.event.tier+slip*.94
+   return this.air?0:Math.min(19,excess*.59)+.85+(10-m.offroad)*.24+.28*this.event.tier+slip*.94
   }
   shift(direction=1){
    if(this.rally){
@@ -149,7 +159,7 @@ const NS=(()=>{
    this.cues.push('shift')
   }
   contact(dir,strength){
-   this.shock=strength;this.cd=.52;this.wall=dir;this.v*=.79;this.vx=-dir*3.25;this.slide*=.2;
+   this.shock=strength*(1+.035*(7-this.model.shocks));this.cd=.52;this.wall=dir;this.v*=.79;this.vx=-dir*3.25;this.slide*=.2;
    if(this.pending>1)this.message('Drift lost',.86);
    this.pending=0;this.chain=0;this.cues.push('bump')
   }
@@ -193,6 +203,9 @@ const NS=(()=>{
      if(i===2&&a.s>350)lane=4.38+Math.sin(a.s*.015)*.7;
      for(const other of this.ai)if(other!==a&&other.s>a.s&&other.s<a.s+12&&Math.abs(other.x-lane)<2.1)lane=-3.9;
      if(a.s<this.s&&this.s-a.s<14&&Math.abs(this.x-lane)<2.15)lane=this.x>0?-2.95:2.95;
+     // Keep rivals on the paved lanes beside the logging road.
+     const fork=this.venue.turnout;
+     if(fork&&a.s>=fork.start-48&&a.s<fork.end)lane=Math.min(lane,3.6);
      const dx=clamp((lane-a.x)*2.1,-4,4);a.x+=dx*dt;a.yaw=dx*.019;
      if(Math.abs(this.s-a.s)<4.25&&Math.abs(this.x-a.x)<1.98&&this.t>.5){
       const dir=a.x>this.x?1:-1;
@@ -230,9 +243,17 @@ const NS=(()=>{
    let max=this.garage?(this.route.ramp(this.s)?16:20)+(m.speed-8)*.4:m.vmax+(this.boost?12:0);
    const drive=this.rally?(this.air?.03:this.lowGear?.28:1.03):1;
    const acc=this.gas?drive*Math.max(0,(9.7-v*.066-v*v*.00081)*power)*(this.shiftLock>0?.07:1):-2.75-v*.035;
-   let dragLoss=Math.abs(this.steer)*v*.021+slip*(2.3+v*.05)+(this.brake?14.5:0);
+   const brakeForce=10.5+m.braking*.5;
+   let dragLoss=Math.abs(this.steer)*v*.021+slip*(2.3+v*.05)+(this.brake?brakeForce:0);
+   // Tires straddling the loose edge of the forest highway scrub speed.
+   // The exit remains reachable in every car, even with low gravel grip.
+   if(this.woods&&!this.rally&&!this.drag){
+    const loose=clamp((Math.abs(this.x)-5.92)*1.8,0,1);
+    dragLoss+=loose*(10-m.offroad)*.35;
+    this.bump=loose*Math.sin(this.s*1.34)*.007*(11-m.shocks)
+   }
    if(this.boost)dragLoss-=12;
-   if(this.rally)dragLoss=this.gravel(dt,bend,slip)+Math.abs(this.steer)*.27+(this.brake?this.air?.3:16:0);
+   if(this.rally)dragLoss=this.gravel(dt,bend,slip)+Math.abs(this.steer)*.27+(this.brake?this.air?.3:brakeForce+1:0);
    // Engine braking on the pass eases turn-in on touch auto-gas.
    // Entering a hairpin under boost still pushes the car out wide.
    if(this.fuji&&!this.drag){
@@ -261,15 +282,28 @@ const NS=(()=>{
     steerPower*=.88+.24*slip
    }
    let targetX=steerPower*(this.steer*(1-slip*.28)+this.slide*.25)-push;
-   this.vx=damp(this.vx,targetX,this.air?.13:(this.rally?4.6:5.1+.16*m.grip)*(1-.6*slip),dt);
+   this.vx=damp(this.vx,targetX,this.air?.13:(this.rally?4.6:5.1+.16*m.grip+.11*(m.stability-8))*(1-.6*slip),dt);
    this.x+=this.vx*dt;
    this.yaw=damp(this.yaw,(this.steer*.122+this.slide*.47)*response,8,dt);
-   this.roll=damp(this.roll,(this.steer+this.slide*.65)*.044*response,5,dt);
+   this.roll=damp(this.roll,(this.steer+this.slide*.65)*.044*response*(1+.045*(8-m.stability)),3.25+.25*m.shocks,dt);
    const edge=this.rally?5.22-.41*this.event.tier:this.garage?8.26:this.fuji?4.17:6.37;
-   const fork=this.venue.turnout;
-   const opening=fork&&!this.drag&&this.s>=fork.start&&this.s<fork.end&&input>0;
-   if(opening&&this.x>=fork.threshold){this.enterSpur();return}
-   if(!opening&&Math.abs(this.x)>edge){
+   const fork=!this.drag&&this.venue.turnout,nose=this.s+2.2;
+   const softRight=fork&&nose>=fork.start-18&&this.s<fork.end;
+   if(softRight){
+    // Keep the shoulder soft on a slightly early approach. A short touch
+    // release is fine, but countersteering immediately cancels the exit.
+    this.turnIntent=input>0 ? .38 : input<0?0:Math.max(0,this.turnIntent-dt);
+    if(this.x>edge){
+     const open=fork.open(nose)||fork.open(this.s);
+     if(open&&this.turnIntent>0&&this.x>=fork.threshold&&this.vx>0){
+      this.enterSpur();return
+     }
+     if(!open||!this.turnIntent){
+      this.x=edge;this.vx=Math.min(this.vx,0)
+     }
+    }
+   }
+   if(this.x < -edge||this.x>edge&&!softRight){
     let dir=Math.sign(this.x);this.x=dir*edge;
     if(this.cd<=0&&this.v>5)this.contact(dir,.85);
     else {this.vx=-dir*1.1;this.v*=1-.7*dt}

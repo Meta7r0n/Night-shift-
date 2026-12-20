@@ -91,7 +91,7 @@
    lastBase=m.id;
    if(models[lastSpecial].parent!==m.id)lastSpecial=NS.editions.find(a=>a.parent===m.id)?.id??lastSpecial
   }
-  hero.setAttribute('aria-label',m.year+' '+m.make+' '+m.title+' '+m.nick+' in the harbor workshop');
+  hero.setAttribute('aria-label',m.year+' '+m.make+' '+m.title+(m.trim===m.nick?'':' '+m.nick)+' in the harbor workshop');
   $('base').setAttribute('aria-pressed',!special);$('special').setAttribute('aria-pressed',special);
   $('timeline').classList.toggle('special',special);
   $('manufacturer').textContent=m.year+'  '+m.make+'  /  '+m.nick;
@@ -186,7 +186,55 @@
   if(exit)$('dismiss').onclick=exit;
   $('home').inert=$('road').inert=true
  }
- function hideModal(){popup='';$('shade').hidden=true;$('home').inert=$('road').inert=false}
+ function hideModal(){
+  const specs=popup==='specs';
+  popup='';$('shade').hidden=true;$('home').inert=$('road').inert=false;
+  if(specs){
+   $('shade').classList.remove('specView');$('details').setAttribute('aria-expanded','false');
+   $('details').focus({preventScroll:true})
+  }
+ }
+ // Front is at the top. Lit wheels show which axles receive torque.
+ function axles(awd){
+  const pair=(at,lit)=>`<g transform="translate(0 ${at})" fill="${lit?'var(--acid)':'#64717e'}">
+   <rect x="6" width="8" height="19" rx="2"/><rect x="50" width="8" height="19" rx="2"/>
+   <path d="M14 9.5H50" stroke="${lit?'var(--acid)':'#64717e'}" stroke-width="2.4"/></g>`;
+  return `<svg class="axles" viewBox="0 0 64 116" aria-hidden="true">
+   <path stroke="#8494a5" fill="#16202a" d="M10 43L10 16Q10 5 21 4H43Q54 5 54 16V43L56 50V75L54 80V105Q53 111 44 111H20Q11 111 10 105V80L8 75V50Z"/>
+   <path stroke="#46576a" d="M15 38Q32 33 49 38L46 50H18ZM18 74H46L49 83H15ZM14 50V74M50 50V74"/>
+   ${pair(16,awd)}${pair(81,true)}
+   <path d="M32 26V90" stroke="var(--acid)" stroke-width="3"/>
+   <rect x="23" y="17" width="18" height="18" rx="2" fill="#34421b" stroke="var(--acid)"/>
+   <path d="M28 21H36M28 26H36M28 31H36" stroke="var(--acid)"/>
+   <circle cx="32" cy="90" r="4" fill="var(--acid)" stroke="none"/>
+  </svg>`
+ }
+ function carDetails(){
+  const m=models[selected],awd=m.drive==='AWD';
+  const marks=[['Top speed',m.speed],['Acceleration',m.accel],['Handling',m.grip],
+   ['Braking',m.braking],['Stability',m.stability],['Shocks',m.shocks],['Off-road',m.offroad]];
+  const meters=marks.map(([label,v])=>`<div class="measure"><span>${label}</span><div class="scale"><i style="width:${v*10}%"></i></div><b>${v}</b></div>`).join('');
+  const gearing=Array.from({length:m.gears},(_,i)=>`<i>${i+1}</i>`).join('');
+  $('shade').classList.add('specView');$('details').setAttribute('aria-expanded','true');
+  modal('specs',`${m.title} <em>${m.nick===m.trim?m.abbr:m.nick}</em>`,`
+    <p>${m.note}</p>
+    <div class="specGrid">
+     <section><h3>Powertrain</h3>
+      <div class="powertrain">
+       ${axles(awd)}
+       <div><b>${m.engine==='Prince'?'Naturally aspirated':m.engine}</b><span>${m.layout}</span>
+       <b>${m.drive} · ${awd?'All wheels':'Rear wheels'}</b><span>Front engine · ${awd?'4 driven wheels':'2 driven wheels'}</span></div>
+      </div>
+      <div class="boxLabel">In-game gearbox <b>${m.gears}-speed</b></div>
+      <div class="gears" aria-hidden="true">${gearing}</div>
+     </section>
+     <section><h3>Driving ratings <span>Out of 10</span></h3>${meters}</section>
+    </div>
+    <div class="specFoot">Stability helps the car straighten out. Shocks soften bumps and landings. Off-road grip reduces speed loss on dirt.</div>`,
+    m.year+'  /  '+m.make+'  /  '+m.abbr,hideModal);
+  $('dismiss').focus({preventScroll:true})
+ }
+ $('details').onclick=carDetails;
  const ctrl=(a,b)=>'<div class="control"><span>'+a+'</span><strong>'+b+'</strong></div>';
  function prefs(){
   return [['mph','Speed units',save.mph?'MPH':'KM/H'],['cam','Chase camera',save.cam?'Wide':'Close'],
@@ -204,10 +252,10 @@
     '<p>Steer with your left thumb. Hold Drift while turning, then release it to bank points. Auto-gas works in Sprint and Drift. For Drag, hold Gas and tap Shift + in the green.</p>':
     ctrl('Steer','A / D  or  ← / →')+ctrl('Gas and brake','W / S  or  ↑ / ↓')+ctrl('Drift or drag shift','Space')+ctrl('Nitrous in Sprint','Shift')+ctrl('Pause / restart','Esc / R');
   if(found())text='<p><em>Rally</em> · Auto-gas. '+(touch?'Tap + to shift up and − to shift down. Hold Brake to slow. Steer and hold Drift to rotate.':'E shifts up, Q shifts down. Brake with S and drift with Space while steering.')+' The number after a turn is the suggested gear. Brake before downshifting.</p>'+text;
-  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Street finishes earn keys. Swipe the car row or tap the arrows to browse. Check the unlock hint above the button for each car.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  0.09',hideModal);bindPrefs()
+  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Street finishes earn keys. Swipe the car row or tap the arrows to browse. Check the unlock hint above the button for each car.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  0.10',hideModal);bindPrefs()
  }
  $('help').onclick=settings;
- $('shade').onclick=e=>{if(e.target===$('shade')&&popup==='settings')hideModal()};
+ $('shade').onclick=e=>{if(e.target===$('shade')&&['specs','settings'].includes(popup))hideModal()};
  const keyMap={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyW:'gas',ArrowUp:'gas',ArrowDown:'brake',KeyS:'brake',ShiftLeft:'boost',ShiftRight:'boost',Space:'slide'};
  const down=new Set(),fingers=new Map(),pressed={};
  function controls(){
@@ -238,7 +286,7 @@
   }
   if(key==='Escape'||key==='KeyP'){
    if(e.repeat)return;
-   if(popup==='settings')hideModal();else if(state==='pause')resume();else if(state==='race')pause();else if(tab!=='garage')home('garage');
+   if(popup==='settings'||popup==='specs')hideModal();else if(state==='pause')resume();else if(state==='race')pause();else if(tab!=='garage')home('garage');
    return
   }
   if(state!=='home'&&key==='KeyR'&&!e.repeat){start(r.event.id);return}
@@ -390,8 +438,8 @@
   for(let t=0;t<dt;t+=1/120)r.tick(Math.min(1/120,dt-t),k);
   for(let tag of r.cues)Sound.cue(tag);r.cues.length=0;Sound.mix(r);
   if(r.parked){discover();return}
-  if(r.spur)$('road').classList.add('spur');
-  City.render(r,save,dt);hud();
+  if(r.spur&&!$('road').classList.contains('spur')){clear();$('road').classList.add('spur')}
+  City.render(r,save,dt);if(!r.spur)hud();
   if(r.done){finish();return}
   schedule()
  }

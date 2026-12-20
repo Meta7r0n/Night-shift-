@@ -1,4 +1,4 @@
-# Nightshift GT-R · v0.09
+# Nightshift GT-R · v0.10
 
 The fictional Yokohama region spans the city, coast and mountains. A Northern California forest highway leads to a hidden set of dirt circuits. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
@@ -26,6 +26,19 @@ Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fu
 - On a phone, turn sideways and use both thumbs. Auto-gas is enabled for Sprint and Drift by default. The brake overrides it.
 - Start with the 1991 R32. Each street event finish earns a key while regular unlocks remain. The original routes through Kenmeri and Hakosuka or R33 through R35 are unchanged. Open the 1990 HCR32 sedan directly, or go back through R31, DR30 and C210 to reach the GL van and C111. The Hakosuka unlocks the S50, followed by the Sport and ALSID-2.
 
+## Car specs
+
+In Garage, select a car in Lineage or Editions and tap **Car specs**. You can inspect a locked car without spending a key. The wheel diagram faces up and highlights the driven axle or axles. Tap the close button, tap outside the sheet or press Escape to return to the same car.
+
+The engine description and drivetrain describe the featured build. Midnight Delivery is a fictional RB20DET conversion. The gear strip shows the gears available in Nightshift, including arcade gearing for the vintage cars. The R34 and Z-tune now have six gears. Ratings use the game’s ten-point scale.
+
+- Braking changes how quickly the car slows under pedal input.
+- Stability changes how quickly lateral motion settles and how far the body leans.
+- Shocks affect body roll response, impact feedback, bump travel and rally landings.
+- Off-road grip reduces speed loss on loose highway shoulders in the Redwoods and on gravel circuits. Only the discovered 22B can enter rally at present.
+
+The data in src/specs.js uses each car's mesh name to keep older saves compatible. Engine references include the [Prince Sport](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/princeskylinesports.html), [GTS-t](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/Skyline_GTS-t_TypeM.html), [RS Turbo](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline_2000_turbo_rs.html), [400R](https://www.nismo.co.jp/en/products/complete/400R/engine1.html), [Z-tune](https://www.nismo.co.jp/Z-tune/data_e/6.html) and [GT-R](https://www.nissanusa.com/content/dam/Nissan/us/vehicle-brochures/2021/2021-nissan-gt-r-brochure-en.pdf).
+
 ## Coastal Redwoods
 
 Enter Sprint or Drift to explore the forest. The road runs from Prairie Creek to North Ridge past Old Mill, Cathedral Grove, the Elk River timber bridge and Fern Canyon. The separate Drag straight has no turnoffs.
@@ -33,7 +46,7 @@ Enter Sprint or Drift to explore the forest. The road runs from Prairie Creek to
 <details>
 <summary>Secret route and playtest instructions</summary>
 
-On the straight after the first two bends, steer through the bushes on the right between the blue 22 markers at Old Mill (about 14–17% of the route). Hold right until you cross the shoulder. The game guides the car down the 144 m logging road and parks at Mill 22. Leaving before arrival grants nothing. The detour ends the road event without a result.
+On the straight after the first two bends, steer through the bushes on the right between the blue 22 markers at Old Mill (about 12–18% of the route). Aim right at the opening. There is a short grace period if your thumb slips while crossing. Steering left cancels the turn before the car commits. The game guides the car down the 144 m logging road and parks at Mill 22. Leaving before arrival grants nothing. The detour ends the road event without a result.
 
 Arrival unlocks the 1998 Subaru Impreza 22B STI in **Garage → Editions** and adds **Rally** to **Race** and **Records**. The car is also available in the regular road events. The discovery costs no keys and can only add the car once. The GC8 uses an original mesh based on the reference photo and dimensions from [Subaru’s catalog](https://ucar.subaru.jp/php/catalog/grade.php?cat_id=4501993).
 
@@ -101,7 +114,7 @@ Progress uses the current browser's local storage. The original storage key and 
 
 ## Build and test
 
-Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/tracks.cjs` to simulate all 528 non-rally car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 72 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/redwoods.cjs` to check the hidden route, persistence, lap seams, gearbox, landings and solo results. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 528 non-rally car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 72 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/redwoods.cjs` to check the hidden route, persistence, lap seams, gearbox, landings and solo results. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
 

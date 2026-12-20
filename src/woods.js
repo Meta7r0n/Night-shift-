@@ -120,7 +120,9 @@ const Redwoods=(()=>{
   const edge=rally?6.38-.41*r.event.tier:spur?4.6:7.6;
   const u=s=>rally?route.local(s):s;
   const bridge=s=>!dirt&&!r.drag&&s>=1616&&s<1832;
-  const fork=s=>!dirt&&!r.drag&&s>=422&&s<594;
+  const exit=r.venue.turnout;
+  const fork=s=>!dirt&&!r.drag&&exit.open(s);
+  const trackX=s=>7.3+(s-exit.start)*.044;
   const lot=s=>spur&&s>=110;
   const sw=Math.max(w*1.25,h*2.42),sh=sw*.55,top=Math.min(0,hz-.748*sh);
   c.fillStyle='#30381e';c.fillRect(0,0,w,h);
@@ -146,9 +148,9 @@ const Redwoods=(()=>{
      if(s%4===0&&s<156)line('#4d433b',a.scale*.22,a.p(11*t),a.p(11*t,0.19));
     }
     if(t===1&&fork(s)){
-     const x=7.3+(s-422)*.058;
+     const x=trackX(s);
      box(a,b,6.7,x+3,'#93623d');
-     for(const off of [-.96,.96])line('#57381f',a.scale*.32,a.p(x+off),b.p(x+off+.116))
+     for(const off of [-.96,.96])line('#57381f',a.scale*.32,a.p(x+off),b.p(x+off+.088))
     }
    }
   }
@@ -188,9 +190,9 @@ const Redwoods=(()=>{
      if(bridge(s))box(a,b,t*7.15,t*7.54,'#69402a');
     }
     if(fork(s)){
-     const x=7.3+(s-422)*.058;
+     const x=trackX(s);
      box(a,b,7.38-salt(i)*.22,7.62,'#935930ad');
-     for(let j=0;j<15&&a.z<56;j++){
+     for(let j=0;j<5&&a.z>2&&a.z<42;j++){
       const p=a.p(7+salt(i+j)*2.66);
       line(j%2?'#41250f92':'#e3b06879',p.k*.044,p,{x:p.x+p.k*.092,y:p.y+p.k*.026})
      }
@@ -234,13 +236,16 @@ const Redwoods=(()=>{
       line('#623d2a',k*.29,a.p(x,.33),slice(a.s+8).p(x,5.94))
      }
     }else if(t===1&&fork(s)){
-     if([432,496,562].includes(s)){
-      line('#4b3721',k*.16,a.p(7.96),a.p(7.96,2.6));
-      billboard(blaze,a,7.96,1.36,1,1.24)
+     if(exit.markers.includes(s)&&a.z>2){
+      line('#4b3721',k*.16,a.p(10.6),a.p(10.6,2.6));
+      billboard(blaze,a,10.6,1.36,1.15,1.43)
      }
-     if(s%8===0){
-      billboard(plants[i%5],a,8.9,-.08,3.72,.8+salt(i)*.62);
-      billboard(plants[(i+1)%5],a,12,-.08,4.75,1.79)
+     if(s%10===0&&a.z>2){
+      // Keep the wheel tracks legible and fade near-camera fronds.
+      c.globalAlpha=clamp((a.z-2)*.2,0,1);
+      billboard(plants[i%5],a,9.1,-.08,3.28,.66+salt(i)*.45);
+      billboard(plants[(i+1)%5],a,13.5,-.08,4.75,1.79);
+      c.globalAlpha=1
      }
     }else{
      if(!dirt||creek(s)){
@@ -283,10 +288,12 @@ const Redwoods=(()=>{
     c.lineTo(dx-h*.47,h*.7);c.lineTo(dx-h*.59,h*.7);c.fill()
    }
    c.restore();
-   if(spur&&r.s<12){
-    const t=r.s/12;
-    c.globalAlpha=1-t;
-    for(let j=0;j<6;j++)c.drawImage(plants[j%5],w*(j*.18-.36)+t*(j<3?-1:1)*w*.38,h*(-.2+t*.84),w*.8,h*1.3);
+   // Two edge fronds replace six overlapping full-height textures.
+   if(spur&&r.s<17){
+    const t=r.s/17;
+    c.globalAlpha=.82*(1-t);
+    c.drawImage(plants[0],-w*(.12+t*.35),h*(.38+t*.4),w*.55,h*.63);
+    c.drawImage(plants[2],w*(.57+t*.35),h*(.38+t*.4),w*.55,h*.63);
     c.globalAlpha=1
    }
   }

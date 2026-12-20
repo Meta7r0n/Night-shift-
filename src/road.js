@@ -587,7 +587,7 @@ const City=(()=>{
    const a=slice(s),b=a.p(off),z=b.z;
    if(z<1.4||z>270||b.x<-b.k*2||b.x>w+b.k*2)return;
    const rot=clamp(yaw+a.a-camAngle,-.82,.82),sc=b.k;
-   let center=a.p(off+Math.sin(rot)*.52),ox=(b.x-cx)/sc,oy=a.y-(player&&r.rally?r.air+r.bump:0);
+   let center=a.p(off+Math.sin(rot)*.52),ox=(b.x-cx)/sc,oy=a.y-(player&&r.woods?r.air+r.bump:0);
    if(!day){
    c.save();c.translate(center.x,center.y-sc*.05);c.scale(sc*1.51,sc*.38);
    let gr=c.createRadialGradient(0,0,.18,0,0,1);gr.addColorStop(0,'#000000fa');gr.addColorStop(.64,'#0000009e');gr.addColorStop(1,'#00000000');

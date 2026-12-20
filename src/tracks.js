@@ -129,7 +129,10 @@ const Routes=(()=>{
   [1860,2004,-1.12],[2032,2176,1.02],[2208,2364,-1.63],[2400,2544,1.31],
   [2580,2712,-.72],[2744,2860,.91],[2884,3016,-1.05],[3040,3168,.65]
  ],s=>3.3*sin(s*.006)+.72*sin(s*.022)+4*rise(s,1280,1596)-5*rise(s,1820,2210));
- const turnout={start:442,end:566,threshold:7.35};
+ // The rail, gravel and physics all use these same stations.
+ const turnout={start:402,end:604,threshold:6.56,markers:[420,496,570],
+  open(s){return s>=this.start&&s<this.end}
+ };
  const spur=road(144,[[6,52,.67],[60,102,-.49]],s=>.29*sin(s*.046));
  const park=road(640,[],s=>.26*sin(s*.016));
  const districtAt=s=>s<410?'Prairie Creek':s<956?'Old Mill':s<1600?'Cathedral Grove':s<1850?'Elk River':s<2590?'Fern Canyon':'North Ridge';

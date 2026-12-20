@@ -421,3 +421,79 @@ nav button.active:after{content:'';background:var(--acid);width:100%;height:3px;
  #home[data-route=rally] .layouts p{line-height:1.16}
 }
 
+
+/* Garage specification sheet */
+#details{display:flex;align-items:center;gap:.7em;margin-top:2.5vh;height:clamp(38px,5vh,52px);border:1px solid #dcff3870;padding:0 1em;background:#10160ed9;color:var(--acid);text-transform:uppercase;font-size:clamp(11px,.89vw,15px);letter-spacing:.115em;font-weight:700;white-space:nowrap}
+#details svg:last-child{width:1em;margin-left:.8em}
+#details:hover,#details[aria-expanded=true]{background:var(--acid);color:var(--ink)}
+.specView #sheet{width:min(92vw,810px);padding:clamp(20px,3.6vw,38px);overscroll-behavior:contain}
+.specView #sheet .eyebrow{font-size:12px;margin-right:34px}
+.specView #sheet h2{font-size:clamp(33px,5vw,58px);margin:.23em 0 .2em}
+.specView #sheet p{margin:0 0 1.3em;max-width:66ch;font-size:15px;line-height:1.45}
+.specGrid{display:grid;grid-template-columns:1fr 1fr;gap:5%}
+.specGrid h3,.boxLabel{display:flex;align-items:center;justify-content:space-between;text-transform:uppercase;letter-spacing:.13em;font-size:12px;font-weight:700}
+.specGrid h3{margin:0 0 12px;color:var(--acid);border-top:1px solid #ffffff42;padding-top:16px}
+.specGrid h3 span,.boxLabel{color:#a8b4c1;font-size:11px}
+.boxLabel b{color:white;letter-spacing:.06em}
+.powertrain{display:flex;align-items:center;gap:6%;margin:15px 0 18px}
+.powertrain .axles{height:112px;width:23%}
+.powertrain b,.powertrain span{display:block}
+.powertrain b{font-size:16px}
+.powertrain span{color:#bcc7d2;font-size:14px;margin-top:3px}
+.powertrain span+b{margin-top:14px}
+.gears{display:flex;gap:5px;margin-top:8px}
+.gears i{text-align:center;flex:1;background:#ffffff0a;color:#eef2f4;border-bottom:2px solid #a7b5c8;padding:.25em 0;font:700 18px Drive,sans-serif}
+.measure{display:grid;grid-template-columns:34% 1fr 20px;align-items:center;gap:8px;min-height:28px;font-size:14px}
+.measure b{font-variant-numeric:tabular-nums;text-align:right}
+.measure .scale{width:100%;height:8px}
+.measure .scale i{background:var(--acid)}
+.specFoot{color:#aebbc9;border-top:1px solid var(--hair);margin-top:20px;padding-top:14px;font-size:13px;line-height:1.5}
+@media(min-aspect-ratio:1.1) and (max-height:630px){
+ #details{margin-top:1.7vh;height:36px;font-size:11px}
+ #spec{top:42%}#spec #name{margin:1.2vh 0 2vh;font-size:min(7vw,11vh)}
+ #spec #name.long{font-size:min(6.4vw,10.2vh)}
+}
+@media(max-aspect-ratio:1.0999){
+ #details{position:absolute;margin:0;top:-12px;right:0;height:36px;font-size:10px;gap:6px;padding:0 9px}
+ #details svg:first-child{display:none}#details svg:last-child{margin:0}
+ #spec .eyebrow{padding-right:102px;font-size:clamp(10px,2.6vw,13px);gap:.6em}
+ #spec .eyebrow i{width:1.7em;flex-shrink:0}
+}
+@media(max-width:660px){
+ .specGrid{grid-template-columns:1fr;gap:18px}
+ .specView #sheet{padding:19px;max-height:92%}
+ .specView #sheet p{font-size:14px;margin-bottom:14px}
+ .specView #sheet .eyebrow{font-size:10px;letter-spacing:.13em}
+ .specView #sheet h2{font-size:clamp(29px,8.4vw,42px);margin-top:14px}
+ .specGrid h3{padding-top:12px;margin-bottom:6px}
+ .powertrain{margin:10px 0}.powertrain .axles{height:94px}
+ .powertrain span,.measure{font-size:13px}.powertrain b{font-size:15px}
+ .powertrain span+b{margin-top:9px}
+ .measure{min-height:24px}.specFoot{margin-top:14px;padding-top:10px}
+}
+@media(min-width:661px) and (max-height:530px){
+ .specView #sheet{max-height:94%;padding:14px 22px}
+ .specView #sheet h2{font-size:32px;margin:6px 0}
+ .specView #sheet p{font-size:13px;margin-bottom:10px;max-width:none}
+ .specGrid h3{padding-top:9px;margin-bottom:6px;font-size:11px}
+ .powertrain{margin:6px 0}.powertrain .axles{height:94px}
+ .powertrain span,.measure{font-size:13px}.powertrain b{font-size:14px}
+ .measure{min-height:22px}.specFoot{font-size:12px;margin-top:10px;padding-top:8px}
+ .gears i{padding:2px 0;font-size:15px}
+}
+
+
+#manufacturer{text-wrap:balance}
+@media(min-aspect-ratio:1.1) and (max-width:760px){
+ #spec .eyebrow{font-size:10px;letter-spacing:.01em;width:26vw}
+ #manufacturer{letter-spacing:.022em}
+ #details{padding:0 .7em}
+}
+@media(min-width:661px) and (max-height:390px){
+ .specView #sheet{padding-block:10px}
+ .specView #sheet h2{font-size:29px;margin:5px 0}
+ .specGrid h3{padding-top:7px}
+ .measure{min-height:21px}
+ .specFoot{margin-top:8px;padding-top:6px}
+}
+
