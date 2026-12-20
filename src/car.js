@@ -20,7 +20,9 @@ const Chassis=(()=>{
   let plate=name==='plate',badge=name==='badge',w=badge?144:400,h=plate?192:badge?144:44;
   let el=canvas(w,h),q=el.getContext('2d');
   q.textAlign='center';q.lineJoin='round';
-  if(name==='banner'){
+  if(name==='mill'){
+   q.fillStyle='#eef1df';q.fillRect(0,0,w,h);q.fillStyle='#152520';q.font='bold 39px monospace';q.fillText('MILL 22B',200,36)
+  }else if(name==='banner'){
    q.font='italic 700 43px Drive, Arial';q.fillStyle='#0641ad';q.fillText('N I G H T S H I F T',200,38)
   }else if(plate){
    q.fillStyle='#d2d9db';q.fillRect(0,0,w,h);
@@ -31,6 +33,8 @@ const Chassis=(()=>{
   }else if(badge){
    q.shadowColor='black';q.shadowBlur=6;q.font='900 62px Arial,sans-serif';q.fillStyle='#e9f0f9';q.fillText('GT',72,52);
    q.strokeStyle='#e8eaf1';q.lineWidth=9;q.font='italic 1000 111px Arial,sans-serif';q.strokeText('R',68,131);q.fillStyle='#ed1332';q.fillText('R',68,131)
+  }else if(name==='subaru'){
+   q.font='bold 40px Arial,sans-serif';q.fillStyle='#e3e6f2';q.fillText('S U B A R U',200,36)
   }else if(name==='edition'){
    q.shadowColor='#04060a';q.shadowBlur=5;q.shadowOffsetY=3;q.fillStyle='#edf5ff';
    q.font='italic 900 43px Arial,sans-serif';q.fillText(m.code.toUpperCase(),180,37);
@@ -78,9 +82,9 @@ const Chassis=(()=>{
   const rear=Math.cos(o.angle),light=o.light||1;
   if(o.sun){
    // Project the contact shadow in the same coordinate system as the car.
-   const ground=(x,z)=>P(x,-.012,z);
+   const ground=(x,z)=>P(x,-.012-(o.air||0),z);
    const half=geo.w-.045;
-   c.fillStyle='#0b182993';c.beginPath();
+   c.fillStyle=o.air?'#0b182948':'#0b182993';c.beginPath();
    for(const [px,pz] of [[-half-.26,.38],[-half-.43,geo.L-.54],[-half-.19,geo.L],[half-.05,geo.L-.08],[half,.59],[half-.13,.39]]){
     const [u,v]=ground(px,pz);c.lineTo(u,v)
    }
@@ -102,10 +106,10 @@ const Chassis=(()=>{
    // Soft skylight occlusion under the floor pan and contact shadows at
    // all four tyres. The footprint changes with viewing angle.
    for(let j=0;j<13;j++)for(let side of [-1,1]){
-    const [u,v,f]=P(side*.48,0,.18+(geo.L-.36)*j/12);
-    halo(c,u,v+.015*f,1.42*f,.292*f,'0,1,6',.91)
+    const [u,v,f]=P(side*.48,-(o.air||0),.18+(geo.L-.36)*j/12);
+    halo(c,u,v+.015*f,1.42*f,.292*f,'0,1,6',.91/(1+4*(o.air||0)))
    }
-   for(let side of [-1,1])for(let z of [geo.rz,geo.fz]){
+   if(!o.air)for(let side of [-1,1])for(let z of [geo.rz,geo.fz]){
     let [u,v,f]=P(side*(geo.w-.089),0,z);
     halo(c,u,v,.64*f,.115*f,'0,0,1',1);halo(c,u,v,.46*f,.065*f,'0,0,1',1)
    }
@@ -149,7 +153,7 @@ const Chassis=(()=>{
   let k=pos.f/pos.z;
   const level=player?1:k>87?1:0;
   let o={angle,roll,ox:pos.x,oy:pos.y,oz:pos.z+1.6,pivot:1.6,cx:pos.cx,cy:pos.hz,f:pos.f,
-   spin:s/Finish.model(m.id,level).R,level,night:!sun,sun,grade:pos.grade,brake,boost,flame,s,light,
+   spin:s/Finish.model(m.id,level).R,level,night:!sun,sun,grade:pos.grade,air:pos.air,brake,boost,flame,s,light,
    ss:player?NS.clamp(242/k,1.11,1.95):1};
   composite(c,m,o,Finish.draw(m,o))
  }

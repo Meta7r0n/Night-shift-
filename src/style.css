@@ -368,3 +368,56 @@ nav button.active:after{content:'';background:var(--acid);width:100%;height:3px;
 }
 @media(min-aspect-ratio:1.1) and (max-width:795px){.routes{gap:2.8vw}}
 
+
+#sky #woodsView,#home:is([data-route=woods],[data-route=rally]) #sky img:first-child{display:none}
+#home:is([data-route=woods],[data-route=rally]) #sky #woodsView{display:block;object-position:54% center}
+#home:is([data-route=woods],[data-route=rally]) #sky:after{background:linear-gradient(#03130de8,#0d1a10a3 32%,#06121d54 60%,#070f10db)}
+#home[data-route=rally] .event{border-color:#ffbf53}
+#home[data-route=rally] .event .raceMeta:not(.go),#home[data-route=rally] .event svg{color:#ffd280}
+.routes{gap:0;justify-content:space-between}
+.routes button{white-space:nowrap;letter-spacing:.045em}
+@media(max-width:900px){.routes button{font-size:clamp(11px,1.81vw,16px);letter-spacing:0}}
+@media(max-aspect-ratio:1.0999){
+ .routes{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+ .routes button{padding:1.08vh 0;font-size:clamp(11px,3.28vw,16px)}
+ .listPane{touch-action:pan-y}
+}
+#touch [data-act=higher],#touch [data-act=lower],.rally #tank,.rally #touch [data-act=boost],.spur #hud,.spur #touch,.spur #guide{display:none!important}
+.rally #touch #pedals{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rally #touch #pedals :is([data-act=higher],[data-act=lower]){
+ display:flex!important;height:max(46px,calc(var(--size)*.78));border:2px solid #ffcb66;
+ color:#fff0b0;border-radius:12px;font-size:32px;background:#161910cf
+}
+.rally #touch #pedals [data-act=brake]{color:#ffbfb3;border-color:#ff9774}
+.rally #touch #pedals [data-act=slide]{order:4}
+#pace:empty{display:none}
+#pace{color:#ffd06d;font:bold italic clamp(21px,4.2vh,40px) Drive;letter-spacing:.04em;text-shadow:0 2px 4px black}
+.rally #hint{margin-top:.3em}
+.rally #progress{display:flex;flex-direction:column}
+.rally #pace{order:3;margin-top:.28em}
+.rally #shiftCue{font-size:max(.33em,18px)}
+.rally #gateStatus{font-variant-numeric:tabular-nums}
+@media(max-aspect-ratio:1.0999){
+ .rally.touch #dash{bottom:calc(var(--base) + 21vh + 12px);width:31vw;font-size:9.5vw}
+ .rally #prompt{top:26%}
+}
+#shade.discovery{background:linear-gradient(#020d0ff2,transparent 35%,transparent 65%,#060a0cee);backdrop-filter:none;-webkit-backdrop-filter:none}
+.discovery #sheet{background:none;border:none;box-shadow:none;text-align:center;height:100%;max-height:none;width:100%;padding:max(4vh,env(safe-area-inset-top)) 3vw max(5vh,env(safe-area-inset-bottom));display:flex;align-items:center;flex-direction:column}
+.discovery #sheet .eyebrow{color:#f2feb4;justify-content:center;text-shadow:0 2px 4px #151907}
+.discovery #sheet h2{font-size:min(8.1vw,8.4vh);margin:.8vh auto;text-shadow:0 2px 6px black}
+.discovery .actions{width:min(540px,91vw);margin-top:auto}
+.discovery .actions .primary{font-size:clamp(18px,4vw,26px);height:clamp(44px,10vh,65px)}
+@media(max-aspect-ratio:1.0999){.discovery #sheet{padding:14vh 3vw 12vh}.discovery #sheet h2{font-size:10vw}.discovery .actions{flex-direction:column;align-items:stretch}.discovery .actions .primary{flex:none;height:7vh}}
+
+
+.rally #touch #pedals.upNow [data-act=higher],.rally #touch #pedals.downNow [data-act=lower]{background:#ffca57;color:#1e1d0b;border-color:#fff1be;text-shadow:none}
+@media(min-aspect-ratio:1.1) and (max-height:480px){
+ #home[data-route=woods] .eventGrid{grid-template-columns:repeat(3,1fr)}
+ #home[data-route=woods] .event{display:flex;flex-direction:column;align-items:flex-start;gap:1.25vh;padding:2.4vh 1.52vw}
+ #home[data-route=woods] .event svg{display:none}
+ #home[data-route=woods] .event p{line-height:1.24}
+ #home[data-route=rally] .layouts .go{letter-spacing:.02em}
+ #home[data-route=rally] .layouts .event{padding:1.4vh 1.25vw}
+ #home[data-route=rally] .layouts p{line-height:1.16}
+}
+

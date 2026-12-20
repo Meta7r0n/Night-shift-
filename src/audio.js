@@ -44,6 +44,9 @@ const Sound=(()=>{
    case 'go':tone('square',855,865,.52,.13);break;
    case 'beep':tone('sine',490,490,.26,.32);break;
    case 'shift':tone('noise',0,0,.22,.076);tone('triangle',113,25,.18,.25);break;
+   case 'rustle':tone('noise',0,0,.6,.23);break;
+   case 'lift':tone('noise',0,0,.26,.07);break;
+   case 'land':tone('sine',105,28,.23,.57);tone('noise',0,0,.24,.22);break;
    case 'bump':tone('noise',0,0,.26,.3);tone('sine',110,32,.35,.46);break;
    case 'unlock':case 'finish':[220,329.63,440,659.25].forEach((v,i)=>tone('triangle',v,v,.56,.27,i*.085));break;
   }
@@ -64,7 +67,7 @@ const Sound=(()=>{
   if(!ctx||!voices)return;
   const t=ctx.currentTime,live=!!r&&active;
   if(live&&bgm&&r.t>-.05)music();
-  let f=live?(r.model.year<1970?29:r.model.year<1985?34:42)+r.rpm*(r.model.family===5?151:173):55;
+  let f=live?(r.model.secret?35:r.model.year<1970?29:r.model.year<1985?34:42)+r.rpm*(r.model.secret?134:r.model.family===5?151:173):55;
   let amp=live?(r.gas?.95:.63)*(r.shiftLock>0?.44:1):0;
   voices.forEach(({g,n},i)=>{
    g.setTargetAtTime(amp*[.084,.117,.04,.10,.034][i],t,.055);
@@ -72,7 +75,7 @@ const Sound=(()=>{
   });
   // Breaking waves under the countdown, fading into engine and wind noise.
   const beach=live&&r.coast&&(r.s<1560||r.s>=2010);
-  surf.g.setTargetAtTime(beach?(.083+.046*Math.sin(1.32*r.t))/(1+r.v*.06):0,t,.22);
+  surf.g.setTargetAtTime(live&&(r.spur||r.rally)&&!r.air?Math.min(.13,r.v*.0035)*(1+.24*Math.cos(r.s*2)):beach?(.083+.046*Math.sin(1.32*r.t))/(1+r.v*.06):0,t,.22);
   blower.g.setTargetAtTime(live?r.v*.00092+(r.boost?.15:0):0,t,.08);
   skid.g.setTargetAtTime(live?Math.abs(r.slide)*.205+(r.brake&&r.v>9?.055:0):0,t,.04);
   if(live){motor.frequency.setTargetAtTime(270+f*(r.gas?5.2:3.3),t,.08);pulse.n.frequency.setTargetAtTime(740+f*3,t,.06)}

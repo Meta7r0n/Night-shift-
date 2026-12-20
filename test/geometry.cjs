@@ -16,7 +16,7 @@ const dimensions=[
  [4600,1625,1370,2615],[4595,1665,1360,2615],[4660,1690,1365,2615],
  [4580,1695,1340,2615],[4650,1695,1385,2535],[4595,1665,1335,2615],
  [4660,1690,1340,2615],[4545,1755,1280,2615],[4600,1745,1355,2615],
- [4600,1625,1425,2615]
+ [4600,1625,1425,2615],[4365,1770,1390,2520]
 ];
 function checkBody(g,name){
  let front=-Infinity,back=Infinity,top=-Infinity,bottom=Infinity,left=Infinity,right=-Infinity;
@@ -61,7 +61,7 @@ for(const m of models){
   assert.ok(g.V.every(Number.isFinite));
   checkBody(g,m.nick+' level '+level);
   assert.ok(g.T.length%4===0&&g.V.length%7===0);
-  for(let k=0;k<g.T.length;k++)assert.ok(g.T[k]<(k%4===3?18:g.V.length/7));
+  for(let k=0;k<g.T.length;k++)assert.ok(g.T[k]<(k%4===3?19:g.V.length/7));
   assert.equal(g.lights.length,4);
   assert.ok(g.pipes.length>=1);
   assert.ok(g.T.length>last);last=g.T.length;

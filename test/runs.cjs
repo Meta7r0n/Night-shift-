@@ -31,7 +31,7 @@ for(const m of models){
   assert.ok(unlock(s,next.shift()));assert.equal(s.keys,0)
  }
 }
-assert.equal(s.owned.length,models.length);assert.equal(s.keys,0);assert.equal(s.wins.drag,models.length);
+assert.equal(s.owned.length,models.length-1);assert.equal(s.keys,0);assert.equal(s.wins.drag,models.length);
 assert.ok(!reward(s,slow).record);
 assert.ok(!simulate(2,'sprint',()=>({gas:true})).won);
 const legacy={...blank(),owned:[2,1,0,3,4,5],keys:4};
@@ -47,6 +47,7 @@ assert.ok(unlock(previous,15));
 assert.equal(previous.records.drag.car,6);
 assert.equal(models[previous.records.drag.car].nick,'R32 Nismo');
 for(const m of models){
+ if(m.secret){assert.equal(prerequisite(m.id),null);continue}
  const trail=new Set();let id=m.id;
  while(id!==2){assert.ok(!trail.has(id));trail.add(id);id=prerequisite(id)}
 }

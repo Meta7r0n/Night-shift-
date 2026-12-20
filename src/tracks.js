@@ -122,6 +122,51 @@ const Routes=(()=>{
   {id:'drag',label:'Drag',icon:'drag',length:402.336,meta:'¼ mile  ·  Duel',copy:'Hold the gas from the countdown. Shift in the green to beat your rival.',target:'Win the duel'},
   {id:'drift',label:'Drift',icon:'drift',length:2580,meta:'2.58 km  ·  Solo',copy:'Steer and hold Drift. Straighten out to bank points before you hit a wall.',target:'Bank 3,000 pts',goal:3000}
  ];
+ // The overgrown logging turnout is shared by the two open-road events.
+ const forest=road(3280,[
+  [94,224,.68],[250,396,-.85],[608,756,.98],[788,948,-1.36],
+  [1008,1140,.74],[1152,1276,-.82],[1324,1472,1.67],[1512,1628,-.88],
+  [1860,2004,-1.12],[2032,2176,1.02],[2208,2364,-1.63],[2400,2544,1.31],
+  [2580,2712,-.72],[2744,2860,.91],[2884,3016,-1.05],[3040,3168,.65]
+ ],s=>3.3*sin(s*.006)+.72*sin(s*.022)+4*rise(s,1280,1596)-5*rise(s,1820,2210));
+ const turnout={start:442,end:566,threshold:7.35};
+ const spur=road(144,[[6,52,.67],[60,102,-.49]],s=>.29*sin(s*.046));
+ const park=road(640,[],s=>.26*sin(s*.016));
+ const districtAt=s=>s<410?'Prairie Creek':s<956?'Old Mill':s<1600?'Cathedral Grove':s<1850?'Elk River':s<2590?'Fern Canyon':'North Ridge';
+ // Repeat a half course after a 180 degree rotation. Opposite displacements
+ // cancel exactly and the seam is on a straight, even under the chase camera.
+ function circuit(id,label,laps,half,halfBends,jumps,copy,tier){
+  const lap=half*2,total=lap*laps;
+  const turns=halfBends.map(([a,b,t])=>[a,b,t*PI]);
+  const bends=turns.concat(turns.map(([a,b,t])=>[a+half,b+half,t]));
+  const local=s=>(s%lap+lap)%lap;
+  const bumps=s=>.052*sin(2*PI*s*39/lap)+.024*sin(2*PI*s*77/lap);
+  const loop=road(lap,bends,s=>{
+   const u=local(s);
+   let y=(1.15+tier*.4)*sin(2*PI*u/lap)+.56*sin(6*PI*u/lap);
+   for(const j of jumps)y+=1.15*(rise(u,j-18,j+2)-rise(u,j+2,j+18));
+   return y
+  });
+  const heading=s=>loop.heading(local(s))+Math.floor(s/lap)*2*PI;
+  const route={length:total,lap,local,heading,bumps,bends,jumps,
+   at(s){const p=loop.at(local(s));p.a=heading(s);return p},
+   curve:s=>loop.curve(local(s)),height:s=>loop.height(local(s))};
+  const calls=bends.map(([a,b,t])=>({at:a,end:b,dir:t>0?'Right':'Left',gear:Math.abs(t)/(b-a)>.024?2:3}));
+  for(const j of jumps)calls.push({at:j,end:j+5,dir:'Jump'});
+  calls.sort((a,b)=>a.at-b.at);
+  return {id,label,mode:'rally',icon:'flag',laps,tier,length:total,route,calls,
+   meta:lap+' m × '+laps+' laps',copy,target:['Easy','Sport','Hard','Expert'][tier-1]}
+ }
+ const trials=[
+  circuit('fern','Fern Loop',2,360,[[86,194,.46],[218,324,.54]],[50],
+   'Learn the gears on wide bends. Stay straight over the crest.',1),
+  circuit('creek','Creek Run',2,440,[[62,138,.41],[174,234,-.19],[282,400,.78]],[258,694],
+   'Brake before the creek hairpins. Downshift for the exit.',2),
+  circuit('timber','Timberline',3,480,[[90,178,.71],[208,288,-.41],[330,428,.70]],[52,310,526],
+   'Link the switchbacks. Land straight and set up for the next turn.',3),
+  circuit('crown','Lost Crown',3,560,[[74,158,.79],[182,250,-.42],[282,346,.28],[366,410,-.19],[432,512,.54]],[42,266,602,822],
+   'Short braking zones, blind crests and narrow double reversals.',4)
+ ];
  const venues=[
   {id:'bay',name:'Bayside Express',short:'Bayside',area:'Harbor route',route:bay,events},
   {id:'mid',name:'Midtown Run',short:'Midtown',area:'Central district',route:mid,events:[
@@ -149,7 +194,13 @@ const Routes=(()=>{
    {...events[0],length:coast.length,meta:'3.84 km  ·  4 drivers',copy:'Pass the pier and save a shot of nitrous for the breakwater bridge.'},
    {...events[1],length:promenade.length,route:promenade,meta:'720 m  ·  Duel',copy:'Launch beside the boardwalk. Shift in the green and beat your rival to the pier.'},
    {...events[2],length:coast.length,meta:'3.84 km  ·  Solo',goal:5200,target:'Bank 5,200 pts',copy:'Link the S-bends at Coral Cove. Straighten out to bank before Beacon Point.'}
-  ]}
+  ]},
+  {id:'woods',name:'Coastal Redwoods',short:'Redwoods',area:'Old-growth highway',route:forest,district:districtAt,turnout,spur,events:[
+   {...events[0],length:forest.length,meta:'3.28 km  ·  4 drivers',copy:'Race the river road under the giants. Look for blue markers near Old Mill.'},
+   {...events[1],length:park.length,route:park,meta:'640 m  ·  Duel',copy:'Launch on the logging straight. Time each shift through the shafts of sunlight.'},
+   {...events[2],length:forest.length,meta:'3.28 km  ·  Solo',goal:5600,target:'Bank 5,600 pts',copy:'Link the bends through Fern Canyon. Watch the brush on the right at Old Mill.'}
+  ]},
+  {id:'rally',name:'Redwoods Rally',short:'Rally',area:'Dirt time trials',secret:true,events:trials}
  ];
  for(const venue of venues)for(const e of venue.events){
   e.key=(venue.id==='bay'?'':venue.id+'/')+e.id;e.mode=e.mode||e.id;e.route=e.route||venue.route

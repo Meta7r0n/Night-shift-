@@ -4,7 +4,7 @@
 const Coachwork=(()=>{
  const sin=Math.sin,cos=Math.cos,abs=Math.abs,PI=Math.PI,tau=PI*2;
  const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,u)=>a+(b-a)*u;
- const M={paint:0,glass:1,trim:2,black:3,steel:4,alloy:5,tyre:6,carbon:7,red:8,lamp:9,white:10,amber:11,caliper:12,dish:13,burgundy:14,opal:15,stripe:16,plate:17};
+ const M={paint:0,glass:1,trim:2,black:3,steel:4,alloy:5,tyre:6,carbon:7,red:8,lamp:9,white:10,amber:11,caliper:12,dish:13,burgundy:14,opal:15,stripe:16,plate:17,gold:18};
  const {paint,glass,trim,black,steel,alloy,tyre,carbon,red,lamp,white,amber,caliper,dish,burgundy,opal,stripe,plate}=M;
  const catalog=typeof module!=='undefined'?require('./profiles.js'):BodyPlans;
  function build(id,level=2){
@@ -12,7 +12,8 @@ const Coachwork=(()=>{
   const {L,w,rz,fz,H,R,base,g,drop,bottom,section}=plan;
   const old=g<2,round=g===3,modern=g===5,edition=(id>=6&&id<=9)||(id>=18&&id<=21);
   const prince=[10,11,17].includes(id),wagon=plan.family===22,wedge=plan.family===14||plan.family===15;
-  const vintageBody=id>=10&&id!==12&&id!==20;
+  const gc=id===23;
+  const vintageBody=!gc&&id>=10&&id!==12&&id!==20;
   const levels=(a,b,c)=>level===2?a:level?b:c;
   const hi=level===2,mid=level>0,low=!mid,n=hi?48:mid?24:10;
   const V=[],T=[],lights=[],pipes=[],labels=[],parts=[];
@@ -247,7 +248,7 @@ const Coachwork=(()=>{
       return side(s,z,y,.005)
      },true)
     }
-    if(g>=2&&g<5){
+    if(!gc&&g>=2&&g<5){
      const z=fz-.47,y=shoulder(z)-.231;
      patch((u,v)=>v<.45?red:alloy,3,4,(u,v)=>side(s,z+(u-.5)*(.029+.023*v),y+.054*v,.006));
     }
@@ -433,7 +434,7 @@ const Coachwork=(()=>{
   // Tyre casings and concave multi-piece wheels, tagged for axle rotation.
   const tireEdge=w-(prince||id===15||id===19||id===22?.037:id===21?.016:old?.024:edition?.01:modern?.017:.019);
   for(let s of [-1,1])for(let axle of [rz,fz]){
-   const rimRatio=id===21?.739:prince?.565:old?.613:modern?.744:edition?.75:g===2?.671:round?.684:.722;
+   const rimRatio=gc?.702:id===21?.739:prince?.565:old?.613:modern?.744:edition?.75:g===2?.671:round?.684:.722;
    const p=R*rimRatio,D=tireEdge-(id===0&&axle===fz?.035:id===8&&axle===rz?.015:0);
    function lathe(mat,profile,segs=n){
     patch(mat,segs,profile.length-1,(u,v,i,j)=>{
@@ -443,17 +444,17 @@ const Coachwork=(()=>{
    lathe(tyre,[[.008,-.21],[R-.033,modern?-.277:-.235],[R-.006,modern?-.254:-.209],[R,-.163],[R,-.051],[R-.008,-.021],[R-.031,-.003],[p+.026,.001],[p+.009,-.006],[p,-.009]]);
    lathe(black,[[p,-.009],[p,-.18],[.002,-.172]]);
    commit();
-   const wheelMat=id===20?plate:old?alloy:id===9?carbon:id===8?steel:edition?alloy:g===4?dish:alloy;
-   lathe(old||g===2||id===7?steel:alloy,[[p+.008,-.006],[p-.001,.004],[p-.011,.005],[p-.018,-.004],[p-.02,-.065]]);
+   const wheelMat=gc?M.gold:id===20?plate:old?alloy:id===9?carbon:id===8?steel:edition?alloy:g===4?dish:alloy;
+   lathe(gc?M.gold:old||g===2||id===7?steel:alloy,[[p+.008,-.006],[p-.001,.004],[p-.011,.005],[p-.018,-.004],[p-.02,-.065]]);
    if(hi)for(let [r,off] of [[R-.078,-.001],[R-.053,-.001],[R-.005,-.059],[R-.005,-.161]])lathe(trim,[[r,off],[r+.005,off+.001]]);
    if(mid){
     lathe(trim,[[p*.83,-.08],[p*.818,-.071],[p*.248,-.071]],hi?32:16);
     box(old?trim:caliper,s*(D-.062),R,axle-(p*.653),.053,p*1.13,p*.394,hi?.025:0);
    }
    spinner=axle;
-   const spokes=id===20?5:id===18||id===13?14:old?8:modern?10:g===4||edition?6:5;
+   const spokes=gc?10:id===20?5:id===18||id===13?14:old?8:modern?10:g===4||edition?6:5;
    for(let j=0;j<spokes;j++){
-    const ang=j*tau/spokes,slender=modern||id===8,wd=id===18||id===13?.011:old?.021:slender?.016:.024;
+    const ang=j*tau/spokes,slender=modern||id===8,wd=gc?.012:id===18||id===13?.011:old?.021:slender?.016:.024;
     const rotate=(r,offset,t)=>[s*(D+offset),R+r*cos(ang)-sin(ang)*t,axle+r*sin(ang)+cos(ang)*t];
     patch(wheelMat,hi?5:2,mid?5:2,(u,v,i)=>{
      const width=wd*(1+.36*Math.pow(abs(v-.56)*2,3)+.28*(1-v));
@@ -532,7 +533,41 @@ const Coachwork=(()=>{
     const spacing=hi?.017:.031;
     for(let y=y0;y<y1;y+=spacing)front(mat,[[x0,y*1000,y*1000+6],[x1,y*1000,y*1000+6]],push)
    };
-   if(prince||wagon||id===13){
+   if(gc){
+    // Tapered glass, black grille, deep valance and body-coloured fog covers.
+    front(black,[[0,497,637],[240,503,643],[292,626,642]],.022,10,paint);
+    if(mid)grille(0,251,.516,.624,.026,carbon);
+    front(trim,[[263,504,515],[313,507,648],[632,517,666],[746,533,658],[770,551,634]],.019,7,paint);
+    front(opal,[[276,517,519],[319,516,640],[619,528,658],[644,535,653]],.029,4,steel);
+    front(dish,[[639,535,648],[734,547,645],[760,558,629]],.025);
+    front(amber,[[685,545,570],[751,560,576]],.031);
+    if(mid){
+     for(const x of [.393,.548])hoop(steel,true,s*x,.583,.068,.05,.036,1,.73);
+     for(let j=0;j<8;j++)front(alloy,[[322+j*36,534,545],[325+j*36,534,546]],.033)
+    }
+    lamps.push(face(true,s*.474,.583,.045));
+    front(black,[[0,192,387],[307,193,382],[408,205,365],[452,337,350]],.026,13,trim);
+    if(mid)grille(0,356,.214,.357,.031,carbon);
+    hoop(trim,true,s*.535,.281,.136,.126,.024,1,.01);
+    hoop(paint,true,s*.535,.281,.126,.118,.039,1,.001);
+    front(trim,[[670,212,324],[747,238,307]],.022,7,paint);
+    front(amber,[[448,411,450],[675,422,458]],.025,6,trim);
+    front(carbon,[[0,138,158],[627,139,161],[750,148,167]],.016);
+    if(s===1){
+     hoop(steel,true,0,.567,.053,.039,.034,1,.01);
+     hoop(caliper,true,0,.567,.048,.034,.038,1,.001);
+     // Scoop roof and rolled outer edges taper down into the bonnet.
+     const scoop=(u,v)=>{const q=2*u-1,p=deck(q*(.41-.072*v),3.19+v*.45);
+      p[1]+=(.005+.094*Math.sin(v*1.9))*(1-.82*Math.pow(abs(q),6));return p};
+     patch(paint,18,9,scoop);
+     patch(black,18,3,(u,v)=>{const p=scoop(.056+.888*u,1);p[1]-=(.012+.052*v)*(1-(2*u-1)**6);return p});
+     box(black,0,.344,L-.022,.325,.148,.018,.009);
+     labels.push(['mill',0,.344,L-.011,.304,.114,1])
+    }
+    for(let j=0;j<3;j++)patch(carbon,6,2,(u,v)=>{
+     let p=deck(s*(.51+u*.192),3.31+j*.075+.039*v-.036*u);p[1]+=.007;return p
+    })
+   }else if(prince||wagon||id===13){
     const y=id===10?.715:id===11?.682:id===17?.653:.634;
     const end=Math.round((capWidth(true)-.048)*1000),lo=y*1000-101,up=lo+201;
     const surround=prince?steel:alloy;
@@ -766,15 +801,24 @@ const Coachwork=(()=>{
    }
    commit(2)
   }
-  if(!vintageBody&&id!==12)labels.push(['badge',modern?0:-.084,(modern?.527:round?.533:g===2?.57:g===4?.593:.657)-drop,L-(old?.047:.032),.088,.086,1]);
+  if(!gc&&!vintageBody&&id!==12)labels.push(['badge',modern?0:-.084,(modern?.527:round?.533:g===2?.57:g===4?.593:.657)-drop,L-(old?.047:.032),.088,.086,1]);
 
   // Transom, recessed lamp buckets, vertical boot shut and lower apron.
   const lampY=vintageBody?(wedge?.725:.701):[.657,.712,.735,.765,.796,.793][g];
-  const plateY=vintageBody?(id===16?.371:prince||wagon?.636:.685):[.532,.474,.409,.426,.413,.56][g];
+  const plateY=gc?.654:vintageBody?(id===16?.371:prince||wagon?.636:.685):[.532,.474,.409,.426,.413,.56][g];
   const frontOfPlate=Math.max(.011,face(false,0,plateY,.036)[2]);
   for(let s of [-1,1]){
    const rear=(...args)=>strip(false,s,...args);
-   if(vintageBody){
+   if(gc){
+    rear(burgundy,[[325,607,784],[598,605,803],[735,624,813],[777,653,800]],.022,9,trim);
+    rear(lamp,[[337,623,683],[603,622,682],[766,657,698]],.033);
+    rear(red,[[335,690,773],[570,689,791],[752,705,798]],.033);
+    rear(opal,[[347,706,763],[430,707,771]],.038);
+    rear(amber,[[590,702,789],[760,719,793]],.036);
+    rear(black,[[0,546,753],[205,551,754],[257,596,747]],.018,8,paint);
+    rear(trim,[[0,175,214],[604,178,213],[735,206,224]],.021);
+    for(const x of [.446,.637])lights.push(face(false,s*x,.649,.047))
+   }else if(vintageBody){
     const tip=Math.round((capWidth(false)-.041)*1000);
     const tail=prince||wagon,rect=plan.family===14;
     if(tail){
@@ -910,6 +954,7 @@ const Coachwork=(()=>{
      pipes.push([x,y,z-.018])
     }
    }
+   if(gc)continue;
    if(vintageBody){
     const y=plateY*1000;
     rear(trim,[[0,y-97,y+97],[199,y-97,y+97]],.023,6,alloy);
@@ -926,10 +971,11 @@ const Coachwork=(()=>{
   box(plate,0,plateY-drop,frontOfPlate,.355,.174,.018,.006);
   labels.push(['plate',0,plateY-drop,frontOfPlate-.011,.351,.17,-1]);
   const badgeX=g===1?.249:old?.209:.276;
-  if(vintageBody||id===12)labels.push(['script',0,prince||wagon?.776:id===16?.818:id===12?.604:.844-drop,face(false,0,.8,.03)[2],.453,.039,-1]);
+  if(gc)labels.push(['subaru',0,.81,face(false,0,.81,.044)[2],.482,.05,-1]);
+  else if(vintageBody||id===12)labels.push(['script',0,prince||wagon?.776:id===16?.818:id===12?.604:.844-drop,face(false,0,.8,.03)[2],.453,.039,-1]);
   else labels.push(['badge',badgeX,lampY-drop-.019,face(false,badgeX,lampY,.039)[2],.076,.077,-1]);
   if(edition&&id<10)labels.push(['edition',-.237,lampY-.01-drop,face(false,-.237,lampY,.036)[2],.329,.043,-1]);
-  if(!vintageBody&&!old&&!modern)labels.push(['script',0,lampY-(g===2?.142:.127)-drop,face(false,0,lampY-.126,.032)[2],.597,.046,-1]);
+  if(!gc&&!vintageBody&&!old&&!modern)labels.push(['script',0,lampY-(g===2?.142:.127)-drop,face(false,0,lampY-.126,.032)[2],.597,.046,-1]);
 
   // Spoilers use lofted aerofoil sections with a rolled leading edge and
   // narrow trailing edge. Supports run along the underside of the blade.
@@ -970,7 +1016,15 @@ const Coachwork=(()=>{
     return [x,back+p[1]*(g===1?1:.47)-t*.02,.114+p[0]+t*.113]
    })
   }
-  if(!old&&!vintageBody){
+  if(gc){
+   for(const s of [-1,1]){
+    stand(paint,s,[[.646,.843,.301,.087,.181],[.688,.963,.281,.061,.141],[.722,1.147,.185,.027,.101],[.722,1.203,.18,.025,.129]]);
+    stand(paint,s,[[.235,.891,.287,.021,.109],[.237,.977,.253,.016,.084]])
+   }
+   foil(paint,.691,.265,.198,.965,.01,.047,.054,.021);
+   foil(paint,.733,.161,.204,1.172,.007,.024,.044,.025);
+   box(lamp,0,.971,.161,.416,.021,.015,.004)
+  }else if(!old&&!vintageBody){
    const h=id===20?1.081:[0,0,1.057,1.178,1.207,1.207,1.057,1.181,1.205,1.269][id];
    const span=id===20?.808:[0,0,.774,.784,.797,.81,.774,.823,.825,.902][id];
    const root=g===2?.198:g===4?.153:round?.178:id===9?.116:.219;

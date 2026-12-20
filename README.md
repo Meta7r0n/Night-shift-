@@ -1,12 +1,12 @@
-# Nightshift GT-R · v0.08
+# Nightshift GT-R · v0.09
 
-Six venues share a fictional version of Yokohama, its coastline and the surrounding mountains. Fuji Skyline is the first daytime route. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
+The fictional Yokohama region spans the city, coast and mountains. A Northern California forest highway leads to a hidden set of dirt circuits. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
 ## Play
 
 On mobile, open the hosted game in your browser. For offline desktop play, open the bundled HTML in a modern browser. For development, open src/index.html or serve src/ as static files. The build uses no network dependencies. The gamepad icon opens the controls and settings.
 
-Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fuji** or **Coast**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start with Coast selected.
+Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fuji**, **Coast** or **Redwoods**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start with Redwoods selected.
 
 | Venue | Events | Course |
 | --- | --- | --- |
@@ -16,13 +16,43 @@ Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fu
 | Summit Pass | Sprint, Drag, Drift (6,000 pts) | 3.64 km downhill or a 1 km duel on Ridge Viaduct |
 | Fuji Skyline | Sprint, Drag, Drift (8,500 pts) | 4.16 km downhill or a 600 m ridge duel |
 | Shonan Coast | Sprint, Drag, Drift (5,200 pts) | 3.84 km along the beach or 720 m beside the boardwalk |
+| Coastal Redwoods | Sprint, Drag, Drift (5,600 pts) | 3.28 km through 16 bends or a 640 m logging straight |
+| Redwoods Rally | Four hidden solo time trials | 720–1,120 m per lap, two or three laps |
 
 - In Sprint, beat three rivals on the wider roads or one rival on Fuji Skyline. Hold Shift for nitrous. Drift to recharge it.
 - Drag is a straight duel. Hold W or Gas through the countdown. Tap Space or Shift + as the rev bar turns green. The lane is held automatically.
 - Drift is a solo score run. Turn and hold Space or Drift at speed. Straighten up to bank the combo. Hitting a wall loses any unbanked points.
 - W and S control gas and brake. A and D steer. The arrow keys work too. Esc or P pauses. R restarts.
 - On a phone, turn sideways and use both thumbs. Auto-gas is enabled for Sprint and Drift by default. The brake overrides it.
-- Start with the 1991 R32. Each finish earns a key while cars remain to earn. The original routes through Kenmeri and Hakosuka or R33 through R35 are unchanged. Open the 1990 HCR32 sedan directly, or go back through R31, DR30 and C210 to reach the GL van and C111. The Hakosuka unlocks the S50, followed by the Sport and ALSID-2.
+- Start with the 1991 R32. Each street event finish earns a key while regular unlocks remain. The original routes through Kenmeri and Hakosuka or R33 through R35 are unchanged. Open the 1990 HCR32 sedan directly, or go back through R31, DR30 and C210 to reach the GL van and C111. The Hakosuka unlocks the S50, followed by the Sport and ALSID-2.
+
+## Coastal Redwoods
+
+Enter Sprint or Drift to explore the forest. The road runs from Prairie Creek to North Ridge past Old Mill, Cathedral Grove, the Elk River timber bridge and Fern Canyon. The separate Drag straight has no turnoffs.
+
+<details>
+<summary>Secret route and playtest instructions</summary>
+
+On the straight after the first two bends, steer through the bushes on the right between the blue 22 markers at Old Mill (about 14–17% of the route). Hold right until you cross the shoulder. The game guides the car down the 144 m logging road and parks at Mill 22. Leaving before arrival grants nothing. The detour ends the road event without a result.
+
+Arrival unlocks the 1998 Subaru Impreza 22B STI in **Garage → Editions** and adds **Rally** to **Race** and **Records**. The car is also available in the regular road events. The discovery costs no keys and can only add the car once. The GC8 uses an original mesh based on the reference photo and dimensions from [Subaru’s catalog](https://ucar.subaru.jp/php/catalog/grade.php?cat_id=4501993).
+
+</details>
+
+## Dirt time trials
+
+| Circuit | Laps | Distance per lap | Jumps per lap | Terrain |
+| --- | ---: | ---: | ---: | --- |
+| Fern Loop | 2 | 720 m | 1 | Wide arcs and a gentle crest |
+| Creek Run | 2 | 880 m | 2 | Water crossings and hairpins |
+| Timberline | 3 | 960 m | 3 | Logging stacks and fast switchbacks |
+| Lost Crown | 3 | 1,120 m | 4 | Narrow rocky cuts and double reversals |
+
+The four trials open together. Select a trial to drive the 22B. Each circuit keeps its own fastest total and fastest lap. The results include every lap split. Trials have no opponents, wins, trophy thresholds or key payouts.
+
+Rally holds the throttle automatically on keyboard and touch. Tap **+** or **E** to shift up and **−** or **Q** to shift down. Brake with **Brake** or **S** to slow enough for a lower gear. Use the steering arrows or **A/D**, then hold **Drift** or **Space** to rotate through bends. The number after a direction is the suggested gear. A yellow crest marker warns of a jump. Straighten the wheels before takeoff because steering has little effect in the air.
+
+The four routes use the same forest renderer in `src/woods.js` and original generated panorama. Each `circuit` entry in `src/tracks.js` defines lap count, half-lap length, turns, jump stations and difficulty. Half-lap turns are measured in multiples of π and sum to one. A rotated second half closes the circuit. Bumps, jump markers, turn calls and scenery repeat at the lap boundary. Keep event IDs stable and append new car IDs so existing saves remain valid.
 
 ## Shonan Coast
 
@@ -67,11 +97,11 @@ Drag sideways to orbit or use Q and E. Drag vertically to raise or lower the cam
 
 The edition ratings feed into acceleration, top speed and lateral grip. Each variant is an original, stylized interpretation. Car performance is tuned for the game.
 
-Progress uses the current browser's local storage. The original storage key and first ten car IDs are unchanged, so the same browser on the same site continues a v0.01 through v0.07 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
+Progress uses the current browser's local storage. The original storage key and first ten car IDs are unchanged, so the same browser on the same site continues a v0.01 through v0.08 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
 
 ## Build and test
 
-Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/tracks.cjs` to simulate all 437 car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 69 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/tracks.cjs` to simulate all 528 non-rally car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 72 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/redwoods.cjs` to check the hidden route, persistence, lap seams, gearbox, landings and solo results. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
 

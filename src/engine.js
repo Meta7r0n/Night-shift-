@@ -28,30 +28,42 @@ const NS=(()=>{
  ['gtsr','GTS-R','R31 GTS-R',1987,[20,41,89],8,8,9,15,'GTS-R','R31'],
  ['groupa','No.12','R32 Group A',1990,[7,98,227],10,10,9,2,'GT-R','R32'],
  ['delivery','Drift','Midnight Delivery',1980,[14,141,141],8,9,6,22,'Concept','C211'],
- ['glvan','GL Van','VBC211 Van',1980,[233,228,205],6,6,7,null,'1600 GL','C211',13]
+ ['glvan','GL Van','VBC211 Van',1980,[233,228,205],6,6,7,null,'1600 GL','C211',13],
+ ['22b','22B','22B STI',1998,[12,100,221],9,10,10,null,'22B STI','GC8']
  ].map(([file,code,nick,year,rgb,speed,accel,grip,link,trim='GT-R',chassis,requires],id)=>{
-  const parent=link??undefined,family=parent??id,make=[10,11,17].includes(id)?'Prince':'Nissan';
+  const parent=link??undefined,family=parent??id,make=file==='22b'?'Subaru':[10,11,17].includes(id)?'Prince':'Nissan';
   return {id,file,code,nick,year,rgb,speed,accel,grip,parent,family,make,trim,requires,
-   title:(family===5?'':'Skyline ')+trim,abbr:chassis??(id===0?'C10':id===1?'C110':parent?'R'+(30+family):code),
+   secret:file==='22b',title:(file==='22b'?'Impreza ':family===5?'':'Skyline ')+trim,abbr:chassis??(id===0?'C10':id===1?'C110':parent?'R'+(30+family):code),
    vmax:49+speed*2.9+(id===9?1.6:0),torque:.74+accel*.033+(id===7||id===9?.02:0),gears:family===5?6:5}
  });
  const byYear=(a,b)=>a.year-b.year||a.id-b.id;
- const lineage=models.filter(m=>m.parent===undefined).sort(byYear);
+ const impreza=models.find(m=>m.file==='22b');
+ const lineage=models.filter(m=>!m.secret&&m.parent===undefined).sort(byYear);
  const editions=models.filter(m=>m.parent!==undefined).sort(byYear);
  const {venues,events,bay:{curve,heading,at,height}}=typeof module!=='undefined'?require('./tracks.js'):Routes;
  function time(sec){const ms=Math.round(sec*1000);return Math.floor(ms/60000)+':'+String((ms/1000|0)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')}
- function prerequisite(id){return models[id].parent??models[id].requires??(id===2?2:id<2?id+1:id-1)}
- function reachable(save,id){return !!models[id]&&!save.owned.includes(id)&&save.owned.includes(prerequisite(id))}
+ function prerequisite(id){if(models[id].secret)return null;return models[id].parent??models[id].requires??(id===2?2:id<2?id+1:id-1)}
+ function reachable(save,id){return !!models[id]&&!models[id].secret&&!save.owned.includes(id)&&save.owned.includes(prerequisite(id))}
  function unlock(save,id){if(!reachable(save,id)||!save.keys)return false;save.keys--;save.owned.push(id);save.active=id;return true}
+ function discover(save,race){
+  if(!race.parked||!race.spur||race.venue.id!=='woods')return false;
+  const fresh=!save.owned.includes(impreza.id);
+  if(fresh)save.owned.push(impreza.id);
+  save.active=impreza.id;save.venue='rally';return fresh
+ }
  function reward(save,race){
-  if(!race.done||race.paid)return {record:false,key:false};
+  if(!race.done||race.paid||race.spur)return {record:false,key:false};
   race.paid=true;
   const ev=race.event.key,score=race.solo?race.points:race.t;
   const prev=save.records[ev],record=!prev||(race.solo?score>prev.value:score<prev.value);
   if(record)save.records[ev]={value:score,car:race.model.id};
+  if(race.rally){
+   const lap=Math.min(...race.splits);
+   save.records[ev].lap=Math.min(prev?.lap??Infinity,lap)
+  }
   if(race.won)save.wins[ev]=(save.wins[ev]||0)+1;
   save.finishes++;
-  const key=save.owned.length+save.keys<models.length;
+  const key=!race.rally&&save.keys<models.filter(m=>!m.secret&&!save.owned.includes(m.id)).length;
   if(key)save.keys++;
   return {record,key}
  }
@@ -63,20 +75,71 @@ const NS=(()=>{
    this.fuji=venueId==='fuji';this.coast=venueId==='shore';this.route=this.event.route;this.garage=!!this.event.gates;
    this.bonuses=0;this.gateIndex=0;this.hits=0;this.clean=0;this.knocked=new Set();this.outside=false;
    const mode=this.event.mode;
+   this.rally=mode==='rally';this.woods=venueId==='woods'||this.rally;
+   this.lap=1;this.splits=[];this.lastSplit=0;this.air=0;this.vy=0;this.jumps=0;this.bump=0;this.kick=0;
    this.model=models[id];this.mode=mode;
    this.drag=mode==='drag';this.solo=mode==='drift';this.target=this.event.length;this.t=-3.1;
-   this.s=0;this.x=this.solo?0:-2.25;this.v=0;this.vx=0;this.rpm=.16;this.gear=1;
+   this.s=0;this.x=this.solo||this.rally?0:-2.25;this.v=0;this.vx=0;this.rpm=.16;this.gear=1;
    this.steer=0;this.yaw=0;this.slide=0;this.roll=0;this.brake=false;this.gas=false;
    this.points=0;this.pending=0;this.chain=0;this.mult=1;this.tank=.72;this.boost=false;this.burst=0;
    this.shock=0;this.wall=0;this.cd=0;this.shiftLock=0;this.pop=0;this.cool=0;
    this.done=false;this.note='';this.noteUntil=-1;this.count=4;this.cues=[];this.perfect=0;
-   const opponents=models.filter(m=>m.id!==id).sort((a,b)=>Math.abs(a.year-this.model.year)-Math.abs(b.year-this.model.year)).map(m=>m.id);
-   this.ai=opponents.slice(0,this.solo?0:this.drag||this.fuji?1:3).map((car,i)=>({s:i?7:0,x:i===1?-2.25:2.25,v:0,id:car,i}));
+   const opponents=models.filter(m=>!m.secret&&m.id!==id).sort((a,b)=>Math.abs(a.year-this.model.year)-Math.abs(b.year-this.model.year)).map(m=>m.id);
+   this.ai=opponents.slice(0,this.solo||this.rally?0:this.drag||this.fuji?1:3).map((car,i)=>({s:i?7:0,x:i===1?-2.25:2.25,v:0,id:car,i}));
    this.place=this.solo?1:1+this.ai.filter(a=>a.s>0).length;
-   this.limits=(this.model.gears===6?[20,31,44,57,70,80]:[21,34,48,62,75]).map(n=>n*this.model.vmax/(this.model.gears===6?78:72))
+   this.limits=this.rally?[14,23,32,42,54]:(this.model.gears===6?[20,31,44,57,70,80]:[21,34,48,62,75]).map(n=>n*this.model.vmax/(this.model.gears===6?78:72))
   }
   message(note,duration=1){this.note=note;this.noteUntil=this.t+duration}
-  shift(){
+  // The access road is untimed. A short guided roll parks the car in
+  // the clearing. Aborting before arrival never counts as a discovery.
+  enterSpur(){
+   this.spur=true;this.route=this.venue.spur;this.target=this.route.length;
+   this.ai=[];this.x=this.vx=this.s=this.yaw=this.roll=this.slide=this.pending=this.chain=0;
+   this.v=21;this.gear=2;this.boost=false;this.burst=0;this.cues.push('rustle')
+  }
+  approach(dt){
+   this.v=Math.min(21,Math.sqrt(Math.max(0,11*(this.target-this.s))));
+   this.s+=dt*this.v;this.brake=this.v<20;this.rpm=.14+this.v*.025;
+   this.x=damp(this.x,0,4,dt);this.yaw=this.route.curve(this.s+5)*3;
+   if(this.s>=this.target-.01){this.s=this.target;this.v=0;this.parked=true}
+  }
+  pace(){
+   const u=this.route.local(this.s),next=this.event.calls.find(c=>c.end>=u);
+   if(!next||next.at-u>Math.max(65,this.v*2.7))return '';
+   return next.dir+(next.gear?' '+next.gear:'')+(next.at>u?' · '+Math.ceil((next.at-u)/5)*5+' m':'')
+  }
+  get lowGear(){return this.rally&&this.gear>1&&this.v<this.limits[this.gear-2]*.78}
+  gravel(dt,bend,slip){
+   const route=this.route,u=route.local(this.s);
+   const j=route.jumps.find(x=>u>=x&&u<x+2);
+   const key=this.lap+':'+j;
+   if(j!==undefined&&key!==this.lastJump){
+    this.lastJump=key;
+    if(this.v>11){this.vy=Math.min(5.6,this.v*.136);this.jumps++;this.cues.push('lift')}
+   }
+   this.kick*=Math.exp(-11*dt);
+   if(this.vy||this.air){
+    this.vy-=9.81*dt;this.air+=this.vy*dt;
+    if(this.air<=0){
+     this.kick=Math.min(.16,-this.vy*.034);this.air=this.vy=0;
+     this.shock=this.kick*2;this.v*=1-.034*Math.abs(this.steer);this.cues.push('land')
+    }
+   }
+   this.bump=route.bumps(this.s)*Math.min(1,this.v*.043)-this.kick;
+   // Loose gravel, engine lugging and a speed penalty for ploughing
+   // straight through hairpins. Rotate the car to carry speed.
+   const excess=Math.max(0,this.v*this.v*Math.abs(bend)-(slip>.27?22:15));
+   return this.air?0:Math.min(19,excess*.59)+.85+.28*this.event.tier+slip*.94
+  }
+  shift(direction=1){
+   if(this.rally){
+    if(this.t<0||this.done||this.shiftLock>0)return;
+    const gear=this.gear+direction;
+    if(gear<1||gear>this.limits.length)return;
+    if(this.v>this.limits[gear-1]){this.message('Brake first',.62);return}
+    if(direction>0&&this.rpm<.49){this.message('Build revs',.62);return}
+    this.gear=gear;this.shiftLock=.16;this.pop=.105;this.cues.push('shift');return
+   }
    if(!this.drag||this.t<0||this.done||this.shiftLock>0||this.gear>=this.model.gears)return;
    if(this.rpm<.55){this.message('Build more revs',.6);return}
    const hit=this.rpm>=.82&&this.rpm<=.96;
@@ -146,11 +209,12 @@ const NS=(()=>{
    this.place=1+this.ai.filter(a=>a.s>this.s).length
   }
   tick(dt,k){
-   if(this.done)return;
+   if(this.done||this.parked)return;
+   if(this.spur){this.approach(dt);return}
    this.t+=dt;
    const newCount=Math.ceil(-this.t);
    if(newCount!==this.count&&newCount>=0){this.count=newCount;this.cues.push(newCount?'beep':'go')}
-   this.brake=!this.drag&&k.brake;this.gas=k.gas&&!this.brake;
+   this.brake=!this.drag&&k.brake;this.gas=(this.rally||k.gas)&&!this.brake;
    if(this.t<0){this.rpm=damp(this.rpm,this.gas?.68+.055*Math.sin(this.t*24):.15,9,dt);return}
    this.cd-=dt;this.shiftLock-=dt;this.pop-=dt;this.shock=Math.max(0,this.shock-2.4*dt);this.cool-=dt;
    let {model:m,v}=this;
@@ -164,9 +228,11 @@ const NS=(()=>{
    this.burst=damp(this.burst,this.boost?1:0,7,dt);
    if(this.boost){this.tank=Math.max(0,this.tank-dt*.24);if(this.tank<.003)this.tank=0}
    let max=this.garage?(this.route.ramp(this.s)?16:20)+(m.speed-8)*.4:m.vmax+(this.boost?12:0);
-   const acc=this.gas?Math.max(0,(9.7-v*.066-v*v*.00081)*power)*(this.shiftLock>0?.07:1):-2.75-v*.035;
+   const drive=this.rally?(this.air?.03:this.lowGear?.28:1.03):1;
+   const acc=this.gas?drive*Math.max(0,(9.7-v*.066-v*v*.00081)*power)*(this.shiftLock>0?.07:1):-2.75-v*.035;
    let dragLoss=Math.abs(this.steer)*v*.021+slip*(2.3+v*.05)+(this.brake?14.5:0);
    if(this.boost)dragLoss-=12;
+   if(this.rally)dragLoss=this.gravel(dt,bend,slip)+Math.abs(this.steer)*.27+(this.brake?this.air?.3:16:0);
    // Engine braking on the pass eases turn-in on touch auto-gas.
    // Entering a hairpin under boost still pushes the car out wide.
    if(this.fuji&&!this.drag){
@@ -176,11 +242,11 @@ const NS=(()=>{
    }
    if(v>max)dragLoss+=(v-max)*1.6;
    const limit=this.limits[this.gear-1];
-   if(!this.drag&&this.shiftLock<=0){
+   if(!this.drag&&!this.rally&&this.shiftLock<=0){
     if(v>limit*.93&&this.gear<m.gears){this.gear++;this.shiftLock=.115;this.pop=.085;this.cues.push('shift')}
     else if(this.gear>1&&v<this.limits[this.gear-2]*.71){this.gear--;this.shiftLock=.12}
    }
-   this.v=clamp(v+(acc-dragLoss)*dt,0,this.drag?limit:this.garage?Math.max(max,v-dt*5):m.vmax+12);
+   this.v=clamp(v+(acc-dragLoss)*dt,0,this.drag||this.rally?limit:this.garage?Math.max(max,v-dt*5):m.vmax+12);
    const rev=this.v/this.limits[this.gear-1];
    this.rpm=damp(this.rpm,clamp(Math.max(this.gas?.28:.13,rev)+slip*.105,.12,1),16,dt);
    if(this.drag&&rev>.997)this.rpm=.989+.011*Math.sin(this.t*62);
@@ -190,32 +256,47 @@ const NS=(()=>{
    // Hold a controllable drift through the constant-radius parking turns.
    // Countersteering retains full authority for the exit and the slalom.
    if(this.garage&&bend&&this.steer>0)steerPower=mix(steerPower,Math.max(4.2,push+1.25),slip*.85);
+   if(this.rally){
+    push=bend*this.v*this.v*(.28-.115*slip);
+    steerPower*=.88+.24*slip
+   }
    let targetX=steerPower*(this.steer*(1-slip*.28)+this.slide*.25)-push;
-   this.vx=damp(this.vx,targetX,(5.1+.16*m.grip)*(1-.6*slip),dt);
+   this.vx=damp(this.vx,targetX,this.air?.13:(this.rally?4.6:5.1+.16*m.grip)*(1-.6*slip),dt);
    this.x+=this.vx*dt;
    this.yaw=damp(this.yaw,(this.steer*.122+this.slide*.47)*response,8,dt);
    this.roll=damp(this.roll,(this.steer+this.slide*.65)*.044*response,5,dt);
-   const edge=this.garage?8.26:this.fuji?4.17:6.37;
-   if(Math.abs(this.x)>edge){
+   const edge=this.rally?5.22-.41*this.event.tier:this.garage?8.26:this.fuji?4.17:6.37;
+   const fork=this.venue.turnout;
+   const opening=fork&&!this.drag&&this.s>=fork.start&&this.s<fork.end&&input>0;
+   if(opening&&this.x>=fork.threshold){this.enterSpur();return}
+   if(!opening&&Math.abs(this.x)>edge){
     let dir=Math.sign(this.x);this.x=dir*edge;
     if(this.cd<=0&&this.v>5)this.contact(dir,.85);
     else {this.vx=-dir*1.1;this.v*=1-.7*dt}
    }
    if(this.garage)this.gates();
-   if(!this.outside&&slip>.32&&this.v>10&&this.cd<0&&sliding){
+   if(!this.rally&&!this.outside&&slip>.32&&this.v>10&&this.cd<0&&sliding){
     this.chain+=dt;this.mult=Math.min(4,1+Math.floor(this.chain/1.25));
     const inTurn=Math.abs(bend)>.0016&&Math.sign(bend)===Math.sign(this.slide);
     this.pending+=dt*slip*this.v*(this.garage?(inTurn?5:3):inTurn?4:1)*this.mult;
     this.tank=clamp(this.tank+dt*slip*.2,0,1);this.cool=.5;
    }else if(this.cool<=0&&this.pending>0)this.bank();
    this.s+=this.v*dt;this.rivals(dt);
+   if(this.rally&&this.s>=this.lap*this.route.lap){
+    const stamp=this.t-(this.s-this.lap*this.route.lap)/this.v;
+    this.splits.push(stamp-this.lastSplit);this.lastSplit=stamp;
+    if(this.lap<this.event.laps){
+     this.message('Lap '+this.lap+' · '+time(this.splits.at(-1)),1.75);
+     this.lap++;this.cues.push('beep')
+    }
+   }
    if(this.s>=this.target){
     this.t-=(this.s-this.target)/this.v;this.s=this.target;this.bank();
     this.place=1+this.ai.filter(a=>a.finished&&a.finished<this.t).length;
-    this.won=this.solo?this.points>=this.event.goal:this.place===1;this.done=true;this.cues.push('finish')
+    this.won=this.rally?false:this.solo?this.points>=this.event.goal:this.place===1;this.done=true;this.cues.push('finish')
    }
   }
  }
- return {Race,time,clamp,damp,mix,curve,heading,at,height,models,lineage,editions,events,venues,blank,reward,prerequisite,reachable,unlock}
+ return {Race,discover,impreza,time,clamp,damp,mix,curve,heading,at,height,models,lineage,editions,events,venues,blank,reward,prerequisite,reachable,unlock}
 })();
 if(typeof module!=='undefined')module.exports=NS;
