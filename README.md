@@ -1,4 +1,4 @@
-# Nightshift GT-R · v0.10
+# Nightshift GT-R · v0.11
 
 The fictional Yokohama region spans the city, coast and mountains. A Northern California forest highway leads to a hidden set of dirt circuits. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
@@ -117,6 +117,14 @@ Progress uses the current browser's local storage. The original storage key and 
 Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 528 non-rally car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 72 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/redwoods.cjs` to check the hidden route, persistence, lap seams, gearbox, landings and solo results. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
+
+## Road rendering in v0.11
+
+A sharp turn on lap three of Lost Crown could put one edge of a road segment behind the chase camera. The previous renderer sized an entire texture strip from the left edge. That produced vertical streaks or gaps near the pedals. The gravel and asphalt renderer in src/ground.js now clips the road at the camera plane and interpolates texture coordinates with depth across each visible scanline. It wraps the road texture every 32 m and filters distant detail. The road layer targets a maximum of roughly 330,000 pixels to limit work on high-density displays. The rest of the scene keeps its own resolution. Pier 9 uses a separate concrete deck renderer.
+
+Skid marks follow the rear wheels, with perspective width at each end. Long steps interpolate intermediate samples. Releasing the brake or drift and leaving the ground break the trail.
+
+Run `node test/ground.cjs` for the projection checks. For a visual comparison, run Lost Crown in portrait at 70% on lap three and drift through Right 2 at about 108 km/h. Check under the pedals, switch to the wide camera for the left turn, and compare with the first two hairpins on Fuji Skyline.
 
 ## Rendering and art
 

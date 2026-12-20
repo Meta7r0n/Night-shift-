@@ -3,7 +3,7 @@
 const City=(()=>{
  const {mix,clamp}=NS,{halo,canvas}=Chassis;
  const sky=document.querySelector('#sky img');
- let c,w,h,tex,seed=1357,facades=[],signals={},arrows=[],puffs=[],skids=[],lastTime=-9;
+ let c,w,h,tex,seed=1357,facades=[],signals={},arrows=[],puffs=[],skids=[],marking=false,lastTime=-9;
  const cyan='59,196,255',pink='255,57,143',amber='255,164,74',ice='159,219,255',red='255,30,51',green='184,255,28';
  function random(){seed=seed*16807%2147483647;return seed/2147483647}
  function rgba(col,a){return 'rgba('+col+','+a+')'}
@@ -89,7 +89,7 @@ const City=(()=>{
   const {curve,heading,height,at}=r.route,garage=r.garage,mid=r.venue.id==='mid',mountain=r.venue.id==='summit',coast=r.coast,day=r.fuji||coast||r.woods;
   const tunnel=s=>!day&&!garage&&!mid&&!mountain&&s>=1300&&s<=1650,bridge=s=>!day&&!garage&&!mid&&!mountain&&s>280&&s<812;
   const portrait=w/h<1.1;
-  if(lastTime>r.t||r.spur&&r.s<2){puffs=[];skids=[]}
+  if(lastTime>r.t||r.spur&&r.s<2){puffs=[];skids=[];marking=false}
   lastTime=r.t;
   const wide=options.cam===1;
   let f=Math.min(h*1.19,w*1.061)*(1-r.burst*.07);
@@ -108,7 +108,7 @@ const City=(()=>{
   function slice(s){
    const m=at(s),dx=m.x-x0,dz=m.z-z0;
    let x=dx*cs-dz*sn,z=dx*sn+dz*cs,y=y0-m.y,u=m.cos*cs+m.sin*sn,v=m.cos*sn-m.sin*cs;
-   return {s,x,y,z,scale:f/Math.max(.1,z),a:m.a,
+   return {s,x,y,z,u,v,scale:f/Math.max(.1,z),a:m.a,
     p(off,up=0){const d=z+off*v,k=f/Math.max(.14,d);return {x:cx+(x+off*u)*k,y:hz+(y-up)*k,k,z:d}}}
   }
   const step=garage||r.fuji||r.woods?2:4,first=Math.floor((r.s-dist-1)/step)*step,tunnelHere=tunnel(r.s-dist);
@@ -139,24 +139,17 @@ const City=(()=>{
     if(s>770&&s<1900||s>2160)building(a,1,idx)
    }
   }
-  function asphalt(a,b){
+  if(!garage){
    const edge=r.woods?ridge.edge:r.fuji?5.38:7.6;
-   if(a.z>118){box(a,b,-edge,edge,r.woods?'#535947':day?'#899399':tunnel(a.s)?'#272337':'#253148');return}
-   let l=a.p(-edge),rr=a.p(edge),l2=b.p(-edge),r2=b.p(edge);
-   if(l2.y>h+2&&r2.y>h+2)return;
-   if(a.z<12||Math.abs(l.y-rr.y)>1)poly(day?'#747c80':'#1f2739',l,rr,r2,l2);
-   const rows=Math.ceil(clamp(Math.abs(l.y-l2.y)*.14,1,36));
-   const spanRows=32*(b.s-a.s),base=((a.s%32+32)%32)*32;
-   const texPos=t=>t*a.z/(b.z*(1-t)+a.z*t);
-   for(let i=0;i<rows;i++){
-    const u=i/rows,v=(i+1)/rows,j=(i+.5)/rows;
-    const left=mix(l.x,l2.x,j),right=mix(rr.x,r2.x,j);
-    const yt=mix(l.y,l2.y,v),yb=mix(l.y,l2.y,u),slope=(mix(rr.y,r2.y,j)-mix(l.y,l2.y,j))/(right-left);
-    if(right<0||left>w||yb<yt-.5||yt>h+Math.abs(slope)*(right-left))continue;
-    c.setTransform(1,slope,0,1,0,-slope*left);
-    c.drawImage(day?ridge.dry:tex,0,Math.max(0,1024-base-texPos(v)*spanRows),768,spanRows*(texPos(v)-texPos(u)),left,yt-.75,right-left,Math.max(.2,yb-yt)+1.5)
+   for(let i=visible.length-2;i>=0;i--){
+    const a=visible[i];
+    if(a.z>118)box(a,visible[i+1],-edge,edge,r.woods?'#535947':day?'#899399':tunnel(a.s)?'#272337':'#253148')
    }
-   c.setTransform(1,0,0,1,0,0)
+   // Keep full, world-aligned segments across the camera plane. On a
+   // turn the outside corner can be visible even behind the center cut.
+   const surfaceRows=visible.slice(1);
+   for(let s=surfaceRows[0].s-step;s>=first-6;s-=step)surfaceRows.unshift(slice(s));
+   Ground.draw(c,w,h,cx,hz,f,surfaceRows,edge,day?ridge.dry:tex)
   }
   function reflect(a,off,color,power=1){
    const p=a.p(off);
@@ -168,7 +161,6 @@ const City=(()=>{
    let a=visible[i],b=visible[i+1],s=a.s,idx=Math.floor(s/4),under=tunnel(s);
    const left=a.p(-7.51),right=a.p(7.51);
    if(left.x>w*1.65||right.x<-w*.65)continue;
-   asphalt(a,b);
    if(day){ridge.asphalt(a,b,Math.round(s/step),curve(s));continue}
    if(mid&&s%160===40){
     for(let j=-6;j<7;j++)box(a,b,j-.29,j+.29,'#d4e4f08a');
@@ -217,11 +209,34 @@ const City=(()=>{
   }
   let beamCenter=slice(r.s+11).p(r.x*.77+r.yaw*4);
   if(!day)halo(c,beamCenter.x,beamCenter.y,Math.min(w*.85,f*.48),h*.129,'162,199,255',tunnelHere?.48:.34);
-  if(!r.air&&(Math.abs(r.slide)>.35||r.brake)&&r.v>5&&dt>0)skids.push({s:r.s,x:r.x-r.yaw*.68});
-  skids=skids.filter(k=>k.s>r.s-dist+1);
-  for(let i=1;i<skids.length;i++){
-   let a=skids[i-1],b=skids[i];if(b.s-a.s>4)continue;
-   for(let t of [-1,1]){let p=slice(b.s).p(b.x+t*.81);line('#03050c9e',p.k*.215,p,slice(a.s).p(a.x+t*.81))}
+  // Leave two ribbons at the rear tires. Keep samples in track space so
+  // the width at a shared endpoint is identical across consecutive frames.
+  const leaving=!r.air&&(Math.abs(r.slide)>.35||r.brake)&&r.v>5;
+  if(dt>0){
+   if(leaving){
+    const prev=skids[skids.length-1];
+    const s=r.s-1.28*Math.cos(r.yaw),x=r.x-1.28*Math.sin(r.yaw);
+    const linked=marking&&prev&&s>prev.s&&s-prev.s<15;
+    const steps=linked?Math.ceil((s-prev.s)/1.1):1;
+    for(let j=1;j<=steps;j++){
+     const t=j/steps;
+     skids.push({s:linked?mix(prev.s,s,t):s,x:linked?mix(prev.x,x,t):x,
+      yaw:linked?mix(prev.yaw,r.yaw,t):r.yaw,linked:!!linked})
+    }
+   }
+   marking=leaving
+  }
+  skids=skids.filter(k=>k.s>r.s-dist-2);
+  for(let side of [-1,1]){
+   let previous;
+   for(const k of skids){
+    const axle=slice(k.s-side*.79*Math.sin(k.yaw));
+    const x=k.x+side*.79*Math.cos(k.yaw);
+    const l=axle.p(x-.106),right=axle.p(x+.106);
+    if(Math.min(l.z,right.z)<.25){previous=null;continue}
+    if(previous&&k.linked)poly(r.rally?'#29170877':'#03050c9e',previous.l,previous.right,right,l);
+    previous={l,right}
+   }
   }
   function billboard(img,a,off,bottom,width,height){
    const p=a.p(off,bottom);if(p.z<.8||p.x<-width*p.k||p.x>w+p.k*width)return;
