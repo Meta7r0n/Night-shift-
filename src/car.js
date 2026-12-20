@@ -67,7 +67,7 @@ const Chassis=(()=>{
  function composite(c,m,o,frame,dx=0,dy=0){
   if(!frame)return;
   const {rgba,w,h,P,x,y,geo,ss}=frame;
-  if(layer.width<w||layer.height<h||layer.width*layer.height>5e5&&o.night){
+  if(layer.width<w||layer.height<h||layer.width*layer.height>5e5&&(o.night||o.sun)&&w*h<2.5e5){
    layer.width=Math.ceil(w/128)*128;layer.height=Math.ceil(h/128)*128;
    chunk=ctx.createImageData(layer.width,layer.height);chunk.ints=new Uint32Array(chunk.data.buffer)
   }

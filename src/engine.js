@@ -60,7 +60,7 @@ const NS=(()=>{
   constructor(id,eventId,venueId='bay'){
    this.venue=venues.find(v=>v.id===venueId);
    this.event=this.venue.events.find(e=>e.id===eventId);
-   this.fuji=venueId==='fuji';this.route=this.event.route;this.garage=!!this.event.gates;
+   this.fuji=venueId==='fuji';this.coast=venueId==='shore';this.route=this.event.route;this.garage=!!this.event.gates;
    this.bonuses=0;this.gateIndex=0;this.hits=0;this.clean=0;this.knocked=new Set();this.outside=false;
    const mode=this.event.mode;
    this.model=models[id];this.mode=mode;
@@ -120,7 +120,7 @@ const NS=(()=>{
    for(const a of this.ai){
     const i=a.i;
     if(this.drag){
-     if(this.t>.17)a.v+=dt*((this.fuji?9.52:this.venue.id==='summit'?9.29:this.venue.id==='mid'?9.36:9.8)-.106*a.v)
+     if(this.t>.17)a.v+=dt*((this.fuji?9.52:this.coast?9.42:this.venue.id==='summit'?9.29:this.venue.id==='mid'?9.36:9.8)-.106*a.v)
     }else{
      const bend=this.route.curve(a.s+38);
      const pace=this.fuji?Math.max(26,57-Math.abs(bend)*1250):[58,64,55][i]+3.2*Math.sin(a.s*.008+i*1.2)-Math.abs(bend)*1460;

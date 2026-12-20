@@ -56,6 +56,20 @@ const Routes=(()=>{
  const fuji=road(4160,fujiBends,s=>1520-.068*s+2.38*sin(s*PI/260)+.85*sin(s*PI/130));
  fuji.hairpins=fujiBends.filter(b=>Math.abs(b[2])>2);
  const crest=road(600,[],s=>1520-.005*s+.38*sin(s*PI/300));
+ // The coast hugs the Pacific on the right. Long arcs bracket two
+ // switchbacks at the cove. The raised causeway is straight at its crest.
+ const coastBends=[
+  [72,269,-.57],[330,534,.94],[566,729,-.79],[781,908,.64],
+  [960,1100,-.76],[1182,1380,1.1],[1408,1575,-.79],
+  [1964,2168,.91],[2196,2356,-1.15],[2380,2518,.96],[2550,2698,-.86],
+  [2724,2892,.91],[2948,3172,-1.35],[3220,3414,1.01],[3456,3594,-.57],[3616,3740,.37]
+ ];
+ const rise=(s,a,b)=>.5-.5*cos(PI*clamp((s-a)/(b-a)));
+ const coast=road(3840,coastBends,s=>2.1+.53*sin(s*.009)+.32*cos(s*.017)+
+  5.7*(rise(s,1480,1710)-rise(s,1860,2090))+3.5*(rise(s,2860,3070)-rise(s,3140,3380)));
+ const promenade=road(720,[],s=>2.1+.35*cos(s*.009));
+ const districts=[[0,'Sunset Strand'],[760,'Lantern Pier'],[1560,'Breakwater'],[2010,'Coral Cove'],[2920,'Beacon Point'],[3390,'Ocean Park']];
+ const district=s=>districts.reduce((name,[at,next])=>s>=at?next:name,districts[0][1]);
  // A single stadium plan stacked four times. Each transfer descends 4.8 m.
  const lap=320,rad=64/PI,depth=4.8,finish=3*lap+264;
  const local=s=>((s%lap)+lap)%lap;
@@ -130,6 +144,11 @@ const Routes=(()=>{
    {...events[0],length:fuji.length,meta:'4.16 km  ·  Duel',copy:'Chase one rival down six hairpins. Brake on the red bands and boost on exit.'},
    {...events[1],length:crest.length,route:crest,meta:'600 m  ·  Duel',copy:'Launch along the exposed ridge. Shift in the green before the lookout.'},
    {...events[2],length:fuji.length,meta:'4.16 km  ·  Solo',goal:8500,target:'Bank 8,500 pts',copy:'Link the cliffside bends. Release Drift to bank before the guardrail.'}
+  ]},
+  {id:'shore',name:'Shonan Coast',short:'Coast',area:'Pacific shore  /  Sunset',route:coast,district,events:[
+   {...events[0],length:coast.length,meta:'3.84 km  ·  4 drivers',copy:'Pass the pier and save a shot of nitrous for the breakwater bridge.'},
+   {...events[1],length:promenade.length,route:promenade,meta:'720 m  ·  Duel',copy:'Launch beside the boardwalk. Shift in the green and beat your rival to the pier.'},
+   {...events[2],length:coast.length,meta:'3.84 km  ·  Solo',goal:5200,target:'Bank 5,200 pts',copy:'Link the S-bends at Coral Cove. Straighten out to bank before Beacon Point.'}
   ]}
  ];
  for(const venue of venues)for(const e of venue.events){

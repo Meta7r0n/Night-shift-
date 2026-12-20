@@ -86,20 +86,20 @@ const City=(()=>{
  }
 
  function render(r,options,dt=0){
-  const {curve,heading,height,at}=r.route,garage=r.garage,mid=r.venue.id==='mid',mountain=r.venue.id==='summit',day=r.fuji;
+  const {curve,heading,height,at}=r.route,garage=r.garage,mid=r.venue.id==='mid',mountain=r.venue.id==='summit',coast=r.coast,day=r.fuji||coast;
   const tunnel=s=>!day&&!garage&&!mid&&!mountain&&s>=1300&&s<=1650,bridge=s=>!day&&!garage&&!mid&&!mountain&&s>280&&s<812;
   const portrait=w/h<1.1;
   if(lastTime>r.t){puffs=[];skids=[]}
   lastTime=r.t;
   const wide=options.cam===1;
   let f=Math.min(h*1.19,w*1.061)*(1-r.burst*.07);
-  const dist=(portrait?4.85:5.59)+(wide?1.54:0),lift=(portrait?1.94:1.787)+(wide?(garage?.64:1.12):0);
+  const dist=(portrait?4.85:5.59)+(wide?1.54:0)+(coast?.65:0),lift=(portrait?1.94:1.787)+(wide?(garage?.64:1.12):0)+(coast?.72:0);
   if(garage)f*=.89;
-  if(day)f*=.932;
+  if(day)f*=coast?(portrait?.84:.9):.932;
   const station=at(r.s),camAngle=station.a+(heading(r.s+(garage?9:day?15:22))-station.a)*(garage?.29:.38)+r.steer*.018;
   const sn=Math.sin(camAngle),cs=Math.cos(camAngle);
   let offset=r.x*(garage?.84:.905)-r.steer*.32-r.slide*.19;
-  let cx=w*.5,hz=h*(portrait?.423:wide?.396:.437)+(height(r.s+10)-station.y)*f*.079;
+  let cx=w*.5,hz=h*(coast?(portrait?.401:wide?.369:.414):portrait?.423:wide?.396:.437)+(height(r.s+10)-station.y)*f*.079;
   let shake=r.shock*h*.018;
   if(shake>0){cx+=shake*Math.sin(r.t*120);hz+=shake*Math.sin(r.t*82)}
   const x0=station.x+cs*offset-sn*dist,z0=station.z-sn*offset-cs*dist;
@@ -110,10 +110,10 @@ const City=(()=>{
    return {s,x,y,z,scale:f/Math.max(.1,z),a:m.a,
     p(off,up=0){const d=z+off*v,k=f/Math.max(.14,d);return {x:cx+(x+off*u)*k,y:hz+(y-up)*k,k,z:d}}}
   }
-  const step=garage||day?2:4,first=Math.floor((r.s-dist-1)/step)*step,tunnelHere=tunnel(r.s-dist);
+  const step=garage||r.fuji?2:4,first=Math.floor((r.s-dist-1)/step)*step,tunnelHere=tunnel(r.s-dist);
   c.fillStyle=tunnelHere?'#161325':'#10162c';c.fillRect(0,0,w,h);
   const pass=mountain&&Summit.scene({c,w,h,hz,camAngle,r,sky,sign,box,stripe,poly,line,billboard,gantry,arrows,signals,slice});
-  const ridge=day&&Fuji.scene({c,w,h,hz,camAngle,r,sign,box,stripe,poly,line,billboard,slice});
+  const ridge=day&&(coast?Coast:Fuji).scene({c,w,h,hz,camAngle,r,sign,box,stripe,poly,line,billboard,slice});
   if(!mountain&&!day){
   if(sky.complete&&sky.naturalWidth){
    let sw=Math.max(w*1.16,h*1.71),sh=sw/3;
@@ -124,13 +124,13 @@ const City=(()=>{
   c.fillStyle=mist;c.fillRect(0,hz-.19*h,w,h*.25);c.fillStyle='#182343';c.fillRect(0,hz+.06*h,w,h);
   }
   const visible=[];
-  for(let i=0;i<=(day?125:92);i++){let a=slice(first+i*step);if(day&&Math.abs(a.a-camAngle)>1.63)break;if(garage&&(a.a-station.a>2.12||a.s>r.s+144))break;if(a.z>1.26)visible.push(a)}
+  for(let i=0;i<=(r.fuji?125:92);i++){let a=slice(first+i*step);if(day&&Math.abs(a.a-camAngle)>1.63)break;if(garage&&(a.a-station.a>2.12||a.s>r.s+144))break;if(a.z>1.26)visible.push(a)}
   const near=visible[0],cut=Math.min(step-.001,near.z-.89);
   visible.unshift(slice(near.s-cut));
   if(day)for(let i=visible.length-2;i>=0;i--)ridge.foundation(visible[i],visible[i+1]);
   if(!garage)for(let i=visible.length-1;i>=0;i--){
    const a=visible[i],s=a.s,idx=Math.round(s/4);
-   if(day){ridge.treesAt(a,Math.round(s/2));continue}
+   if(day){ridge.treesAt(a,Math.round(s/step));continue}
    if(pass){pass.treesAt(a,idx);continue}
    if(mid&&s%16===0){building(a,-1,idx);building(a,1,idx+3);continue}
    if(s%20===0&&!bridge(s)&&!tunnel(s)&&s>120&&s<2500){
@@ -139,7 +139,7 @@ const City=(()=>{
    }
   }
   function asphalt(a,b){
-   const edge=day?5.38:7.6;
+   const edge=r.fuji?5.38:7.6;
    if(a.z>118){box(a,b,-edge,edge,day?'#899399':tunnel(a.s)?'#272337':'#253148');return}
    let l=a.p(-edge),rr=a.p(edge),l2=b.p(-edge),r2=b.p(edge);
    if(l2.y>h+2&&r2.y>h+2)return;
@@ -168,7 +168,7 @@ const City=(()=>{
    const left=a.p(-7.51),right=a.p(7.51);
    if(left.x>w*1.65||right.x<-w*.65)continue;
    asphalt(a,b);
-   if(day){ridge.asphalt(a,b,Math.round(s/2),curve(s));continue}
+   if(day){ridge.asphalt(a,b,Math.round(s/step),curve(s));continue}
    if(mid&&s%160===40){
     for(let j=-6;j<7;j++)box(a,b,j-.29,j+.29,'#d4e4f08a');
     box(slice(s-1.4),slice(s-1.1),-6.8,6.8,'#ebecf7ac')
@@ -198,7 +198,7 @@ const City=(()=>{
    if(atS<r.s-4||atS>r.s+130)return;
    for(let i=0;i<3;i++){
     let a=slice(atS+i*.54),b=slice(atS+(i+1)*.54);
-    if(a.z>1.35)for(let j=day?-9:-12;j<(day?9:12);j++)box(a,b,j*.55,(j+1)*.55,(i+j)%2===0?'#e3eef3b8':'#0c1019cb')
+    if(a.z>1.35)for(let j=r.fuji?-9:-12;j<(r.fuji?9:12);j++)box(a,b,j*.55,(j+1)*.55,(i+j)%2===0?'#e3eef3b8':'#0c1019cb')
    }
   }
   if(garage){
@@ -275,7 +275,7 @@ const City=(()=>{
   if(!garage)for(let i=visible.length-2;i>=0;i--){
    let a=visible[i],b=visible[i+1],s=a.s,idx=Math.floor(s/4),under=tunnel(s),over=bridge(s),bend=curve(s);
    if(a.z<.65||a.z>330)continue;
-   if(day){ridge.segment(a,b,Math.round(s/2),bend);continue}
+   if(day){ridge.segment(a,b,Math.round(s/step),bend);continue}
    if(pass){pass.segment(a,b,idx,bend);continue}
    if(mid&&s%4===0)avenue(a,b,idx);
    if(under){

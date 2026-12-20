@@ -1,6 +1,6 @@
 'use strict';
 const Sound=(()=>{
- let ctx,master,voices,wind,skid,blower,motor,compress,pulse,drumTime,step,active=false,bgm=true;
+ let surf,ctx,master,voices,wind,skid,blower,motor,compress,pulse,drumTime,step,active=false,bgm=true;
  function node(type,parent){
   const gain=ctx.createGain();gain.gain.value=0;gain.connect(parent);
   const n=type==='noise'?ctx.createBufferSource():ctx.createOscillator();
@@ -21,6 +21,7 @@ const Sound=(()=>{
     for(let i=0;i<buf.length;i++)buf[i]=Math.random()*2-1;
     motor=filter('lowpass',350,.7);
     voices=['sawtooth','triangle','sawtooth','sine','sine'].map(t=>node(t,motor));
+    surf=node('noise',filter('bandpass',660,.62));
     skid=node('noise',filter('bandpass',1850,5));blower=node('noise',filter('lowpass',1250,.35));pulse=node('sine',master)
    }
    if(ctx.state==='suspended'&&enabled)ctx.resume().catch(()=>{});
@@ -69,6 +70,9 @@ const Sound=(()=>{
    g.setTargetAtTime(amp*[.084,.117,.04,.10,.034][i],t,.055);
    if(live)n.frequency.setTargetAtTime(f*[1,.501,1.011,.333,2.02][i],t,.036)
   });
+  // Breaking waves under the countdown, fading into engine and wind noise.
+  const beach=live&&r.coast&&(r.s<1560||r.s>=2010);
+  surf.g.setTargetAtTime(beach?(.083+.046*Math.sin(1.32*r.t))/(1+r.v*.06):0,t,.22);
   blower.g.setTargetAtTime(live?r.v*.00092+(r.boost?.15:0):0,t,.08);
   skid.g.setTargetAtTime(live?Math.abs(r.slide)*.205+(r.brake&&r.v>9?.055:0):0,t,.04);
   if(live){motor.frequency.setTargetAtTime(270+f*(r.gas?5.2:3.3),t,.08);pulse.n.frequency.setTargetAtTime(740+f*3,t,.06)}

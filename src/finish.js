@@ -86,7 +86,10 @@ const Finish=(()=>{
    paints.set(key,table)
   }
   buffers[paint]=paints.get(key);
-  if(night==='sun')buffers[lamp].fill(brake?color(255,115,55):color(178,21,12));
+  if(night==='sun'){
+   const tail=brake?color(255,115,55):color(178,21,12);
+   if(buffers[lamp][0]!==tail)buffers[lamp].fill(tail)
+  }
   else if(night&&buffers[lamp][0]!==color(255,brake?179:54,brake?94:31))buffers[lamp].fill(color(255,brake?179:54,brake?94:31));
   return buffers
  }

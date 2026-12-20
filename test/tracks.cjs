@@ -2,13 +2,30 @@
 const assert=require('node:assert/strict');
 const NS=require('../src/engine.js');
 const {structure:g,venues}=require('../src/tracks.js');
-const [bay,mid,pier,summit,fuji]=venues;
-assert.deepEqual(venues.map(v=>v.events.length),[3,3,4,3,3]);
+const [bay,mid,pier,summit,fuji,shore]=venues;
+assert.deepEqual(venues.map(v=>v.events.length),[3,3,4,3,3,3]);
 const keys=venues.flatMap(v=>v.events.map(e=>e.key));
-assert.equal(new Set(keys).size,16);
+assert.equal(new Set(keys).size,19);
 assert.deepEqual(keys.slice(0,3),['sprint','drag','drift']);
 assert.equal(mid.events[1].length,804.672);
 for(let s=0;s<=805;s++)assert.equal(mid.events[1].route.curve(s),0);
+assert.equal(shore.route.length,3840);
+assert.equal(shore.events[1].length,720);
+assert.equal(shore.events[2].goal,5200);
+assert.equal(shore.events[0].route,shore.events[2].route);
+assert.equal(new NS.Race(2,'sprint','shore').ai.length,3);
+assert.equal(new NS.Race(2,'drag','shore').ai.length,1);
+assert.equal(new NS.Race(2,'drift','shore').ai.length,0);
+for(let s=0;s<=720;s++)assert.equal(shore.events[1].route.curve(s),0);
+const sections=new Set();
+for(let s=0;s<shore.route.length;s++){
+ const a=shore.route.at(s),b=shore.route.at(s+1);
+ sections.add(shore.district(s));
+ assert.ok(Math.abs(Math.hypot(b.x-a.x,b.z-a.z)-1)<.001);
+ assert.ok(Math.abs(b.y-a.y)<.055&&a.y>1);
+ assert.ok(Math.abs(a.a)<.9)
+}
+assert.equal(sections.size,6);
 assert.equal(fuji.route.length,4160);
 assert.equal(fuji.route.height(0),1520);
 assert.equal(fuji.events[1].length,600);
@@ -96,10 +113,11 @@ for(const m of NS.models){
   assert.equal(save.records[e.key].value,r.solo?r.points:r.t);
   assert.equal(save.wins[e.key],1);
  }
- assert.equal(save.finishes,16);assert.equal(save.keys,Math.min(keys.length,NS.models.length-1));
- assert.equal(Object.keys(save.records).length,16);
+ assert.equal(save.finishes,keys.length);assert.equal(save.keys,Math.min(keys.length,NS.models.length-1));
+ assert.equal(Object.keys(save.records).length,keys.length);
 }
 assert.equal(drive(NS.models[2],mid,mid.events[1],true).won,false);
 assert.equal(drive(NS.models[2],summit,summit.events[1],true).won,false);
+assert.equal(drive(NS.models[2],shore,shore.events[1],true).won,false);
 assert.equal(drive(NS.models[2],fuji,fuji.events[1],true).won,false);
 console.log('Passed all '+NS.models.length*keys.length+' car/event simulations, record isolation, drag timing, shared deck geometry, penalties and re-entry.');

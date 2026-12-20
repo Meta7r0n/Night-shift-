@@ -355,3 +355,16 @@ nav button.active:after{content:'';background:var(--acid);width:100%;height:3px;
 @media(min-aspect-ratio:.65) and (max-aspect-ratio:1.0999){.era b{font-size:2.65vw}}
 @media(max-width:365px){#timeline.special .era span{font-size:2.63vw}.subhead{gap:.8em}}
 @media(hover:none){.era:not(.pick):hover{color:#9298a3;border-color:#ffffff2b}.era.open:not(.pick):hover{color:white}}
+
+#sky #shoreView{display:none;object-position:60% 58%}
+#home[data-route=shore] #sky img:first-child{display:none}
+#home[data-route=shore] #sky #shoreView{display:block}
+#home[data-route=shore] #sky:after{background:linear-gradient(#0c163ae3,#160c2130 43%,#061333ba 97%),linear-gradient(90deg,#170f2eb8,transparent 75%)}
+#home[data-route=shore] .listPane{text-shadow:0 1px 5px #13081d}
+#home[data-route=shore] .routes button:not([aria-pressed=true]){color:#fff}
+@media(max-aspect-ratio:1.0999){
+ .routes{gap:2px;justify-content:space-between}
+ .routes button{font-size:clamp(9px,2.91vw,16px);letter-spacing:.005em;padding:.96em 0;white-space:nowrap}
+}
+@media(min-aspect-ratio:1.1) and (max-width:795px){.routes{gap:2.8vw}}
+

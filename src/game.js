@@ -130,7 +130,7 @@
   Sound.cue('select');garage()
  }
  function score(mode,value){return mode==='drift'?num(value)+' pts':time(value)}
- let venue=NS.venues.find(v=>v.id===save.venue)||NS.venues.find(v=>v.id==='fuji');
+ let venue=NS.venues.find(v=>v.id===save.venue)||NS.venues.find(v=>v.id==='shore');
  function selectVenue(container,records){
   $('home').dataset.route=venue.id;
   const head=$(container),words=venue.name.split(' '),accent=words.pop();
@@ -196,7 +196,7 @@
   let text=touch?
     '<p>Steer with your left thumb. Hold Drift while turning, then release it to bank points. Auto-gas works in Sprint and Drift. For Drag, hold Gas and tap Shift + in the green.</p>':
     ctrl('Steer','A / D  or  ← / →')+ctrl('Gas and brake','W / S  or  ↑ / ↓')+ctrl('Drift or drag shift','Space')+ctrl('Nitrous in Sprint','Shift')+ctrl('Pause / restart','Esc / R');
-  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Each finish earns a key. Swipe the car row or tap the arrows to browse. Check the unlock hint above the button for each car.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  0.07',hideModal);bindPrefs()
+  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Each finish earns a key. Swipe the car row or tap the arrows to browse. Check the unlock hint above the button for each car.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  0.08',hideModal);bindPrefs()
  }
  $('help').onclick=settings;
  $('shade').onclick=e=>{if(e.target===$('shade')&&popup==='settings')hideModal()};
@@ -254,7 +254,7 @@
  }
  function layout(){
   if(!r)return;
-  $('road').className=(r.fuji?'view daylight ':'view ' )+r.mode+(touch?' touch':'')+(save.auto?' auto':'');
+  $('road').className=((r.fuji||r.coast)?'view daylight ':'view ' )+r.mode+(touch?' touch':'')+(save.auto?' auto':'');
   $('scene').setAttribute('aria-label',r.event.label+' at '+venue.name);
   $('unit').textContent=save.mph?'MPH':'KM/H';
   $('guide').innerHTML=r.drag?'<b>W</b> Gas　<b>SPACE</b> Shift up　<b>ESC</b> Pause':
@@ -305,7 +305,7 @@
   const altitude=Math.round(r.route.height(r.s)*(save.mph?3.28084:1));
   const pin=r.route.hairpins?.findIndex(([a,b])=>r.s>=a-90&&r.s<=b);
   const lookout=pin>=0?'Hairpin '+(pin+1)+' / 6':segment;
-  show('gateStatus',r.fuji?num(altitude)+(save.mph?' ft':' m')+' ALT':r.event.apex?r.bonuses+' blue  /  '+r.hits+' hits':r.garage?r.clean+' / '+r.event.gates.length+' clean':pass?Math.round((r.route.height(r.s)-r.route.height(r.target))*(save.mph?3.28084:1))+(save.mph?' ft':' m')+' drop left':'');
+  show('gateStatus',r.coast?venue.district(r.s):r.fuji?num(altitude)+(save.mph?' ft':' m')+' ALT':r.event.apex?r.bonuses+' blue  /  '+r.hits+' hits':r.garage?r.clean+' / '+r.event.gates.length+' clean':pass?Math.round((r.route.height(r.s)-r.route.height(r.target))*(save.mph?3.28084:1))+(save.mph?' ft':' m')+' drop left':'');
   show('progressText',lookout+'  /  '+Math.floor(r.s/r.target*100)+'%');
   $('travel').style.width=(r.s/r.target*100)+'%';
   show('speed',Math.round(r.v*(save.mph?2.236936:3.6)));show('gear',r.gear);
