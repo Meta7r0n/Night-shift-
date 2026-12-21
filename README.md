@@ -1,12 +1,12 @@
-# Nightshift GT-R · v0.12
+# Nightshift GT-R · v1.1 Underground · Denver test build
 
-The fictional Yokohama region spans the city, coast and mountains. Two independent detours lead to off-road championships against the clock in the California redwoods and the Mojave Desert. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
+The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 68 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
 ## Play
 
 On mobile, open the hosted game in your browser. For offline desktop play, open the bundled HTML in a modern browser. For development, open src/index.html or serve src/ as static files. The build uses no network dependencies. The gamepad icon opens the controls and settings.
 
-Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fuji**, **Coast**, **Redwoods** or **Desert**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start with Desert selected.
+Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fuji**, **Coast**, **Redwoods**, **Desert** or **Denver**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start with Denver selected.
 
 | Venue | Events | Course |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fu
 | Coastal Redwoods | Sprint, Drag, Drift (5,600 pts) | 3.28 km through 16 bends or a 640 m logging straight |
 | Redwoods Rally | Four hidden solo time trials | 720–1,120 m per lap, two or three laps |
 | Mojave Midnight | Sprint, Drag, Drift (6,200 pts) | 4.40 km of night highway or a 900 m straight |
+| Denver Peak | Powder Run, Black Ice and Divide Drop | 1.24, 2.23 and 3.30 km snow drift runs |
 | Desert Trophy | Four hidden solo time trials | 1,024–1,472 m per lap, two or three laps |
 
 - In Sprint, beat three rivals on the wider roads or one rival on Fuji Skyline. Hold Shift for nitrous. Drift to recharge it.
@@ -28,9 +29,38 @@ Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fu
 - On a phone, turn sideways and use both thumbs. Auto-gas is enabled for Sprint and Drift by default. The brake overrides it.
 - Start with the 1991 R32. Each street event finish earns a key while regular unlocks remain. The original routes through Kenmeri and Hakosuka or R33 through R35 are unchanged. Open the 1990 HCR32 sedan directly, or go back through R31, DR30 and C210 to reach the GL van and C111. The Hakosuka unlocks the S50, followed by the Sport and ALSID-2.
 
+## Denver Peak
+
+Start with **Powder Run**. Brake before the ice warning, start the slide on packed snow and straighten out before a reversal to bank points. Ice reduces braking, acceleration and steering response. Off-road ratings help retain grip. **Divide Drop** adds the full eight hairpins. The crest, ski lodge and snowcat signs are fictional.
+
+## Season and Underground
+
+**Race → Season** gives a guided path from Bayside to Denver. Wins unlock the next chapter, including wins already on file. Free play stays open. This is the progression layer for a future story.
+
+**Race → Secrets** lists clues. Take a right-hand opening in a Sprint or Drift run. The detour ends the street run without paying a key. In a discovery lot, use Gas or W, steer freely and hold Brake or S at a standstill for reverse. Drive into the marked circle to unlock the car and all four events. The map shows the goal, buildings and your heading. The lots are separate spaces with their own controls.
+
+<details>
+<summary>All locations, rewards and trial rules</summary>
+
+| Street venue | Discovery | Car | Four trials | Silver reward |
+| --- | --- | --- | --- | --- |
+| Bayside | Container 13 | SVX | Speed Stop. Shift up with E or +, clear the beam and brake into the box. | B11S |
+| Midtown | Night Market | Leone Turbo 4×4 | Midnight Delivery. Visit all stops in any order and return to the depot. | Loyale Turbo |
+| Pier 9 | P2 Maintenance | Justy | Service Gymkhana. Clear numbered gates, avoid cones and stop in the bay. | FF-1 |
+| Summit | Cedar Ridge | XT Turbo | Ridge Climb. Beat the split deadlines with manual shifts. | RX/II |
+| Fuji | Lakeside Paddock | Spec C RA-R | Tandem Pursuit. Hold the indicated gap behind the leader. | Impreza P1 |
+| Coast | Lifeguard Station | BRAT Targa | Tidal Rally. Hit four timed checks as sand changes the pace. | B9 Scrambler |
+| Redwoods | Mill 22 | 22B STI | Redwoods Rally. Time the jumps and shifts. | WRX STI RA |
+| Desert | Oasis Fuel | Brataroo | Desert Trophy. Race the clock over dunes and crests. | BRAT Gen I |
+| Denver | Snowcat Depot, CAT 04 at 668–884 m | WRX STI | Ice Line. Slide through the blue gates in the direction of the turn. | STI S202 |
+
+All four bronze medals or better clear a regional series. Four silvers or better add a second car. Four golds apply gold stripes and the site's lettering to the discovery car. All nine clears unlock the STI E-RA and four electric record attempts. Brake to recover charge and use boost on straights. Find the cars in **Garage → Underground** after discovery. Every trial series selects its own car automatically.
+
+</details>
+
 ## Car specs
 
-In Garage, select a car in Lineage or Editions and tap **Car specs**. You can inspect a locked car without spending a key. The wheel diagram faces up and highlights the driven axle or axles. Tap the close button, tap outside the sheet or press Escape to return to the same car.
+In Garage, select a car in Lineage, Editions or Underground and tap **Car specs**. You can inspect a locked car without spending a key. The wheel diagram faces up and highlights the driven axle or axles. Tap the close button, tap outside the sheet or press Escape to return to the same car.
 
 The engine description and drivetrain describe the featured build. Midnight Delivery is a fictional RB20DET conversion. The gear strip shows the gears available in Nightshift, including arcade gearing for the vintage cars. The R34 and Z-tune now have six gears. Ratings use the game’s ten-point scale.
 
@@ -48,9 +78,9 @@ The highway runs from Neon Palms through Coyote Wash and Black Mesa, past the Mi
 <details>
 <summary>Oasis discovery and trophy trials</summary>
 
-In **Desert → Sprint** or **Drift**, look for amber GAS arrows and tire marks on the right at Coyote Wash. Steer right through the broken edge line between 1,040 and 1,300 m (24–29%). The detour ends the street event without a result. Let the guided approach finish at Oasis Fuel. You can skip the exit and finish the race normally. Drag has its own straight with no exit.
+In **Desert → Sprint** or **Drift**, look for amber GAS arrows and tire marks on the right at Coyote Wash. Steer right through the broken edge line between 1,040 and 1,300 m (24–29%). The detour ends the street event without a result. After the guided approach, drive over to the truck at Oasis Fuel. You can skip the exit and finish the race normally. Drag has its own straight with no exit.
 
-Arrival adds the Subaru Brataroo 9500 Turbo to **Garage → Editions** and opens **Trophy** in both **Race** and **Records**. No key or Redwoods progress is required. The 3D model takes cues from [Vermont SportsCar’s Brataroo](https://vtcar.com/cars/subaru-brataroo-9500-turbo/). The raised suspension, oversized tires, body dimensions and handling are a custom Nightshift trophy truck interpretation.
+Arrival adds the Subaru Brataroo 9500 Turbo to **Garage → Underground** and opens **Trophy** in both **Race** and **Records**. No key or Redwoods progress is required. The 3D model takes cues from [Vermont SportsCar’s Brataroo](https://vtcar.com/cars/subaru-brataroo-9500-turbo/). The raised suspension, oversized tires, body dimensions and handling are a custom Nightshift trophy truck interpretation.
 
 | Circuit | Laps | Distance per lap | Jumps per lap |
 | --- | ---: | ---: | ---: |
@@ -70,9 +100,9 @@ Enter Sprint or Drift to explore the forest. The road runs from Prairie Creek to
 <details>
 <summary>Secret route and playtest instructions</summary>
 
-On the straight after the first two bends, steer through the bushes on the right between the blue 22 markers at Old Mill (about 12–18% of the route). Aim right at the opening. There is a short grace period if your thumb slips while crossing. Steering left cancels the turn before the car commits. The game guides the car down the 144 m logging road and parks at Mill 22. Leaving before arrival grants nothing. The detour ends the road event without a result.
+On the straight after the first two bends, steer through the bushes on the right between the blue 22 markers at Old Mill (about 12–18% of the route). Aim right at the opening. There is a short grace period if your thumb slips while crossing. Steering left cancels the turn before the car commits. The game guides the car down the 144 m logging road to Mill 22. Drive to the blue Subaru in the lot. Leaving before arrival grants nothing. The detour ends the road event without a result.
 
-Arrival unlocks the 1998 Subaru Impreza 22B STI in **Garage → Editions** and adds **Rally** to **Race** and **Records**. The car is also available in the regular road events. The discovery costs no keys and can only add the car once. The GC8 uses an original mesh based on the reference photo and dimensions from [Subaru’s catalog](https://ucar.subaru.jp/php/catalog/grade.php?cat_id=4501993).
+Arrival unlocks the 1998 Subaru Impreza 22B STI in **Garage → Underground** and adds **Rally** to **Race** and **Records**. The car is also available in the regular road events. The discovery costs no keys and can only add the car once. The GC8 uses an original mesh based on the reference photo and dimensions from [Subaru’s catalog](https://ucar.subaru.jp/php/catalog/grade.php?cat_id=4501993).
 
 </details>
 
@@ -85,7 +115,7 @@ Arrival unlocks the 1998 Subaru Impreza 22B STI in **Garage → Editions** and a
 | Timberline | 3 | 960 m | 3 | Logging stacks and fast switchbacks |
 | Lost Crown | 3 | 1,120 m | 4 | Narrow rocky cuts and double reversals |
 
-The four trials open together. Select a trial to drive the 22B. Each circuit keeps its own fastest total and fastest lap. The results include every lap split. Trials have no opponents, wins, trophy thresholds or key payouts.
+The four trials open together. Select a trial to drive the 22B. Each circuit keeps its own fastest total and fastest lap. The results include every lap split. Solo trials award medals and do not pay street keys.
 
 Rally holds the throttle automatically on keyboard and touch. Tap **+** or **E** to shift up and **−** or **Q** to shift down. Brake with **Brake** or **S** to slow enough for a lower gear. Use the steering arrows or **A/D**, then hold **Drift** or **Space** to rotate through bends. The number after a direction is the suggested gear. A yellow crest marker warns of a jump. Straighten the wheels before takeoff because steering has little effect in the air.
 
@@ -134,11 +164,11 @@ Drag sideways to orbit or use Q and E. Drag vertically to raise or lower the cam
 
 The edition ratings feed into acceleration, top speed and lateral grip. Each variant is an original, stylized interpretation. Car performance is tuned for the game.
 
-Progress uses the current browser's local storage. The original storage key and first ten car IDs are unchanged, so the same browser on the same site continues a v0.01 through v0.11 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
+Progress uses the current browser's local storage. The original storage key and first 25 car IDs are unchanged, so the same browser on the same site continues a V1.0 save, including the 22B and Brataroo discoveries and lap records. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
 
 ## Build and test
 
-Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 625 street car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 75 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/desert.cjs` to check the highway exit and both discovery orders. Run `node test/redwoods.cjs` to check the forest route, persistence, lap seams, gearbox, landings and solo results across both series. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/expansion.cjs` to check all nine turnoffs, reverse, scoring, Denver drift targets, the reward chain and save reload. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 1,176 street car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 126 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/desert.cjs` to check the highway exit and both discovery orders. Run `node test/redwoods.cjs` to check the forest route, persistence, lap seams, gearbox, landings and solo results across both series. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
 

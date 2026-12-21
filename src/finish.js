@@ -142,7 +142,7 @@ const Finish=(()=>{
  }
  // Screen-space barycentric gradients, inverse-depth visibility, normal-map
  // sampling. Rasterize by horizontal spans for inexpensive subpixel triangles.
- function raster(geo,maps,w,h){
+ function raster(geo,maps,w,h,gold){
   const size=w*h;
   if(pixels.length<size){pixels=new Uint32Array(size);depth=new Float32Array(size)}
   else {pixels.fill(0,0,size);depth.fill(0,0,size)}
@@ -164,6 +164,15 @@ const Finish=(()=>{
    const X=p[a+3],nx=p[c+3]-X,sx=u*(p[b+3]-X)+v*nx;
    const Y=p[a+4],ny=p[c+4]-Y,sy=u*(p[b+4]-Y)+v*ny;
    const inv=1/dy2,d1=dx1/dy1,d2=(xc-xb)/(yc-yb),mat=T[j+3],data=maps[mat];
+   // Project the twin championship stripes in body space. Interpolating
+   // x/depth keeps them aligned over the fenders and spoiler as the car turns.
+   const striped=gold&&mat===paint;
+   let lat=0,delta=0,slope=0;
+   if(striped){
+    lat=geo.V[a/5*7]*Z;
+    delta=geo.V[c/5*7]*p[c+2]-lat;
+    slope=u*(geo.V[b/5*7]*p[b+2]-lat)+v*delta
+   }
    for(let y=start;y<stop;y++){
     const t=(y-ya)*inv,x=xa+dx2*t,end=y<yb?xa+d1*(y-ya):xb+d2*(y-yb);
     let from=Math.max(0,Math.ceil(Math.min(x,end))),to=Math.min(w,Math.ceil(Math.max(x,end)));
@@ -171,7 +180,11 @@ const Finish=(()=>{
     for(let i=y*w+from,L=y*w+to;i<L;i++,z+=sz,n1+=sx,n2+=sy){
      if(depth[i]<z){
       depth[i]=z;
-      pixels[i]=data[((n1+.5)|0)+(((n2+.5)|0)<<9)]
+      const texel=((n1+.5)|0)+(((n2+.5)|0)<<9);
+      if(striped){
+       const distance=Math.abs((lat+delta*t+slope*(off+i-y*w-from))/z-.29);
+       pixels[i]=(distance<.093||distance>.127&&distance<.152?maps[M.gold]:data)[texel]
+      }else pixels[i]=data[texel]
      }
     }
    }
@@ -187,7 +200,7 @@ const Finish=(()=>{
    points[i]=(points[i]-x0)*ss-.5;points[i+1]=(points[i+1]-y0)*ss-.5
   }
   const maps=materials(m,o.sun?'sun':!!o.night,o.brake);
-  const rgba=raster(geo,maps,w,h);
+  const rgba=raster(geo,maps,w,h,m.gold);
   return {rgba,w,h,P,x:x0,y:y0,geo,ss}
  }
  return {model,draw,project}

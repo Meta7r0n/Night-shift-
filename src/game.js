@@ -10,12 +10,22 @@
   if(s&&Array.isArray(s.owned)&&s.owned.includes(2)&&s.owned.includes(s.active)&&models[s.active])Object.assign(save,s)
  }catch(e){local=false}
  function persist(){try{localStorage.setItem(storeId,JSON.stringify(save))}catch(e){local=false}}
+ function refreshAwards(){
+  const {cleared}=NS.progress(save);
+  for(const site of NS.sites)models[site.car].gold=save.liveries.includes(site.car)?site.marker:'';
+  return cleared
+ }
+ refreshAwards();
  let toastTimer;
  function toast(str){$('toast').textContent=str;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2400)}
  const found=id=>save.owned.includes(id);
  const available=()=>NS.venues.filter(v=>!v.secret||found(v.car));
  const specialCar=m=>m.secret||m.parent!==undefined;
- const specials=()=>[...models.filter(m=>m.secret&&found(m.id)),...NS.editions];
+ const fleet=()=>models.filter(m=>m.secret&&found(m.id));
+ const specials=()=>NS.editions;
+ const medals=['Unranked','Bronze','Silver','Gold'];
+ const rank=e=>NS.medal(e,save.records[e.key]?.value);
+ let lastUnderground=models[save.active].secret?save.active:null;
  let selected=save.active,tab='garage',state='home',r=null,popup='';
  let touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
  function audioIcons(){
@@ -33,7 +43,7 @@
  };
  const hero=$('hero'),spin=$('turntable');
  const defaultAngle=-2.385,defaultHeight=1.51;
- let angle=defaultAngle,eye=defaultHeight,drag,lastTap=0,pending=0,lastBase=models[save.active].secret?2:models[save.active].family,lastSpecial=specialCar(models[save.active])?save.active:6;
+ let angle=defaultAngle,eye=defaultHeight,drag,lastTap=0,pending=0,lastBase=models[save.active].secret?2:models[save.active].family,lastSpecial=models[save.active].parent!==undefined?save.active:6;
  function showCar(fast=false){
   cancelAnimationFrame(pending);
   if(state!=='home'||tab!=='garage')return;
@@ -41,6 +51,7 @@
   const upper=tall?$('ratings').getBoundingClientRect().bottom:document.querySelector('header').getBoundingClientRect().bottom;
   const lower=$('rail').getBoundingClientRect().top;
   spin.style.top=upper+'px';spin.style.height=Math.max(50,lower-upper)+'px';
+  if(models[selected].secret)workshop();
   Chassis.showroom(hero,models[selected],angle,fast,eye)
  }
  const redraw=(fast=false)=>{cancelAnimationFrame(pending);pending=requestAnimationFrame(()=>showCar(fast))};
@@ -67,7 +78,7 @@
  };
  hero.ondblclick=()=>{angle=defaultAngle;eye=defaultHeight;redraw()};
  $('orbit').onclick=()=>{angle=(Math.round(angle*4/Math.PI)+1)*Math.PI/4;eye=Math.abs(Math.cos(angle))<.01?.83:defaultHeight;redraw()};
- const cars=()=>specialCar(models[selected])?specials():NS.lineage;
+ const cars=()=>models[selected].secret?fleet():specialCar(models[selected])?specials():NS.lineage;
  function step(dir){
   const list=cars(),at=list.indexOf(models[selected]);
   choose(list[(at+dir+list.length)%list.length].id)
@@ -82,28 +93,55 @@
   if(Math.abs(dx)>34){e.preventDefault();step(dx<0?1:-1)}
  },{passive:false});
  $('base').onclick=()=>{if(specialCar(models[selected]))choose(lastBase)};
- $('special').onclick=()=>{if(!specialCar(models[selected]))choose(lastSpecial)};
+ $('special').onclick=()=>{if(models[selected].parent===undefined)choose(lastSpecial)};
+ $('underground').onclick=()=>choose(lastUnderground??fleet()[0].id);
+ function workshop(){
+  const el=$('workshop'),c=el.getContext('2d');
+  el.width=1440;el.height=860;
+  const grad=c.createLinearGradient(0,0,0,860);
+  for(const [p,col] of [[0,'#060a10'],[.54,'#2a363e'],[.55,'#10171c'],[.73,'#414b50'],[1,'#070c10']])grad.addColorStop(p,col);
+  c.fillStyle=grad;c.fillRect(0,0,1440,860);
+  for(let i=0;i<20;i++){
+   c.fillStyle='#141e26';c.fillRect(i*86,0,3,476);
+   c.fillStyle='#182027';c.fillRect(0,i*88,1440,2);
+   c.fillStyle='#152027';c.fillRect(0,480+i*i*2,1440,2)
+  }
+  for(const x of [70,430,1180,1370]){
+   c.fillStyle='#10191e';c.fillRect(x-16,0,44,480);
+   c.fillStyle='#caffe9';c.fillRect(x,156,6,232);Chassis.halo(c,x,278,90,370,'69,243,222',.42);
+   Chassis.halo(c,x,578,87,175,'73,241,220',.17)
+  }
+  for(let i=0;i<6;i++){c.fillStyle=i===2?'#975430':'#111923';c.fillRect(0,90+i*8,1440,6)}
+  for(let i=0;i<9;i++){c.fillStyle=found(NS.sites[i].car)?'#a3ffcd':'#435459';c.fillRect(727+i*39,229,31,5)}
+  c.fillStyle='#7fa197';c.font='italic 70px Drive';c.fillText('UNDERGROUND',720,213);
+  c.fillStyle='#101617';for(let i=0;i<4;i++)c.fillRect(1220,441-i*24,98,21)
+ }
  function garage(){
   const m=models[selected],owned=save.owned.includes(selected),can=NS.reachable(save,selected);
   const special=specialCar(m);
-  if(special)lastSpecial=m.id;
+  $('home').classList.toggle('work',m.secret);
+  $('underground').hidden=!fleet().length;
+  $('underground').setAttribute('aria-pressed',m.secret);
+  if(m.secret)lastUnderground=m.id;
+  else if(special)lastSpecial=m.id;
   else{
    lastBase=m.id;
    if(models[lastSpecial].parent!==m.id)lastSpecial=NS.editions.find(a=>a.parent===m.id)?.id??lastSpecial
   }
   hero.setAttribute('aria-label',m.year+' '+m.make+' '+m.title+(m.trim===m.nick?'':' '+m.nick)+' in the harbor workshop');
-  $('base').setAttribute('aria-pressed',!special);$('special').setAttribute('aria-pressed',special);
+  $('base').setAttribute('aria-pressed',!special);$('special').setAttribute('aria-pressed',special&&!m.secret);
   $('timeline').classList.toggle('special',special);
   $('manufacturer').textContent=m.year+'  '+m.make+'  /  '+m.nick;
-  $('name').innerHTML=(m.file==='brat'?'Brataroo':m.secret?'Impreza':m.family===5?'Nissan':'Skyline')+' <em>'+m.trim+'</em>';
+  $('name').innerHTML=(m.file==='brat'?'Brataroo':m.id===23?'Impreza':m.secret?'Subaru':m.family===5?'Nissan':'Skyline')+' <em>'+m.trim+'</em>';
   $('name').classList.toggle('long',m.trim.length>4);
+  $('name').classList.toggle('wide',m.trim.length>8);
   const list=cars(),count=special?4:5,index=list.indexOf(m);
-  const first=NS.clamp(index-Math.floor(count/2),0,list.length-count);
+  const first=NS.clamp(index-Math.floor(count/2),0,Math.max(0,list.length-count));
   $('base').textContent='Lineage · '+NS.lineage.length;
   $('special').textContent='Editions · '+specials().length;
   $('ratings').innerHTML=[['Top speed',m.speed],['Accel.',m.accel],['Handling',m.grip]].map(([k,v])=>
    '<div class="rating">'+k+'<div class="scale" aria-label="'+v+' out of 10"><i style="width:'+10*v+'%"></i></div></div>').join('');
-  $('keys').innerHTML=save.owned.length===NS.lineage.length+specials().length?icon('cup')+'Complete':icon('key')+save.keys+(save.keys===1?' key':' keys');
+  $('keys').innerHTML=m.secret?fleet().length+' / 19':save.owned.filter(i=>!models[i].secret).length===NS.lineage.length+specials().length?icon('cup')+'Complete':icon('key')+save.keys+(save.keys===1?' key':' keys');
   $('timeline').innerHTML=list.slice(first,first+count).map(a=>{
    const i=a.id;
    let has=save.owned.includes(i),next=save.keys&&NS.reachable(save,i);
@@ -112,7 +150,7 @@
   all('[data-car]').forEach(b=>b.onclick=()=>choose(+b.dataset.car));
   const prev=models[NS.prerequisite(selected)];
   const hint=$('requirement');
-  hint.textContent=owned?'':!save.keys?'Finish a race to earn a key':'Spend 1 key on the '+m.nick;
+  hint.textContent=m.gold?'Gold livery · '+m.gold:owned?'':!save.keys?'Finish a race to earn a key':'Spend 1 key on the '+m.nick;
   if(!owned&&!can){
    const jump=document.createElement('button');
    jump.textContent='Unlock '+prev.nick+' first ›';
@@ -133,20 +171,57 @@
   selected=i;if(save.owned.includes(i)){if(venue.secret&&i!==venue.car){venue=NS.venues.find(v=>v.id===venue.origin);save.venue=venue.id}save.active=i;persist()}
   Sound.cue('select');garage()
  }
- function score(mode,value){return mode==='drift'?num(value)+' pts':time(value)}
- let venue=available().find(v=>v.id===save.venue)||NS.venues.find(v=>v.id==='desert');
+ function score(mode,value){
+  return mode==='stop'?value.toFixed(2)+' m':mode==='tide'?'+'+value.toFixed(2)+' s':mode==='frost'?value+' gates':mode==='pursuit'||mode==='drift'?num(value)+' pts':time(value)
+ }
+ function targets(e){
+  const n=rank(e),next=n===3?3:n+1;
+  return (n?medals[n]+'  ·  ':'')+(n===3?'PB '+score(e.mode,save.records[e.key].value):e.medals[next-1]===Infinity?'Finish':medals[next]+' '+score(e.mode,e.medals[next-1]))
+ }
+ let venue=available().find(v=>v.id===save.venue)||NS.venues.find(v=>v.id==='denver');
  function selectVenue(container,records){
-  $('home').dataset.route=venue.id;
+  $('home').dataset.route=venue.secret&&venue.id!=='trophy'&&venue.id!=='rally'?venue.origin:venue.id;
+  if($('home').dataset.route==='denver'){
+   const el=$('snowView');
+   if(el.width!==1280){el.width=1280;el.height=720;Alpine.lot(el.getContext('2d'),1280,720)}
+  }
   const head=$(container),words=venue.name.split(' '),accent=words.pop();
-  head.innerHTML='<div class="routes" role="group" aria-label="Select course">'+
+  const mapId=venue.origin||venue.id;
+  const area=mapId==='denver'?'Colorado':mapId==='desert'?'Southern California':mapId==='woods'?'Northern California':'Yokohama';
+  head.innerHTML='<div class="navline"><button id="walk'+container+'" class="under">Season</button><button class="under" id="hunt'+container+'">Secrets · '+NS.sites.filter(s=>found(s.car)).length+'/9</button></div><div class="routes" role="group" aria-label="Select course">'+
    available().map(v=>'<button data-route="'+v.id+'" aria-pressed="'+(v===venue)+'">'+v.short+'</button>').join('')+
-   '</div><div class="district"><div class="eyebrow"><i></i>'+(venue.id==='desert'||venue.id==='trophy'?'Southern California':venue.id==='woods'||venue.secret?'Northern California':'Yokohama')+' &nbsp; / &nbsp; '+(records?'Personal records':venue.area)+'</div><h1>'+words.join(' ')+' <em>'+accent+'</em></h1></div>';
-  head.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+   '</div><div class="district"><div class="eyebrow"><i></i>'+area+' &nbsp; / &nbsp; '+(records?'Personal records':venue.area)+'</div><h1>'+words.join(' ')+' <em>'+accent+'</em></h1></div>';
+  head.querySelector('#hunt'+container).onclick=directory;
+  head.querySelector('#walk'+container).onclick=season;
+  head.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{
    venue=NS.venues.find(v=>v.id===b.dataset.route);
    save.venue=venue.id;persist();Sound.cue('select');
    if(records)recordsView();else eventsView();
    head.querySelector('[aria-pressed=true]').focus({preventScroll:true})
   })
+ }
+ function directory(){
+  const rows=NS.sites.map(s=>{
+   const base=NS.venues.find(v=>v.id===s.origin),trial=NS.venues.find(v=>v.id===s.id);
+   return '<button class="mission" data-go="'+(found(s.car)?s.id:s.origin)+'"><b>'+base.short+'</b><span>'+(found(s.car)?s.name+' · '+trial.events.filter(rank).length+'/4 medals':'Right · '+s.marker+' · '+s.start+' m')+'</span></button>'
+  });
+  modal('list','Underground',rows.join('')+'<p>Steer off at the matching sign in any street event except Drag. Drive to the car in the marked circle. Four silvers earn a second car. Four golds add a livery. Bronze in every series opens Project E-RA.</p>',refreshAwards()+' / 9 series cleared',hideModal);bindList()
+ }
+ function bindList(){
+  all('[data-go]').forEach(b=>b.onclick=()=>{
+   venue=available().find(v=>v.id===b.dataset.go);save.venue=venue.id;persist();home('events');
+   if(b.dataset.run)start(b.dataset.run)
+  })
+ }
+ function season(){
+  const route=[['bay','sprint','Beat the harbor crew'],['mid','drag','Win the station duel'],['pier','flow','Bank 2,400 points'],['summit','drift','Bank 6,000 points'],['fuji','sprint','Outrun the ridge driver'],['shore','drag','Win on the boardwalk'],['woods','sprint','Lead through the trees'],['desert','drift','Bank 6,200 points'],['denver','divide','Bank 6,500 points']];
+  let open=true,n=0;
+  const rows=route.map(([id,run,goal])=>{
+   const v=NS.venues.find(v=>v.id===id),won=!!save.wins[v.events.find(e=>e.id===run).key],locked=!open;
+   if(open&&won)n++;else open=false;
+   return '<button class="mission" '+(locked?'disabled':'')+' data-go="'+id+'" data-run="'+run+'"><b>'+v.short+'</b><span>'+(locked?'Locked':won?'Cleared':goal)+'</span></button>'
+  });
+  modal('list',open?'Season cleared':'First season',rows.join('')+'<p>Win each chapter to open the next. Your street wins count here. All street races stay available in Race.</p>',n+' / 9 chapters',hideModal);bindList()
  }
  function eventsView(){
   selectVenue('raceCourses',false);
@@ -155,8 +230,9 @@
   $('change').textContent=venue.secret?venue.short+' controls':'Change car';
   $('change').onclick=venue.secret?settings:$('brand').onclick;
   $('choice').textContent=a.year+'  /  '+(a.secret?'Subaru ':'')+a.nick+(a.nick.includes(a.trim)?'':' '+a.trim);
+  if(venue.site&&venue.secret)$('choice').textContent+='  /  Silver ×4 · '+models[venue.site.prize].nick;
   $('eventGrid').innerHTML =venue.events.map(e=>{
-   let pb=save.records[e.key];return '<button class="event" data-event="'+e.id+'">'+icon(e.icon)+'<div class="raceType">'+e.label+'</div><div class="raceMeta">'+e.meta+'</div><p>'+e.copy+'</p><div class="raceMeta go">'+(pb&&venue.secret?e.target+' · ':'')+(pb?'PB  '+score(e.mode,pb.value):e.target)+'</div></button>'
+   let pb=save.records[e.key];return '<button class="event" data-event="'+e.id+'">'+icon(e.icon)+'<div class="raceType">'+e.label+'</div><div class="raceMeta">'+e.meta+'</div><p>'+e.copy+'</p><div class="raceMeta go">'+(venue.secret?targets(e):pb?'PB  '+score(e.mode,pb.value):e.target)+'</div></button>'
   }).join('');
   all('[data-event]').forEach(b=>b.onclick=()=>start(b.dataset.event))
  }
@@ -164,9 +240,9 @@
   selectVenue('recordCourses',true);
   $('bests').innerHTML =venue.events.map(e=>{
    let a=save.records[e.key],n=save.wins[e.key]||0;
-   return '<div class="row"><b>'+e.label+'</b><b><em>'+(a?score(e.mode,a.value):'—')+'</em></b><span class="rank">'+(a?models[a.car].nick:'No runs')+'</span><span class="rank '+(n?'gold':'')+'">'+(venue.secret?(a?.lap?'Lap '+time(a.lap):e.target):n?icon('cup')+' '+n+(n===1?' win':' wins'):e.target)+'</span></div>'
+   return '<div class="row"><b>'+e.label+'</b><b><em>'+(a?score(e.mode,a.value):'—')+'</em></b><span class="rank">'+(a?models[a.car].nick:'No runs')+'</span><span class="rank '+(n?'gold':'')+'">'+(venue.secret?(medals[rank(e)]+(a?.lap?' · '+time(a.lap):'')):n?icon('cup')+' '+n+(n===1?' win':' wins'):e.target)+'</span></div>'
   }).join('');
-  $('stats').innerHTML='<span>'+save.finishes+' finishes</span><span>'+save.owned.length+' / '+(NS.lineage.length+specials().length)+' cars</span>'
+  $('stats').innerHTML='<span>'+save.finishes+' finishes</span><span>'+save.owned.length+' / '+models.length+' cars</span>'
  }
  function home(next){
   stopLoop();state='home';tab=next;r=null;$('shade').classList.remove('discovery');clear();Sound.mix(null);hideModal();$('road').hidden=true;$('home').hidden=false;
@@ -195,14 +271,14 @@
   }
  }
  // Front is at the top. Lit wheels show which axles receive torque.
- function axles(awd){
+ function axles(drive){
   const pair=(at,lit)=>`<g transform="translate(0 ${at})" fill="${lit?'var(--acid)':'#64717e'}">
    <rect x="6" width="8" height="19" rx="2"/><rect x="50" width="8" height="19" rx="2"/>
    <path d="M14 9.5H50" stroke="${lit?'var(--acid)':'#64717e'}" stroke-width="2.4"/></g>`;
   return `<svg class="axles" viewBox="0 0 64 116" aria-hidden="true">
    <path stroke="#8494a5" fill="#16202a" d="M10 43L10 16Q10 5 21 4H43Q54 5 54 16V43L56 50V75L54 80V105Q53 111 44 111H20Q11 111 10 105V80L8 75V50Z"/>
    <path stroke="#46576a" d="M15 38Q32 33 49 38L46 50H18ZM18 74H46L49 83H15ZM14 50V74M50 50V74"/>
-   ${pair(16,awd)}${pair(81,true)}
+   ${pair(16,drive!=='RWD')}${pair(81,drive!=='FWD')}
    <path d="M32 26V90" stroke="var(--acid)" stroke-width="3"/>
    <rect x="23" y="17" width="18" height="18" rx="2" fill="#34421b" stroke="var(--acid)"/>
    <path d="M28 21H36M28 26H36M28 31H36" stroke="var(--acid)"/>
@@ -210,7 +286,7 @@
   </svg>`
  }
  function carDetails(){
-  const m=models[selected],awd=m.drive==='AWD';
+  const m=models[selected],awd=['AWD','4WD'].includes(m.drive);
   const marks=[['Top speed',m.speed],['Acceleration',m.accel],['Handling',m.grip],
    ['Braking',m.braking],['Stability',m.stability],['Shocks',m.shocks],['Off-road',m.offroad]];
   const meters=marks.map(([label,v])=>`<div class="measure"><span>${label}</span><div class="scale"><i style="width:${v*10}%"></i></div><b>${v}</b></div>`).join('');
@@ -221,9 +297,9 @@
     <div class="specGrid">
      <section><h3>Powertrain</h3>
       <div class="powertrain">
-       ${axles(awd)}
+       ${axles(m.drive)}
        <div><b>${m.engine==='Prince'?'Naturally aspirated':m.engine}</b><span>${m.layout}</span>
-       <b>${m.drive} · ${awd?'All wheels':'Rear wheels'}</b><span>Front engine · ${awd?'4 driven wheels':'2 driven wheels'}</span></div>
+       <b>${m.drive} · ${awd?'All wheels':m.drive==='FWD'?'Front wheels':'Rear wheels'}</b><span>${m.id===41?'Electric':'Front engine'} · ${awd?'4 driven wheels':'2 driven wheels'}</span></div>
       </div>
       <div class="boxLabel">In-game gearbox <b>${m.gears}-speed</b></div>
       <div class="gears" aria-hidden="true">${gearing}</div>
@@ -252,7 +328,9 @@
     '<p>Steer with your left thumb. Hold Drift while turning, then release it to bank points. Auto-gas works in Sprint and Drift. For Drag, hold Gas and tap Shift + in the green.</p>':
     ctrl('Steer','A / D  or  ← / →')+ctrl('Gas and brake','W / S  or  ↑ / ↓')+ctrl('Drift or drag shift','Space')+ctrl('Nitrous in Sprint','Shift')+ctrl('Pause / restart','Esc / R');
   if(models.some(m=>m.secret&&found(m.id)))text='<p><em>Off-road trials</em> · Auto-gas. '+(touch?'Tap + to shift up and − to shift down. Hold Brake to slow. Steer and hold Drift to rotate.':'E shifts up, Q shifts down. Brake with S and drift with Space while steering.')+' The number after a turn is the suggested gear. Brake before downshifting.</p>'+text;
-  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Street finishes earn keys. Swipe the car row or tap the arrows to browse. Check the unlock hint above the button for each car.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  0.12',hideModal);bindPrefs()
+  text='<p>At a service sign, steer through the opening on the right. In a yard, hold gas to drive and hold brake to reverse. Use the map to reach the car. Check Secrets in Race for clues.</p>'+text;
+  if(venue.secret)text='<p>'+venue.events[0].copy+'</p>'+text;
+  modal('settings','Controls',text+'<div id="prefs">'+prefs()+'</div><p>Drag sideways to rotate and vertically to change height. Tap the rotate icon for fixed angles. Double-tap the car to reset. Street finishes earn keys. Swipe the car row or tap the arrows to browse. Check the unlock hint above the button for each car.</p><div class="dim">'+(local?'Progress saves in this browser':'Session only · storage unavailable')+'</div>','Nightshift  /  Underground',hideModal);bindPrefs()
  }
  $('help').onclick=settings;
  $('shade').onclick=e=>{if(e.target===$('shade')&&['specs','settings'].includes(popup))hideModal()};
@@ -261,14 +339,14 @@
  function controls(){
   const held=new Set([...down].map(k=>keyMap[k]).concat([...fingers.values()]));
   for(let k of ['gas','brake','left','right','boost','slide'])pressed[k]=held.has(k);
-  if(touch&&save.auto&&r&&!r.drag)pressed.gas=true;
+  if(touch&&save.auto&&r&&!r.drag&&!r.yard)pressed.gas=true;
   return pressed
  }
  function clear(){down.clear();fingers.clear();all('[data-act]').forEach(b=>b.classList.remove('pressed'))}
  window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touch&&!popup){touch=true;if(r)layout()}},true);
  all('[data-act]').forEach(b=>{
   b.onpointerdown=e=>{
-   if(state!=='race'||r.spur)return;
+   if(state!=='race'||r.spur&&!r.yard)return;
    e.preventDefault();b.setPointerCapture(e.pointerId);const k=b.dataset.act;fingers.set(e.pointerId,k);b.classList.add('pressed');
    if(k==='up'||k==='higher')r.shift();if(k==='lower')r.shift(-1)
   };
@@ -281,15 +359,15 @@
   if(e.altKey||e.ctrlKey||e.metaKey)return;
   const key=e.code;
   if(state==='found'){if(key==='Escape')home('garage');return}
-  if(state==='race'&&r.rally&&(key==='KeyE'||key==='KeyQ')){
+  if(state==='race'&&(r.rally||r.manual)&&!r.yard&&(key==='KeyE'||key==='KeyQ')){
    e.preventDefault();if(!e.repeat)r.shift(key==='KeyE'?1:-1);return
   }
   if(key==='Escape'||key==='KeyP'){
    if(e.repeat)return;
-   if(popup==='settings'||popup==='specs')hideModal();else if(state==='pause')resume();else if(state==='race')pause();else if(tab!=='garage')home('garage');
+   if(popup==='settings'||popup==='specs'||popup==='list')hideModal();else if(state==='pause')resume();else if(state==='race')pause();else if(tab!=='garage')home('garage');
    return
   }
-  if(state!=='home'&&key==='KeyR'&&!e.repeat){start(r.event.id);return}
+  if((state==='race'||state==='pause'||state==='done')&&key==='KeyR'&&!e.repeat){start(r.event.id);return}
   if(state==='race'&&key in keyMap){
    e.preventDefault();down.add(key);if(r.drag&&key==='Space'&&!e.repeat)r.shift()
   }else if(state==='home'&&!popup){
@@ -315,11 +393,15 @@
  function layout(){
   if(!r)return;
   if(state==='found'){drawLot();return}
-  $('road').className=((r.fuji||r.coast||r.woods)?'view daylight ':'view ' )+r.mode+(touch?' touch':'')+(save.auto||r.rally?' auto':'')+(r.spur?' spur':'');
+  const style=r.yard?'drift yard':r.manual?'rally '+r.mode:r.trial?(r.ev?'sprint':'drift')+' trial':r.mode;
+  $('road').className=((r.fuji||r.coast||r.woods||r.snow)?'view daylight ':'view ' )+style+(touch?' touch':'')+(!r.yard&&(save.auto||r.rally||r.manual)?' auto':'')+(r.spur&&!r.yard?' spur':'');
+  document.querySelector('#tank b').textContent=r.ev?'EV':'N₂O';
+  document.querySelector('[data-act=boost]').textContent=r.ev?'Boost':'N₂O';
+  document.querySelector('[data-act=brake]').textContent=r.yard?'Brk / R':'Brake';
   $('scene').setAttribute('aria-label',r.event.label+' at '+venue.name);
   $('unit').textContent=save.mph?'MPH':'KM/H';
-  $('guide').innerHTML=r.rally?'<b>A D</b> Steer　<b>S</b> Brake　<b>Q E</b> − / +　<b>SPACE</b> Drift　<b>ESC</b> Pause':r.drag?'<b>W</b> Gas　<b>SPACE</b> Shift up　<b>ESC</b> Pause':
-   '<b>W S</b> Gas / brake　<b>A D</b> Steer　<b>SPACE</b> Drift　'+(r.solo?'':'<b>SHIFT</b> N₂O　')+'<b>ESC</b> Pause';
+  $('guide').innerHTML=r.mode==='stop'?'Auto-gas · E Shift up · S Brake · Esc Pause':r.yard?'W Gas · S Brake / reverse · A D Steer · Space Drift':r.rally||r.manual?'<b>A D</b> Steer　<b>S</b> Brake　<b>Q E</b> − / +　<b>SPACE</b> Drift　<b>ESC</b> Pause':r.drag?'<b>W</b> Gas　<b>SPACE</b> Shift up　<b>ESC</b> Pause':
+   '<b>W S</b> Gas / brake　<b>A D</b> Steer　<b>SPACE</b> Drift　'+(r.solo||r.trial&&!r.ev?'':'<b>SHIFT</b> N₂O　')+'<b>ESC</b> Pause';
   City.init($('scene'),quality);City.render(r,save);hud()
  }
  window.addEventListener('resize',layout);
@@ -347,7 +429,9 @@
  function drawLot(){
   const scene=$('scene');City.init(scene,1);
   const c=scene.getContext('2d'),w=scene.width,h=scene.height;
-  (r.desert?Desert:Redwoods).lot(c,w,h);
+  if(r.snow)Alpine.lot(c,w,h);
+  else if(!r.backcountry)return Yard.draw(c,w,h,r,true);
+  else (r.desert?Desert:Redwoods).lot(c,w,h);
   const f=r.desert?Math.min(w*1.46,h*1.88):Math.min(w*1.58,h*2.38);
   Chassis.draw(c,{x:0,y:1.72,z:7.5,cx:w*.5+(r.desert?f*.082:0),hz:h*.5-f*.1,f,grade:0},models[r.venue.rewardCar],-2.28,0,0,false,false,false,1,true,true)
  }
@@ -356,25 +440,39 @@
   const fresh=NS.discover(save,r);persist();Sound.cue('unlock');
   venue=available().find(v=>v.id===r.venue.trials);$('road').classList.add('spur');
   $('shade').classList.add('discovery');
-  modal('found',r.desert?'Subaru Brataroo <em>9500&nbsp;Turbo</em>':'Subaru Impreza <em>22B STI</em>',
+  modal('found','Subaru <em>'+models[venue.car].nick+'</em>',
    '<div class="actions"><button class="primary" id="trials">'+venue.short+' trials</button><button class="primary alt" id="inspect">Garage</button></div>',
-   (r.desert?'Oasis Fuel':'Mill 22')+'  /  '+(fresh?(r.desert?'Truck':'Car')+' + '+venue.events.length+' trials unlocked':'Service park')+(local?'':' · Session only'));
+   r.venue.site.name+'  /  '+(fresh?(r.desert?'Truck':'Car')+' + '+venue.events.length+' trials unlocked':'Service park')+(local?'':' · Session only'));
   $('trials').onclick=()=>home('events');$('inspect').onclick=()=>home('garage');
   drawLot()
  }
  function finish(){
   state='done';stopLoop();clear();Sound.mix(null);const result=NS.reward(save,r);persist();
-  let eventScore=r.solo?r.points:r.t;
-  let head=r.rally?(result.record?'Personal best':'Trial complete'):r.solo?(r.won?'Target cleared':'Drift complete'):['','1st place','2nd place','3rd place','4th place'][r.place];
-  let stats=ctrl(r.solo?'Drift score':'Finish time',score(r.mode,eventScore))+ctrl('Personal best',score(r.mode,save.records[r.event.key].value)+(result.record?'  •  New':''));
-  if(r.rally){
-   const best=Math.min(...r.splits);
-   r.splits.forEach((v,i)=>stats+=ctrl('Lap '+(i+1)+(v===best?' · Fastest':''),time(v)));
-   stats+=ctrl('Best lap ever',time(save.records[r.event.key].lap))
+  refreshAwards();
+  if(r.venue.secret){
+   const e=r.event,now=r.value??r.t,medal=r.failed?0:NS.medal(e,now),pb=save.records[e.key];
+   let body=r.failed?'<p>'+r.failed+'</p>':ctrl(e.mode==='stop'?'From center':e.mode==='tide'?'Schedule error':'Result',score(e.mode,now));
+   if(pb)body+=ctrl('Personal best',score(e.mode,pb.value)+(result.record?' · New':''));
+   if(r.rally){
+    const best=Math.min(...r.splits);
+    r.splits.forEach((v,i)=>body+=ctrl('Lap '+(i+1)+(v===best?' · Fastest':''),time(v)));
+    body+=ctrl('Best lap ever',time(pb.lap))
+   }
+   if(r.beam!=null)body+=ctrl('Speed at beam',Math.round(r.beam)+' km/h');
+   if(r.penalty&&r.mode==='gym')body+=ctrl('Cone penalty',r.penalty+' s');
+   if(medal<3)body+=ctrl(medals[medal+1],e.medals[medal]===Infinity?'Finish':score(e.mode,e.medals[medal]));
+   if(result.awards?.length)body+='<p>Unlocked · '+result.awards.map(i=>models[i].nick).join(' + ')+'</p>';
+   if(r.model.gold)body+='<p>Gold livery · '+r.model.gold+'</p>';
+   modal('results',medal?medals[medal]:r.failed?'Try again':'Trial complete',body+'<div class="actions"><button id="back" class="primary">Trials</button><button class="primary alt" id="again">Retry</button><button class="under" id="returnCar">Garage</button></div>',venue.name+' / '+e.label);
+   $('back').onclick=()=>home('events');$('again').onclick=()=>start(e.id);$('returnCar').onclick=()=>home('garage');return
   }
+  let eventScore=r.solo?r.points:r.t;
+  let head=r.solo?(r.won?'Target cleared':'Drift complete'):['','1st place','2nd place','3rd place','4th place'][r.place];
+  let stats=ctrl(r.solo?'Drift score':'Finish time',score(r.mode,eventScore))+ctrl('Personal best',score(r.mode,save.records[r.event.key].value)+(result.record?'  •  New':''));
   if(r.drag)stats+=ctrl('Perfect shifts',r.perfect+' / '+(r.gear-1));
   if(r.venue.id==='desert'&&!r.drag&&!found(venue.rewardCar))stats+='<p>Trail clue · Follow the amber fuel arrows off the right shoulder at Coyote Wash.</p>';
   if(r.venue.id==='woods'&&!r.drag&&!found(venue.rewardCar))stats+='<p>Trail clue · Where the rail ends at Old Mill, blue markers lead off the road.</p>';
+  if(venue.site&&!r.backcountry&&!r.drag&&!found(venue.rewardCar))stats+='<p>On your right · '+venue.site.marker+' at '+venue.site.start+' m.</p>';
   if(r.solo)stats+=ctrl('Target',num(r.event.goal)+' pts');
   if(r.garage)stats+=ctrl('Clean gates',r.clean+' / '+r.event.gates.length)+ctrl('Cone or boundary penalties',r.hits);
   if(r.event.apex)stats+=ctrl('Blue gates drifted',r.bonuses+' / '+r.event.gates.filter(g=>g.bonus).length);
@@ -391,21 +489,27 @@
  let prior='';
  function hud(){
   let pos=r.rally?'Lap '+r.lap+' <small>/ '+r.event.laps+'</small>':r.solo?num(r.points)+' <small>/ '+num(r.event.goal)+'</small>':r.place+' <small>/ '+(r.ai.length+1)+'</small>';
+  if(r.yard)pos=r.spur?'Explore':r.clean+' / '+r.yard.goals.length;
+  else if(r.trial)pos=r.mode==='stop'?r.event.goal+' <small>KM/H</small>':r.mode==='pursuit'?Math.round(r.ai[0].s-r.s)+' <small>M</small>':r.mode==='era'?Math.round(r.tank*100)+'%':r.clean+' / '+r.checks.length;
   if(pos!==prior){$('position').innerHTML=pos;prior=pos}
-  show('timer',time(Math.max(r.t,0)));const segment=r.garage?(r.route.ramp(r.s)?'Ramp to P'+(r.route.level(r.s)-1):r.s<320?'Rooftop':'Deck P'+r.route.level(r.s)):r.event.label;
+  show('timer',time(Math.max(r.t,0)));const segment=r.yard?r.venue.site.name:r.garage?(r.route.ramp(r.s)?'Ramp to P'+(r.route.level(r.s)-1):r.s<320?'Rooftop':'Deck P'+r.route.level(r.s)):r.event.label;
   const pass=venue.id==='summit'&&!r.drag;
   const altitude=Math.round(r.route.height(r.s)*(save.mph?3.28084:1));
-  const pin=r.route.hairpins?.findIndex(([a,b])=>r.s>=a-90&&r.s<=b);
-  const lookout=pin>=0?'Hairpin '+(pin+1)+' / 6':segment;
+  const pin=r.yard?-1:r.route.hairpins?.findIndex(([a,b])=>r.s>=a-90&&r.s<=b);
+  const lookout=pin>=0?(r.route.hairpins[pin][2]<0?'Left ':'Right ')+'hairpin '+(pin+1)+' / '+r.route.hairpins.length:segment;
   show('pace',r.rally&&r.t>=0?r.pace():'');
-  show('gateStatus',r.rally?time(Math.max(0,r.t-r.lastSplit))+' LAP':r.desert?(r.spur?'Oasis Fuel':r.drag?'Salt Flats':venue.district(r.s)):r.woods?(r.spur?'Mill 22':r.drag?'Logging straight':venue.district(r.s)):r.coast?venue.district(r.s):r.fuji?num(altitude)+(save.mph?' ft':' m')+' ALT':r.event.apex?r.bonuses+' blue  /  '+r.hits+' hits':r.garage?r.clean+' / '+r.event.gates.length+' clean':pass?Math.round((r.route.height(r.s)-r.route.height(r.target))*(save.mph?3.28084:1))+(save.mph?' ft':' m')+' drop left':'');
-  show('progressText',lookout+'  /  '+Math.floor(r.s/r.target*100)+'%');
+  show('gateStatus',r.rally?time(Math.max(0,r.t-r.lastSplit))+' LAP':r.desert?(r.spur?'Oasis Fuel':r.drag?'Salt Flats':venue.district(r.s)):r.woods?(r.spur?'Mill 22':r.drag?'Logging straight':venue.district(r.s)):r.coast?NS.venues.find(v=>v.id==='shore').district(r.s):r.fuji?num(altitude)+(save.mph?' ft':' m')+' ALT':r.event.apex?r.bonuses+' blue  /  '+r.hits+' hits':r.garage?r.clean+' / '+r.event.gates.length+' clean':pass?Math.round((r.route.height(r.s)-r.route.height(r.target))*(save.mph?3.28084:1))+(save.mph?' ft':' m')+' drop left':'');
+  show('progressText',r.yard?segment:lookout+'  /  '+Math.floor(r.s/r.target*100)+'%');
+  if(r.snow&&!r.yard)show('gateStatus',r.route.ice(r.s)?'ICE':r.route.ice(r.s+38)?'Ice ahead':'Packed snow');
+  if(r.yard)show('gateStatus',r.spur?'':r.mode==='gym'?'+'+r.penalty+' s':'Drops');
+  if(r.mode==='tide')show('gateStatus',(Trials.sand(r.s)?'Sand':'Road')+' · +'+r.penalty.toFixed(1)+' s');
+  if(r.mode==='pursuit')show('gateStatus','Stay 6–'+r.event.goal+' m back');
   $('travel').style.width=(r.s/r.target*100)+'%';
   show('speed',Math.round(r.v*(save.mph?2.236936:3.6)));show('gear',r.gear);
-  const green=r.rpm>=.82&&r.rpm<=.96,shift=(r.drag||r.rally)&&r.gear<r.model.gears&&r.t>=0;
+  const green=r.rpm>=.82&&r.rpm<=.96,shift=(r.drag||r.rally||r.manual)&&r.gear<r.model.gears&&r.t>=0;
   $('rpm').style.background=green?'var(--acid)':r.rpm>.96?'#ff5157':'#f5faff';
   $('rpm').style.width=r.rpm*100+'%';$('nitro').style.width=r.tank*100+'%';
-  show('shiftCue',r.lowGear?(touch?'SHIFT −':'Q  −'):shift&&r.rpm>=.82?(r.rally&&!touch?'E  +':'SHIFT +'):r.boost?'NITROUS':'');
+  show('shiftCue',r.lowGear?(touch?'SHIFT −':'Q  −'):shift&&r.rpm>=.82?((r.rally||r.manual)&&!touch?'E  +':'SHIFT +'):r.boost?(r.ev?'BOOST':'NITROUS'):'');
   let text='',hint='';
   if(r.t<0){
    text=Math.min(3,Math.ceil(-r.t));
@@ -419,7 +523,7 @@
   if(r.garage&&r.t<0)hint=(touch?(save.auto?'Auto-gas':'Hold Gas'):'Hold W')+'  /  Drift between cones';
   if(r.event.apex&&r.t<0)hint='Drift through blue gates  /  +100 pts';
   if(r.garage&&r.outside&&r.t>1)hint='Steer '+r.recover+' to rejoin';
-  if(r.rally){
+  if(r.rally||r.manual){
    if(touch){
     $('pedals').classList.toggle('upNow',shift&&r.rpm>=.82);
     $('pedals').classList.toggle('downNow',r.lowGear)
@@ -427,7 +531,24 @@
    if(r.t<0)hint=touch?'Auto-gas · Tap − / + to shift · Steer + Drift':'Auto-gas · Q / E to shift · Space to drift';
    else if(r.t>=.74){text='';hint=r.noteUntil>r.t?r.note:''}
   }
+  if(r.trial&&r.t>=.74){text='';hint=r.noteUntil>r.t?r.note:''}
+  if(r.trial&&r.t<0)hint=r.manual?(touch?'Auto-gas · Tap + to shift':'Auto-gas · E up · Q down'):r.event.copy;
+  if(r.mode==='stop'&&r.t>=.74){
+   const left=r.target-r.event.box*.5-r.s;
+   hint=r.beam!=null?(r.brake?'Braking':left<Trials.stopCue(r.v)?'Brake now':'Keep going')+' · '+(left<0?'Past center':Math.round(left)+' m to center'):Math.ceil(r.event.gate-r.s)+' m to beam · '+(touch?'Tap +':'E')+' to shift'
+  }
+  if(r.mode==='hill'||r.mode==='tide'){
+   const g=r.checks.find(g=>!g.passed);
+   if(g&&r.t>=.74&&r.noteUntil<=r.t)hint=Math.ceil(g.s-r.s)+' m · '+(r.mode==='hill'?'Deadline ':'Arrive in ')+(g.due-r.t).toFixed(1)+' s'
+  }
+  if(r.mode==='frost'&&r.t>=.74&&!hint){
+   const g=r.checks.find(g=>!g.passed);if(g)hint='Drift '+(g.side===1?'right':'left')+' · '+Math.ceil(g.s-r.s)+' m'
+  }
   if(r.spur){text='';hint=''}
+  if(r.yard){
+   const y=r.yard;hint=r.spur?(y.t<4?'Drive to the car · Hold brake to reverse':'Find '+r.venue.site.marker):r.t<0?r.event.copy:r.clean===y.goals.length?(r.mode==='gym'?'Stop in the bay':'Return to the depot'):r.noteUntil>r.t?r.note:r.mode==='market'?'Collect pink drops in any order':'Gate '+(r.clean+1);
+   $('travel').style.width=100*r.clean/y.goals.length+'%'
+  }
   show('big',text);show('hint',hint)
  }
  function loop(now){
@@ -439,8 +560,9 @@
   for(let t=0;t<dt;t+=1/120)r.tick(Math.min(1/120,dt-t),k);
   for(let tag of r.cues)Sound.cue(tag);r.cues.length=0;Sound.mix(r);
   if(r.parked){discover();return}
-  if(r.spur&&!$('road').classList.contains('spur')){clear();$('road').classList.add('spur')}
-  City.render(r,save,dt);if(!r.spur)hud();
+  if(r.yard&&!$('road').classList.contains('yard')){clear();layout()}
+  if(r.spur&&!r.yard&&!$('road').classList.contains('spur')){clear();$('road').classList.add('spur')}
+  City.render(r,save,dt);if(!r.spur||r.yard)hud();
   if(r.done){finish();return}
   schedule()
  }

@@ -232,6 +232,7 @@ const Routes=(()=>{
   ]},
   {id:'trophy',name:'Desert Trophy',short:'Trophy',area:'Truck time trials',secret:true,car:24,origin:'desert',events:trophy}
  ];
+ (typeof module!=="undefined"?require("./underground.js"):Underground).add(venues,road,turnout);
  for(const venue of venues)for(const e of venue.events){
   e.key=(venue.id==='bay'?'':venue.id+'/')+e.id;e.mode=e.mode||e.id;e.route=e.route||venue.route
  }

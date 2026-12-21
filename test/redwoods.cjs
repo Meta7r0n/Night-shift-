@@ -27,7 +27,7 @@ for(const mode of ['drift','sprint']){
  assert.ok(r.spur&&!r.parked);
  assert.equal(discover(save,r),false);
  assert.ok(!save.owned.includes(impreza.id)||mode==='sprint');
- for(let i=0;i<120*15&&!r.parked;i++)r.tick(dt,{});
+ for(let i=0;i<120*15&&!r.parked;i++)r.tick(dt,r.yard?{gas:true,right:r.yard.a<.212,left:r.yard.a>.236}:{});
  assert.ok(r.parked&&!r.done);
  assert.equal(reward(save,r).key,false);
  assert.equal(discover(save,r),mode==='drift');
@@ -94,8 +94,8 @@ for(const e of venue.events){
  }
  const fast=drive(e,true),slow=drive(e,false);
  assert.ok(fast.t<slow.t);
- assert.deepEqual(reward(progress,fast),{key:false,record:true});
- assert.deepEqual(reward(progress,slow),{key:false,record:false});
+ assert.deepEqual([reward(progress,fast).record,progress.keys],[true,4]);
+ assert.deepEqual([reward(progress,slow).record,progress.keys],[false,4]);
  assert.equal(progress.records[e.key].value,fast.t);
  assert.equal(progress.records[e.key].lap,Math.min(...fast.splits,...slow.splits));
  assert.equal(progress.wins[e.key],undefined)

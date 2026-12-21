@@ -212,6 +212,7 @@ const Fuji=(()=>{
    const s=a.s,t=side(s);
    if(a.z>234)return;
    for(const dir of [-1,1]){
+    if(dir===1&&!r.drag&&r.venue.turnout?.open(s))continue;
     const off=dir*5.21,p=a.p(off);
     if(p.z<.48||b.p(off).z<.48)continue;
     if(dir===t)rock(a,b,t,i);else rail(a,b,dir,i);

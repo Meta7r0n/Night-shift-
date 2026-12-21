@@ -379,6 +379,7 @@ const Coast=(()=>{
    const s=a.s,span=bridge(s);
    if(a.z>274)return;
    for(const t of [-1,1]){
+    if(t===1&&!r.drag&&r.venue.turnout?.open(s))continue;
     const x=t*7.46,p=a.p(x);
     if(p.z<.55||b.p(x).z<.55)continue;
     stripe(a,b,x,0,.17,'#76504b');stripe(a,b,x,.17,.058,'#ffe0af');

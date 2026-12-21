@@ -31,7 +31,7 @@ for(const order of [['desert','woods'],['woods','desert']]){
   const v=NS.venues.find(v=>v.id===id);
   assert.ok(!NS.unlock(save,v.rewardCar));
   const r=approach(save.active,'sprint',true,v);
-  for(let i=0;i<120*16&&!r.parked;i++)r.tick(dt,{});
+  for(let i=0;i<120*16&&!r.parked;i++)r.tick(dt,r.yard?{gas:true,left:r.yard.a>r.yard.goals[0].x*.032+.01,right:r.yard.a<r.yard.goals[0].x*.032-.01}:{});
   assert.ok(r.parked&&!r.done);
   assert.ok(NS.discover(save,r));assert.ok(!NS.discover(save,r));
   save=JSON.parse(JSON.stringify(save));
@@ -40,4 +40,4 @@ for(const order of [['desert','woods'],['woods','desert']]){
  }
  assert.deepEqual(save.owned.sort(),[2,23,24])
 }
-console.log('Passed all 50 highway approaches, 50 bypasses and both save orders.');
+console.log('Passed all highway approaches, bypasses and both save orders.');

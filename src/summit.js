@@ -97,6 +97,7 @@ const Summit=(()=>{
    const s=a.s,truss=bridge(s);
    if(a.z>226)return;
    for(let t of [-1,1]){
+    if(t===1&&!r.drag&&r.venue.turnout?.open(s))continue;
     const x=t*7.56,p=a.p(x),q=b.p(x);
     if(p.z<.55||q.z<.55)continue;
     const high=!truss&&t===(s<1200||s>2760?-1:1);

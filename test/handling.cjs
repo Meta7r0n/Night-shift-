@@ -17,7 +17,7 @@ let approaches=0;
 for(const m of models){
  for(const stat of ['speed','accel','grip','braking','shocks','stability','offroad'])
   assert.ok(Number.isInteger(m[stat])&&m[stat]>0&&m[stat]<=10,m.file+': '+stat);
- assert.ok(m.engine&&m.layout&&m.note&&['AWD','RWD'].includes(m.drive));
+ assert.ok(m.engine&&m.layout&&m.note&&['AWD','RWD','FWD','4WD'].includes(m.drive));
  assert.equal(m.gears,new Race(m.id,'drag').limits.length);
  for(const mode of ['sprint','drift'])for(const v of [14,36,67,83]){
   for(const [s,x] of [[389,6.32],[exit.markers[0],0],[496,2.9],[570,6.2]]){
@@ -37,7 +37,7 @@ for(const mode of ['drift','sprint']){
  r.tick(dt,right);assert.ok(!r.spur);
  run(r,12,straight);assert.ok(r.spur);
  for(let i=0;i<1400&&!r.parked;i++){
-  r.tick(dt,{});assert.equal(r.shock,0);assert.equal(r.pop,0);
+  r.tick(dt,r.yard?{gas:true,right:r.yard.a<.212,left:r.yard.a>.236}:{});assert.equal(r.shock,0);assert.equal(r.pop,0);
   assert.ok(!r.cues.includes('bump'))
  }
  assert.ok(r.parked);

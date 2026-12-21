@@ -68,14 +68,15 @@ const Sound=(()=>{
   const t=ctx.currentTime,live=!!r&&active;
   if(live&&bgm&&r.t>-.05)music();
   let f=live?(r.model.secret?35:r.model.year<1970?29:r.model.year<1985?34:42)+r.rpm*(r.model.secret?134:r.model.family===5?151:173):55;
+  if(live&&r.ev)f=155+r.v*8.2;
   let amp=live?(r.gas?.95:.63)*(r.shiftLock>0?.44:1):0;
   voices.forEach(({g,n},i)=>{
-   g.setTargetAtTime(amp*[.084,.117,.04,.10,.034][i],t,.055);
+   g.setTargetAtTime(amp*(live&&r.ev?[.012,.023,.009,.006,.011]:[.084,.117,.04,.10,.034])[i],t,.055);
    if(live)n.frequency.setTargetAtTime(f*[1,.501,1.011,.333,2.02][i],t,.036)
   });
   // Breaking waves under the countdown, fading into engine and wind noise.
   const beach=live&&r.coast&&(r.s<1560||r.s>=2010);
-  surf.g.setTargetAtTime(live&&(r.spur||r.rally)&&!r.air?Math.min(.13,r.v*.0035)*(1+.24*Math.cos(r.s*2)):beach?(.083+.046*Math.sin(1.32*r.t))/(1+r.v*.06):0,t,.22);
+  surf.g.setTargetAtTime(live&&(r.spur||r.rally||r.snow)&&!r.air?Math.min(.13,r.v*.0035)*(1+.24*Math.cos(r.s*2)):beach?(.083+.046*Math.sin(1.32*r.t))/(1+r.v*.06):0,t,.22);
   blower.g.setTargetAtTime(live?r.v*.00092+(r.boost?.15:0):0,t,.08);
   skid.g.setTargetAtTime(live?Math.abs(r.slide)*.205+(r.brake&&r.v>9?.055:0):0,t,.04);
   if(live){motor.frequency.setTargetAtTime(270+f*(r.gas?5.2:3.3),t,.08);pulse.n.frequency.setTargetAtTime(740+f*3,t,.06)}

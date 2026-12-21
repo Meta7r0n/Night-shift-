@@ -47,6 +47,7 @@ const Chassis=(()=>{
  // Vinyl lettering is anchored in body space. Map each end independently
  // so the text follows the door in perspective during an orbit or a slide.
  const vinyl={
+  26:[['TURBO  4×4',2.16,.55,1.42,.123,'#c9dcef']],
   24:[['SUBARU',2.29,.413,.77,.114,'#091120'],['9500',2.01,.684,.285,.124,'#111324']],
   18:[['2000 RS-TURBO',1.956,.302,.834,.092,'#edb65c']],
   20:[['12',2.695,.534,.363,.435,'#0c1327'],['NIGHTSHIFT',1.602,.744,1.54,.133,'white'],['RACING',1.939,.431,.73,.127,'white'],['GT',3.68,.699,.215,.071,'white']],
@@ -54,10 +55,10 @@ const Chassis=(()=>{
  };
  function livery(c,m,geo,o,P){
   const sa=Math.sin(o.angle);
-  if(!vinyl[m.id]||Math.abs(sa)<.32)return;
+  if((!vinyl[m.id]&&!m.gold)||Math.abs(sa)<.32)return;
   const sign=Math.sign(sa);
   c.save();c.textBaseline='middle';c.textAlign='center';
-  for(const [title,z,y,width,h,color] of vinyl[m.id]){
+  for(const [title,z,y,width,h,color] of (m.gold?[[m.gold,2.18,.57,1.48,.185,'#ffc837'],['/////   N I G H T S H I F T   /////',2.18,.375,2.18,.104,'#fff']]:vinyl[m.id])){
    c.font=(title==='12'?'':'italic ')+'900 96px Drive, sans-serif';
    const span=c.measureText(title).width;
    const l=P(sign*(geo.w-.012),y,z-sign*width/2),r=P(sign*(geo.w-.012),y,z+sign*width/2);

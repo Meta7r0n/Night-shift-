@@ -86,7 +86,9 @@ const City=(()=>{
  }
 
  function render(r,options,dt=0){
-  const {curve,heading,height,at}=r.route,garage=r.garage,mid=r.venue.id==='mid',mountain=r.venue.id==='summit',coast=r.coast,day=r.fuji||coast||r.backcountry;
+  if(r.yard)return Yard.draw(c,w,h,r);
+  const fork=!r.drag&&!r.spur&&r.venue.turnout;
+  const {curve,heading,height,at}=r.route,garage=r.garage,mid=r.region==='mid',mountain=r.region==='summit',coast=r.coast,day=r.snow||r.fuji||coast||r.backcountry;
   const tunnel=s=>!day&&!garage&&!mid&&!mountain&&s>=1300&&s<=1650,bridge=s=>!day&&!garage&&!mid&&!mountain&&s>280&&s<812;
   const portrait=w/h<1.1;
   if(lastTime>r.t||r.spur&&r.s<2){puffs=[];skids=[];marking=false}
@@ -111,10 +113,10 @@ const City=(()=>{
    return {s,x,y,z,u,v,scale:f/Math.max(.1,z),a:m.a,
     p(off,up=0){const d=z+off*v,k=f/Math.max(.14,d);return {x:cx+(x+off*u)*k,y:hz+(y-up)*k,k,z:d}}}
   }
-  const step=garage||r.fuji||r.backcountry?2:4,first=Math.floor((r.s-dist-1)/step)*step,tunnelHere=tunnel(r.s-dist);
+  const step=garage||r.snow||r.fuji||r.backcountry?2:4,first=Math.floor((r.s-dist-1)/step)*step,tunnelHere=tunnel(r.s-dist);
   c.fillStyle=tunnelHere?'#161325':'#10162c';c.fillRect(0,0,w,h);
   const pass=mountain&&Summit.scene({c,w,h,hz,camAngle,r,sky,sign,box,stripe,poly,line,billboard,gantry,arrows,signals,slice});
-  const ridge=day&&(r.desert?Desert:r.woods?Redwoods:coast?Coast:Fuji).scene({c,w,h,hz,camAngle,r,sign,box,stripe,poly,line,billboard,slice});
+  const ridge=day&&(r.snow?Alpine:r.desert?Desert:r.woods?Redwoods:coast?Coast:Fuji).scene({c,w,h,hz,camAngle,r,sign,box,stripe,poly,line,billboard,slice});
   if(!mountain&&!day){
   if(sky.complete&&sky.naturalWidth){
    let sw=Math.max(w*1.16,h*1.71),sh=sw/3;
@@ -161,7 +163,11 @@ const City=(()=>{
    let a=visible[i],b=visible[i+1],s=a.s,idx=Math.floor(s/4),under=tunnel(s);
    const left=a.p(-7.51),right=a.p(7.51);
    if(left.x>w*1.65||right.x<-w*.65)continue;
-   if(day){ridge.asphalt(a,b,Math.round(s/step),curve(s));continue}
+   if(day){
+    ridge.asphalt(a,b,Math.round(s/step),curve(s));
+    if(r.mode==='tide'&&Trials.sand(s))box(a,b,-7.4,7.4,idx%2?'#e4a355b8':'#ffc275af');
+    continue
+   }
    if(mid&&s%160===40){
     for(let j=-6;j<7;j++)box(a,b,j-.29,j+.29,'#d4e4f08a');
     box(slice(s-1.4),slice(s-1.1),-6.8,6.8,'#ebecf7ac')
@@ -302,6 +308,7 @@ const City=(()=>{
    for(let t of [-1,1]){
     let base=a.p(7.53*t),next=b.p(7.53*t);
     if(base.z<.4||next.z<.4)continue;
+    if(t===1&&fork&&fork.open(s))continue;
     if(over)span(a,b,t);
     if(under){
      const x=t*7.76;
@@ -534,6 +541,7 @@ const City=(()=>{
     for(let t of [-1,1]){
      const x=t*9.68,base=a.p(x),end=b.p(x),k=base.k;
      if(base.z<.62||end.z<.62)continue;
+     if(t===1&&fork&&fork.open(s))continue;
      const closed=t>0||ramp||floor===1||floor===2&&j%20<12;
      if(enclosed){
       // Structural edge beams meet the columns, carrying the deck above.
@@ -597,6 +605,47 @@ const City=(()=>{
    cones(false)
   }
 
+  // The exit paint, cut in the rail and collision opening share the same interval.
+  if(fork&&!r.backcountry&&r.s>fork.start-165&&r.s<fork.end+4){
+   const site=r.venue.site,edge=garage?9.4:r.fuji?5.3:7.5;
+   const board=signals[site.id+'Exit']??=sign(site.marker,'SERVICE   /   ACCESS',site.color);
+   for(let s=fork.end-4;s>=fork.start;s-=4){
+    if(s<r.s-2||s>r.s+122)continue;
+    const a=slice(s),b=slice(s+4);
+    if(Math.min(a.p(edge).z,b.p(edge).z)<1.6||Math.abs(a.a-camAngle)>1.34)continue;
+    box(a,b,edge-.45,edge+5,r.snow?'#aac3df':day?'#747d83':'#303745');
+    if((s-fork.end)%8===0)box(a,b,edge-.41,edge-.2,site.color);
+    if((s-fork.end+4)%44===0){
+     line('#2d3542',a.scale*.14,a.p(edge+1.65),a.p(edge+1.65,2.6));
+     billboard(board,a,edge+1.65,1.54,5.2,1.12);
+     const u=a.p(edge+.42,.56);halo(c,u.x,u.y,u.k,u.k,amber,.9);
+     line(site.color,a.scale*.12,a.p(edge+.42,.1),a.p(edge+.42,.77))
+    }
+   }
+  }
+  if(r.trial){
+   const e=r.event;
+   if(r.mode==='stop'){
+    const start=r.target-e.box,midline=start+e.box*.5;
+    for(let s=start;s<r.target;s+=2)if(s>=r.s-3&&s-r.s<142){
+     const a=slice(s),b=slice(s+2);
+     box(a,b,-3.4,3.4,'#84f04e55');
+     for(const t of [-1,1])box(a,b,t*3.25,t*3.42,'#cfff42')
+    }
+    for(const s of [start,midline,r.target])if(s>r.s-4&&s<r.s+135)box(slice(s),slice(s+.53),-3.45,3.45,s===midline?'#fff':'#cfff42')
+   }
+   const markers=r.mode==='stop'?[{s:e.gate,x:0}]:r.checks;
+   for(const g of markers){
+    if(g.s<r.s-1||g.s>r.s+112)continue;
+    const a=slice(g.s),half=r.mode==='frost'?3.1:5.46,col=r.mode==='frost'?'#00bfff':'#deff3c';
+    if(a.z<1.4||Math.abs(a.a-camAngle)>1.22)continue;
+    for(const t of [-1,1]){
+     const x=g.x+half*t;line('#141728',a.scale*.24,a.p(x),a.p(x,3.4));
+     line(col,a.scale*.145,a.p(x,.1),a.p(x,3.38))
+    }
+    box(a,slice(g.s+.46),g.x-half,g.x+half,col)
+   }
+  }
   function vehicle(s,off,yaw,roll,id,brake,nos,pop,player){
    if(day&&s>visible[visible.length-1].s)return;
    const a=slice(s),b=a.p(off),z=b.z;
@@ -636,12 +685,12 @@ const City=(()=>{
    if(p.type)line('#ffd271',a.k*.016,a,{x:a.x+a.k*p.drift*.08,y:a.y-a.k*.14});
    else{let radius=(.19+p.t*2.5)*a.k;halo(c,a.x,a.y,radius,radius,r.rally?'203,145,85':'166,189,223',.38*(1-p.t/.56))}
   }
-  if(r.backcountry)ridge.atmosphere();
+  if(r.backcountry||r.snow)ridge.atmosphere();
   if(r.boost)for(let i=0;i<39;i++){
    const a=i*7.16,b=(r.t*2+i*.261)%1,dx=w*Math.sin(a),dy=h*Math.cos(a);
    line('#a2daff80',1+2*b,{x:cx+dx*(.4+b*.27),y:hz+dy*(.4+b*.27)},{x:cx+dx*(.48+b*.29),y:hz+dy*(.48+b*.29)})
   }
-  if(!r.spur&&!r.rally&&!r.drag&&!garage&&r.t>1){
+  if(!r.snow&&!r.spur&&!r.rally&&!r.drag&&!garage&&r.t>1){
    const future=curve(r.s+Math.min(90,Math.max(33,r.v*1.52)));
    if(Math.abs(future)>.0028&&r.target-r.s>130){
     const size=Math.min(w*.063,h*.082);

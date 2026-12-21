@@ -16,7 +16,8 @@ const dimensions=[
  [4600,1625,1370,2615],[4595,1665,1360,2615],[4660,1690,1365,2615],
  [4580,1695,1340,2615],[4650,1695,1385,2535],[4595,1665,1335,2615],
  [4660,1690,1340,2615],[4545,1755,1280,2615],[4600,1745,1355,2615],
- [4600,1625,1425,2615],[4365,1770,1390,2520],[4560,2030,1730,2600]
+ [4600,1625,1425,2615],[4365,1770,1390,2520],[4560,2030,1730,2600],
+ [4625,1770,1300,2610],[4280,1620,1495,2455],[3695,1535,1420,2285],[4450,1690,1295,2465],[4465,1740,1425,2540],[4424,1620,1415,2456],[4415,1740,1425,2540],[4650,1890,1270,2750],[4370,1690,1470,2470],[3930,1480,1390,2420],[4370,1690,1340,2470],[4350,1690,1395,2520],[4200,1880,1250,2550],[4340,1690,1395,2520],[4300,1600,1400,2455],[4405,1730,1410,2525],[5010,2000,1200,2840]
 ];
 function checkBody(g,name){
  let front=-Infinity,back=Infinity,top=-Infinity,bottom=Infinity,left=Infinity,right=-Infinity;
@@ -63,7 +64,7 @@ for(const m of models){
   assert.ok(g.T.length%4===0&&g.V.length%7===0);
   for(let k=0;k<g.T.length;k++)assert.ok(g.T[k]<(k%4===3?20:g.V.length/7));
   assert.equal(g.lights.length,4);
-  assert.ok(g.pipes.length>=1);
+  assert.ok(m.id===41?g.pipes.length===0:g.pipes.length>=1);
   assert.ok(g.T.length>last);last=g.T.length;
   assert.equal(g.parts.at(-1).to,g.T.length);
   assert.equal(g.parts.at(-1).hi,g.V.length);
@@ -75,6 +76,7 @@ for(const m of models){
   }else{
    for(const angle of [-.72,0,.72])render(m,g,level,angle,true);
    const day=render(m,g,level,0,false,false,0,true);
+   if(m.secret&&m.id<=31)assert.notEqual(day,render({...m,gold:'Test'},g,level,0,false,false,0,true),'Gold livery visible at speed');
    assert.notEqual(day,render(m,g,level,0,false,true,0,true),'Daytime brake lamps');
    assert.notEqual(day,render(m,g,level,0,false),'Daytime paint and pitch');
    if(level===1){
