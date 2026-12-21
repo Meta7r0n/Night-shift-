@@ -47,17 +47,19 @@ let frames=0;
 for(const [site,id,start] of [
  ['rally','crown',2348],['rally','crown',2444],['rally','crown',2237],
  ['rally','fern',46],['rally','creek',250],['rally','timber',125],
- ['fuji','drift',520],['fuji','drift',1080],['bay','drift',530],['woods','drift',1110]
+ ['fuji','drift',520],['fuji','drift',1080],['bay','drift',530],['woods','drift',1110],
+ ['desert','sprint',1034],['desert','drift',3390],['trophy','dust',85],
+ ['trophy','lake',387],['trophy','wash',200],['trophy','spine',3100]
 ]){
  const e=venues.find(a=>a.id===site).events.find(a=>a.id===id);
- const route=e.route,woods=site==='rally'||site==='woods',fuji=site==='fuji';
+ const route=e.route,backcountry=['rally','woods','desert','trophy'].includes(site),fuji=site==='fuji';
  const edge=e.tier?6.38-.41*e.tier:fuji?5.38:7.6;
- const step=woods||fuji?2:4,f=w*1.061*(woods?.78:fuji?.932:1);
+ const step=backcountry||fuji?2:4,f=w*1.061*(backcountry?.78:fuji?.932:1);
  for(const wide of [false,true])for(const dir of [-1,1])for(let j=0;j<24;j++){
   const s=start+j*.47,p=route.at(s),off=dir*1.6;
-  const angle=p.a+.38*(route.heading(s+(woods||fuji?15:22))-p.a)+dir*.018;
-  const sn=sin(angle),cs=cos(angle),dist=4.85+(woods?.84:0)+(wide?1.54:0);
-  const lift=1.94+(woods?.83:0)+(wide?1.12:0);
+  const angle=p.a+.38*(route.heading(s+(backcountry||fuji?15:22))-p.a)+dir*.018;
+  const sn=sin(angle),cs=cos(angle),dist=4.85+(backcountry?.84:0)+(wide?1.54:0);
+  const lift=1.94+(backcountry?.83:0)+(wide?1.12:0);
   const y0=p.y+lift-(p.y-route.height(s-dist))*.77;
   const rows=[];
   for(let k=Math.floor((s-dist-1)/step)*step-6;k<s+32;k+=step){

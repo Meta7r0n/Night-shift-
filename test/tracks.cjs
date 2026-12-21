@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 const NS=require('../src/engine.js');
 const {structure:g,venues}=require('../src/tracks.js');
 const [bay,mid,pier,summit,fuji,shore]=venues;
-assert.deepEqual(venues.map(v=>v.events.length),[3,3,4,3,3,3,3,4]);
+assert.deepEqual(venues.map(v=>v.events.length),[3,3,4,3,3,3,3,4,3,4]);
 const keys=venues.flatMap(v=>v.events.map(e=>e.key));
-assert.equal(new Set(keys).size,26);
+assert.equal(new Set(keys).size,33);
 assert.deepEqual(keys.slice(0,3),['sprint','drag','drift']);
 assert.equal(mid.events[1].length,804.672);
 for(let s=0;s<=805;s++)assert.equal(mid.events[1].route.curve(s),0);
@@ -114,7 +114,7 @@ for(const m of NS.models){
   assert.equal(save.records[e.key].value,r.solo?r.points:r.t);
   assert.equal(save.wins[e.key],1);
  }
- assert.equal(save.finishes,count);assert.equal(save.keys,NS.models.length-2);
+ assert.equal(save.finishes,count);assert.equal(save.keys,NS.models.filter(m=>!m.secret).length-1);
  assert.equal(Object.keys(save.records).length,count);
 }
 assert.equal(drive(NS.models[2],mid,mid.events[1],true).won,false);

@@ -170,6 +170,27 @@ const Routes=(()=>{
   circuit('crown','Lost Crown',3,560,[[74,158,.79],[182,250,-.42],[282,346,.28],[366,410,-.19],[432,512,.54]],[42,266,602,822],
    'Short braking zones, blind crests and narrow double reversals.',4)
  ];
+ // A long straight out of the wash leaves room to spot the old pump signs.
+ const mojave=road(4400,[
+  [150,326,.65],[374,542,-1.09],[580,792,1.27],[840,986,-.78],
+  [1352,1540,-1.15],[1580,1750,.98],[1800,1944,.81],[2010,2170,-1.38],
+  [2240,2370,.69],[2418,2588,-.89],[2620,2820,1.24],[2970,3100,-.93],
+  [3150,3270,.76],[3310,3470,-1.18],[3520,3680,1.29],[3800,3980,-1.06],[4020,4210,.83]
+ ],s=>2.25*sin(s*.007)+.55*sin(.02*s)+8*rise(s,1660,2140)-7*rise(s,2700,3150));
+ const pumps={...turnout,start:1040,end:1300,markers:[1048,1152,1256]};
+ const stationRoad=road(144,[[6,58,.58],[60,96,-.37]],s=>.24*sin(.046*s));
+ const salt=road(900,[],s=>.2*sin(.011*s));
+ const desertDistrict=s=>s<560?'Neon Palms':s<1340?'Coyote Wash':s<2120?'Black Mesa':s<2960?'Mirage Inn':s<3700?'Copper Pass':'Salt Flats';
+ const trophy=[
+  circuit('dust','Dust Bowl',2,512,[[144,288,.49],[324,464,.51]],[90,582],
+   'Open the taps on the flats. Line up the truck before each jump.',1),
+  circuit('lake','Dry Lake',2,608,[[96,210,.52],[250,346,-.25],[432,566,.73]],[64,390,810],
+   'Clear the double ridges and brake for the long turn at the lake bed.',2),
+  circuit('wash','Copper Wash',3,672,[[128,234,.67],[282,364,-.38],[408,496,.26],[526,616,.45]],[76,388,734,1058],
+   'Slide through the wash. Downshift on landing for the next switchback.',3),
+  circuit('spine','Razorback',3,736,[[106,196,.78],[234,304,-.37],[368,442,.35],[480,546,-.35],[584,682,.59]],[66,330,562,804,1066,1298],
+   'Six jumps per lap. Set up wide before the blind hairpins.',4)
+ ];
  const venues=[
   {id:'bay',name:'Bayside Express',short:'Bayside',area:'Harbor route',route:bay,events},
   {id:'mid',name:'Midtown Run',short:'Midtown',area:'Central district',route:mid,events:[
@@ -198,12 +219,18 @@ const Routes=(()=>{
    {...events[1],length:promenade.length,route:promenade,meta:'720 m  ·  Duel',copy:'Launch beside the boardwalk. Shift in the green and beat your rival to the pier.'},
    {...events[2],length:coast.length,meta:'3.84 km  ·  Solo',goal:5200,target:'Bank 5,200 pts',copy:'Link the S-bends at Coral Cove. Straighten out to bank before Beacon Point.'}
   ]},
-  {id:'woods',name:'Coastal Redwoods',short:'Redwoods',area:'Old-growth highway',route:forest,district:districtAt,turnout,spur,events:[
+  {id:'woods',name:'Coastal Redwoods',short:'Redwoods',area:'Old-growth highway',route:forest,district:districtAt,rewardCar:23,trials:'rally',turnout,spur,events:[
    {...events[0],length:forest.length,meta:'3.28 km  ·  4 drivers',copy:'Race the river road under the giants. Look for blue markers near Old Mill.'},
    {...events[1],length:park.length,route:park,meta:'640 m  ·  Duel',copy:'Launch on the logging straight. Time each shift through the shafts of sunlight.'},
    {...events[2],length:forest.length,meta:'3.28 km  ·  Solo',goal:5600,target:'Bank 5,600 pts',copy:'Link the bends through Fern Canyon. Watch the brush on the right at Old Mill.'}
   ]},
-  {id:'rally',name:'Redwoods Rally',short:'Rally',area:'Dirt time trials',secret:true,events:trials}
+  {id:'rally',name:'Redwoods Rally',short:'Rally',area:'Dirt time trials',secret:true,car:23,origin:'woods',events:trials},
+  {id:'desert',name:'Mojave Midnight',short:'Desert',area:'Desert highway',route:mojave,district:desertDistrict,rewardCar:24,trials:'trophy',turnout:pumps,spur:stationRoad,events:[
+   {...events[0],length:mojave.length,meta:'4.40 km  ·  4 drivers',copy:'Race past the neon inns to the salt flats. Watch for old fuel signs at Coyote Wash.'},
+   {...events[1],length:salt.length,route:salt,meta:'900 m  ·  Duel',copy:'Run the salt flat straight under the moon. Shift in the green to pull ahead.'},
+   {...events[2],length:mojave.length,meta:'4.40 km  ·  Solo',goal:6200,target:'Bank 6,200 pts',copy:'Link the Copper Pass bends. Those tire tracks on the right lead somewhere.'}
+  ]},
+  {id:'trophy',name:'Desert Trophy',short:'Trophy',area:'Truck time trials',secret:true,car:24,origin:'desert',events:trophy}
  ];
  for(const venue of venues)for(const e of venue.events){
   e.key=(venue.id==='bay'?'':venue.id+'/')+e.id;e.mode=e.mode||e.id;e.route=e.route||venue.route

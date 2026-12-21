@@ -10,10 +10,11 @@ const MotorBook=(()=>{
   GB4:'1.9 L inline-four',L20E:'2.0 L inline-six',L16S:'1.6 L inline-four',
   FJ20E:'2.0 L inline-four',FJ20ET:'2.0 L turbo inline-four',
   RB20DET:'2.0 L turbo inline-six','RB20DET-R':'2.0 L turbo inline-six',
-  'EJ22 modified':'2.2 L turbo flat-four'
+  'EJ22 modified':'2.2 L turbo flat-four','Boxer 9500':'2.0 L turbo flat-four'
  };
  // Engine, driven wheels, gears, braking, stability, shocks, off-road, driver's note
  const builds={
+  brat:['Boxer 9500','AWD',6,9,8,10,10,'A Nightshift trophy build of the Brataroo 9500 Turbo. Long-travel shocks and tall tires soak up the wash. Use all six gears on the flats and square up before takeoff.'],
   alsid:['Prince','RWD',5,4,5,6,4,'A tall, chrome-trimmed sedan from the first Skyline generation. Brake early and let the body settle before you turn.'],
   blra:['GB4','RWD',5,5,6,5,3,'The Prince Sport pairs an Italian-designed coupé body with a larger four-cylinder engine. Carry speed through wide, flowing bends.'],
   s50:['Prince','RWD',5,5,6,6,5,'A compact four-door with a light touch on turn-in. Smooth steering keeps this early Skyline balanced through linked corners.'],

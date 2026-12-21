@@ -4,11 +4,11 @@
 const Coachwork=(()=>{
  const sin=Math.sin,cos=Math.cos,abs=Math.abs,PI=Math.PI,tau=PI*2;
  const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,u)=>a+(b-a)*u;
- const M={paint:0,glass:1,trim:2,black:3,steel:4,alloy:5,tyre:6,carbon:7,red:8,lamp:9,white:10,amber:11,caliper:12,dish:13,burgundy:14,opal:15,stripe:16,plate:17,gold:18};
+ const M={paint:0,glass:1,trim:2,black:3,steel:4,alloy:5,tyre:6,carbon:7,red:8,lamp:9,white:10,amber:11,caliper:12,dish:13,burgundy:14,opal:15,stripe:16,plate:17,gold:18,yellow:19};
  const {paint,glass,trim,black,steel,alloy,tyre,carbon,red,lamp,white,amber,caliper,dish,burgundy,opal,stripe,plate}=M;
  const catalog=typeof module!=='undefined'?require('./profiles.js'):BodyPlans;
  function build(id,level=2){
-  const plan=catalog.get(id);
+  const plan=id===24?{L:4.56,w:1.015,H:1.73,rz:.96,fz:3.56,R:.395,base:2.6,g:2,drop:0,bottom:.235,family:24}:catalog.get(id);
   const {L,w,rz,fz,H,R,base,g,drop,bottom,section}=plan;
   const old=g<2,round=g===3,modern=g===5,edition=(id>=6&&id<=9)||(id>=18&&id<=21);
   const prince=[10,11,17].includes(id),wagon=plan.family===22,wedge=plan.family===14||plan.family===15;
@@ -67,6 +67,123 @@ const Coachwork=(()=>{
    })
   }
   const smooth=t=>clamp(t)**2*(3-2*clamp(t)),bump=(x,r)=>Math.exp(-((x/r)**2));
+  // A short single cab, separate bed, flared arches and long-travel stance.
+  if(id===24){
+   const lamps=[],rounding=hi?.018:0;
+   const tube=(mat,a,b,r)=>{ // caps sunk into adjacent panels
+    const d=b.map((v,i)=>v-a[i]),len=Math.hypot(...d);
+    const [x,y,z]=d.map(v=>v/len),k=Math.hypot(x,y);
+    const e=k?[-y/k,x/k,0]:[1,0,0],q=[y*e[2]-z*e[1],z*e[0]-x*e[2],x*e[1]-y*e[0]];
+    patch(mat,hi?10:6,1,(u,v)=>a.map((n,i)=>n+v*d[i]+r*(cos(tau*u)*e[i]+sin(tau*u)*q[i])),true)
+   };
+   box(black,0,.56,2.26,1.5,.55,4.21,.065);
+   box(paint,0,.783,2.26,1.76,.39,4.23,.058);
+   box(carbon,0,.993,.832,1.8,.072,1.45,.028);
+   box(paint,0,.95,3.776,1.8,.127,1.248,.054,(x,y,z)=>[x,y-.056*(z-3.4)-.034*x*x,z]);
+   // Taper the glasshouse on both axes. Leave a broad, upright rear window.
+   const cab=(u,v,d=0)=>[(2*u-1)*(.88-.17*v+d),.966+.565*v,1.515+.127*v];
+   for(const front of [false,true]){
+    patch((u,v)=>u<.07||u>.93||v<.08||v>.92?paint:glass,14,10,(u,v)=>{
+     let p=cab(u,v);if(front)p[2]=3.31-.617*v+.061*sin(PI*u);
+     return p
+    })
+   }
+   box(paint,0,1.536,2.172,1.48,.092,1.13,.045);
+   box(paint,0,1.594,2.367,.67,.101,.526,.031);
+   box(black,0,1.599,2.633,.56,.057,.008);
+   box(carbon,0,1.042,3.745,.99,.15,.78,.06,(x,y,z)=>[x,y-.118*(z-3.4),z]);
+   box(black,0,1.003,4.133,.821,.095,.03);
+   tube(trim,[-.794,1.584,1.473],[.794,1.584,1.473],.039);
+   // Wrap the stripes over the wheel bulges and cut real arch openings.
+   const hip=z=>.916+.099*Math.max(bump(z-rz,.51),bump(z-fz,.51));
+   const Z=[.106,.19,.34];
+   for(const axle of [rz,fz]){
+    for(let j=0;j<=n;j++)Z.push(axle-.462*cos(j*PI/n));
+    Z.push(axle+.61)
+   }
+   Z.push(4.36,4.413);
+   for(const s of [-1,1]){
+    const side=(i,j)=>{
+     const z=Z[i],dist=Math.min(abs(z-rz),abs(z-fz)),arch=dist<=.46201?R+Math.sqrt(Math.max(0,.462**2-dist*dist)):bottom;
+     const h=.65+.048*(z-2.26),heights=[bottom,.31,h-.146,h-.115,h-.009,h+.08,h+.152,.947,.989];
+     const y=Math.max(arch,heights[j]),x=hip(z)-.036*bump(y-.24,.13)-.051*smooth((y-.87)/.12);
+     return [s*x,y,z]
+    };
+    patch((u,v,i,j)=>[trim,paint,black,stripe,amber,M.yellow,paint,paint][j],Z.length-1,8,(u,v,i,j)=>side(i,j));
+    patch(trim,Z.length-1,1,(u,v,i)=>{let [x,y,z]=side(i,0);return [x*(1-.3*v),y,z]});
+    for(const axle of [rz,fz]){
+     patch(carbon,n,1,(u,v)=>{
+      const z=axle-(.462+v*.026)*cos(PI*u);
+      return [s*(hip(z)+.003-.02*v),R+(.462+v*.026)*sin(PI*u),z]
+     });
+     box(trim,s*.858,.315,axle-.51,.253,.32,.039)
+    }
+    patch((u,v)=>u<.105||u>.94||v>.91?paint:u<.15||v<.086||u>.89||v>.835?trim:glass,20,12,(u,v)=>{
+     let p=cab((s+1)/2,v);p[2]=mix(p[2],3.31-.617*v,u);return p
+    });
+    tube(trim,[s*.877,.989,2.98],[s*.974,1.066,2.95],.024);
+    box(paint,s*1.013,1.083,2.946,.206,.124,.16,.045);
+    box(trim,s*1.016,1.083,2.864,.17,.1,.02,rounding);
+    box(trim,s*.932,.893,1.953,.026,.042,.174,rounding);
+    if(mid){
+     for(const z of [1.791,3.012])bead(trim,v=>[s*(hip(z)+.003),.385+.462*v,z],1,.009,2);
+     for(let j=0;j<5;j++)box(trim,s*.636,.993+.003*j,3.792-.052*j,.211,.01,.025);
+     for(const axle of [rz,fz])for(let j=0;j<7;j++){
+      const a=(.12+.125*j)*PI,z=axle-.476*cos(a);
+      lens(steel,s*(hip(z)-.003),R+.476*sin(a),z,.007,.009,.009,6)
+     }
+    }
+    tube(trim,[s*.8,1.01,1.479],[s*.784,1.584,1.473],.038);
+    tube(carbon,[s*.77,1.55,1.47],[s*.811,1.034,.356],.031);
+    tube(trim,[s*.73,1.436,1.439],[-s*.73,1.042,.294],.022);
+    if(mid)tube(black,[s*.805,1.02,1.21],[s*.909,1.71,1.13],.006);
+    lens(black,s*.521,1.622,1.486,.108,.108,.071,16);
+    lens(M.yellow,s*.521,1.622,1.534,.094,.094,.036,16);
+    box(black,s*.926,1.026,.374,.075,.281,.658,.034,(x,y,z)=>[x+s*.038*(.5-z),y-.228*(z-.32),z]);
+   }
+   // Upswept aero deck and the exposed rear crash bar.
+   box(carbon,0,1.099,.25,1.891,.068,.37,.029,(x,y,z)=>[x,y-.307*(z-.25),z]);
+   box(trim,0,.76,.092,1.84,.463,.121,.044);
+   box(black,0,.453,.062,1.89,.139,.124,.026);
+   for(let i=0;i<3;i++){
+    box([stripe,amber,M.yellow][i],0,.529+i*.036,.022,1.82,.036,.018);
+    box([stripe,amber,M.yellow][i],0,.596+i*.033,4.457,.646,.033,.016)
+   }
+   if(mid)for(const s of [-1,1]){
+    for(let j=0;j<3;j++)box(trim,s*(.791-.125*j),.44,.024,.069,.121,.048);
+    for(let j=0;j<6;j++)box(alloy,s*(.438+.067*j),.441,4.493,.017,.127,.011);
+    box(lamp,s*.651,1.018,.089,.39,.042,.043);
+    box(plate,s*.808,.446,4.503,.241,.181,.032);
+    box(trim,s*.808,.446,4.522,.163,.101,.017)
+   }
+   box(plate,0,.684,.027,.415,.172,.019);
+   labels.push(['plate',0,.684,.016,.401,.16,-1],['subaru',0,.871,.015,.693,.074,-1]);
+   box(trim,0,.751,4.401,1.853,.37,.097,.043);
+   box(black,0,.456,4.413,1.935,.213,.157,.037);
+   box(carbon,0,.319,4.414,1.979,.069,.249,.027);
+   box(black,0,.53,4.498,1.19,.185,.049);
+   for(const s of [-1,1]){
+    box(amber,s*.845,.776,.03,.118,.154,.028);
+    box(stripe,s*.632,.625,.028,.489,.041,.019);
+    for(const x of [.487,.691]){
+     box(lamp,s*x,.769,.024,.19,.149,.041,rounding);lights.push([s*x,.769,.003]);
+     lens(steel,s*x,.762,4.447,.102,.102,.042,16);
+     lens(white,s*x,.762,4.477,.084,.084,.036,16);
+     if(mid)for(const t of [-1,1])tube(trim,[s*x-.064,.762-.064*t,4.517],[s*x+.064,.762+.064*t,4.517],.009)
+    }
+    lamps.push([s*.597,.762,4.522]);
+    tube(trim,[s*.452,.341,4.502],[s*.338,.656,4.527],.031);
+    box(amber,s*.843,.753,4.442,.074,.112,.046);
+    lens(steel,s*.54,.345,.104,.081,.081,.098);
+    lens(black,s*.54,.345,.038,.064,.064,.037);
+    pipes.push([s*.54,.345,0])
+   }
+   box(alloy,0,.659,4.529,.733,.062,.062);
+   if(mid)for(let i=0;i<5;i++)box(alloy,0,.389+i*.041,4.524,.652,.01,.01);
+   lens(burgundy,0,.801,4.466,.088,.055,.035);
+   commit();wheels();
+   return {id,g:24,L,w,R,back:1.12,H,rz,fz,parts,V:new Float32Array(V),T:new Uint32Array(T),lights,pipes,labels,lamps}
+  }
   const ends=plan.corner.map(v=>v/1000),z0=ends[0],z1=L-ends[1],len=section.length-1;
   const shoulder=z=>plan.shoulder(z)-drop;
   const centre=z=>plan.centre(z)-drop;
@@ -432,9 +549,11 @@ const Coachwork=(()=>{
   }
 
   // Tyre casings and concave multi-piece wheels, tagged for axle rotation.
-  const tireEdge=w-(prince||id===15||id===19||id===22?.037:id===21?.016:old?.024:edition?.01:modern?.017:.019);
+  wheels();
+  function wheels(){
+  const tireEdge=w-(id===24?.005:prince||id===15||id===19||id===22?.037:id===21?.016:old?.024:edition?.01:modern?.017:.019);
   for(let s of [-1,1])for(let axle of [rz,fz]){
-   const rimRatio=gc?.702:id===21?.739:prince?.565:old?.613:modern?.744:edition?.75:g===2?.671:round?.684:.722;
+   const rimRatio=id===24?.59:gc?.702:id===21?.739:prince?.565:old?.613:modern?.744:edition?.75:g===2?.671:round?.684:.722;
    const p=R*rimRatio,D=tireEdge-(id===0&&axle===fz?.035:id===8&&axle===rz?.015:0);
    function lathe(mat,profile,segs=n){
     patch(mat,segs,profile.length-1,(u,v,i,j)=>{
@@ -444,7 +563,7 @@ const Coachwork=(()=>{
    lathe(tyre,[[.008,-.21],[R-.033,modern?-.277:-.235],[R-.006,modern?-.254:-.209],[R,-.163],[R,-.051],[R-.008,-.021],[R-.031,-.003],[p+.026,.001],[p+.009,-.006],[p,-.009]]);
    lathe(black,[[p,-.009],[p,-.18],[.002,-.172]]);
    commit();
-   const wheelMat=gc?M.gold:id===20?plate:old?alloy:id===9?carbon:id===8?steel:edition?alloy:g===4?dish:alloy;
+   const wheelMat=id===24?plate:gc?M.gold:id===20?plate:old?alloy:id===9?carbon:id===8?steel:edition?alloy:g===4?dish:alloy;
    lathe(gc?M.gold:old||g===2||id===7?steel:alloy,[[p+.008,-.006],[p-.001,.004],[p-.011,.005],[p-.018,-.004],[p-.02,-.065]]);
    if(hi)for(let [r,off] of [[R-.078,-.001],[R-.053,-.001],[R-.005,-.059],[R-.005,-.161]])lathe(trim,[[r,off],[r+.005,off+.001]]);
    if(mid){
@@ -452,9 +571,18 @@ const Coachwork=(()=>{
     box(old?trim:caliper,s*(D-.062),R,axle-(p*.653),.053,p*1.13,p*.394,hi?.025:0);
    }
    spinner=axle;
+   if(id===24&&mid){
+    // Staggered tread blocks rotate with each wheel.
+    for(let j=0;j<n;j++)for(let band=0;band<2;band++){
+     patch(trim,2,1,(u,v)=>{
+      const a=tau*(j+.7*u+.2*v+.5*band)/n;
+      return [s*(D-.049-.078*(band+v)),R+R*cos(a),axle+R*sin(a)]
+     })
+    }
+   }
    const spokes=gc?10:id===20?5:id===18||id===13?14:old?8:modern?10:g===4||edition?6:5;
    for(let j=0;j<spokes;j++){
-    const ang=j*tau/spokes,slender=modern||id===8,wd=gc?.012:id===18||id===13?.011:old?.021:slender?.016:.024;
+    const ang=j*tau/spokes,slender=modern||id===8,wd=id===24?.035:gc?.012:id===18||id===13?.011:old?.021:slender?.016:.024;
     const rotate=(r,offset,t)=>[s*(D+offset),R+r*cos(ang)-sin(ang)*t,axle+r*sin(ang)+cos(ang)*t];
     patch(wheelMat,hi?5:2,mid?5:2,(u,v,i)=>{
      const width=wd*(1+.36*Math.pow(abs(v-.56)*2,3)+.28*(1-v));
@@ -465,7 +593,7 @@ const Coachwork=(()=>{
    lathe(wheelMat,[[.063,-.056],[.061,-.029],[.045,-.024],[.017,-.028]],mid?18:8);
    lathe(carbon,[[.028,-.023],[.001,-.022]],mid?13:7);
    if(hi){
-    lathe(steel,[[p*.963,.006],[p*.941,.005]],40);
+    lathe(steel,[[p*.963,id===24?.005:.006],[p*.941,.005]],40);
     lathe(steel,[[.03,-.02],[.027,-.02]],24);
     for(let j=0;j<(old?4:5);j++){
     const ang=j*tau/(old?4:5);lens(steel,s*(D-.025),R+.041*cos(ang),axle+.041*sin(ang),.009,.009,.009,6)
@@ -484,6 +612,7 @@ const Coachwork=(()=>{
    spinner=0;commit(s)
   }
 
+  }
   // A run of die lines across an end panel. Each (x, lower, upper) triplet
   // is in mm. Additional cross sections allow a single headlight to sweep
   // around a quarter, or a duct to narrow and turn at the same time.

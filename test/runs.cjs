@@ -31,7 +31,7 @@ for(const m of models){
   assert.ok(unlock(s,next.shift()));assert.equal(s.keys,0)
  }
 }
-assert.equal(s.owned.length,models.length-1);assert.equal(s.keys,0);assert.equal(s.wins.drag,models.length);
+assert.equal(s.owned.length,models.filter(m=>!m.secret).length);assert.equal(s.keys,0);assert.equal(s.wins.drag,models.length);
 assert.ok(!reward(s,slow).record);
 assert.ok(!simulate(2,'sprint',()=>({gas:true})).won);
 const legacy={...blank(),owned:[2,1,0,3,4,5],keys:4};

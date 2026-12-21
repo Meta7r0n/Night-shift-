@@ -26,7 +26,7 @@ const Finish=(()=>{
  function lighting(night){
   const sun=night==='sun';
   if(shaders.has(night))return shaders.get(night);
-  const buffers=Array.from({length:19},()=>new Uint32Array(262144));
+  const buffers=Array.from({length:20},()=>new Uint32Array(262144));
   const base=new Float32Array(262144),coat=new Float32Array(262144*3);
   for(let i=0;i<262144;i++){
    let x=((i&511)-255.5)/255.5,y=((i>>9)-255.5)/255.5,z=Math.max(0,1-x*x-y*y);
@@ -74,6 +74,7 @@ const Finish=(()=>{
    buffers[opal][i]=color(117+r*.71,141+g*.72,155+b*.73);
    buffers[stripe][i]=color(205+r*.34,22+g*.24,5+b*.26);
    buffers[M.gold][i]=color(119*diffuse+61+r*.64,81*diffuse+34+g*.49,22*diffuse+5+b*.23);
+   buffers[M.yellow][i]=color(255,201+g*.28,15+b*.22);
    buffers[plate][i]=color(218,226,230)
   }
   const data={buffers,base,coat};shaders.set(night,data);return data

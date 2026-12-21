@@ -48,8 +48,11 @@ for(let i=0;i<120;i++)gearbox.tick(dt,{});
 assert.ok(gearbox.v>14);gearbox.shift(-1);assert.equal(gearbox.gear,2);
 for(let i=0;i<160;i++)gearbox.tick(dt,{brake:true});
 gearbox.shift(-1);assert.equal(gearbox.gear,1);
-function drive(e,manual){
- const r=new Race(23,e.id,'rally');
+// Apply the same time trial checks to both independent campaigns.
+for(const venue of [rally,NS.venues.find(v=>v.id==='trophy')]){
+ const progress=JSON.parse(JSON.stringify(restored));
+ function drive(e,manual){
+ const r=new Race(venue.car,e.id,venue.id);
  let high=0,drifts=0,lands=0,peak=0,down=0;
  for(let i=0;i<120*400&&!r.done;i++){
   const ahead=r.route.curve(r.s+9),turn=ahead*r.v*r.v;
@@ -79,7 +82,7 @@ function drive(e,manual){
  return r
 }
 let last=0;
-for(const e of rally.events){
+for(const e of venue.events){
  const q=e.route;
  assert.ok(e.length>last);last=e.length;
  assert.equal(q.lap*e.laps,e.length);
@@ -91,11 +94,12 @@ for(const e of rally.events){
  }
  const fast=drive(e,true),slow=drive(e,false);
  assert.ok(fast.t<slow.t);
- assert.deepEqual(reward(restored,fast),{key:false,record:true});
- assert.deepEqual(reward(restored,slow),{key:false,record:false});
- assert.equal(restored.records[e.key].value,fast.t);
- assert.equal(restored.records[e.key].lap,Math.min(...fast.splits,...slow.splits));
- assert.equal(restored.wins[e.key],undefined)
+ assert.deepEqual(reward(progress,fast),{key:false,record:true});
+ assert.deepEqual(reward(progress,slow),{key:false,record:false});
+ assert.equal(progress.records[e.key].value,fast.t);
+ assert.equal(progress.records[e.key].lap,Math.min(...fast.splits,...slow.splits));
+ assert.equal(progress.wins[e.key],undefined)
 }
-assert.equal(restored.keys,4);assert.equal(restored.finishes,8);
+assert.equal(progress.keys,4);assert.equal(progress.finishes,8);
+}
 console.log('Passed secret route, no duplicate or key unlock, manual gearbox, sealed loops, landings, splits and time trials.');

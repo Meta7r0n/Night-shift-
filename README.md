@@ -1,12 +1,12 @@
-# Nightshift GT-R · v0.11
+# Nightshift GT-R · v0.12
 
-The fictional Yokohama region spans the city, coast and mountains. A Northern California forest highway leads to a hidden set of dirt circuits. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
+The fictional Yokohama region spans the city, coast and mountains. Two independent detours lead to off-road championships against the clock in the California redwoods and the Mojave Desert. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
 ## Play
 
 On mobile, open the hosted game in your browser. For offline desktop play, open the bundled HTML in a modern browser. For development, open src/index.html or serve src/ as static files. The build uses no network dependencies. The gamepad icon opens the controls and settings.
 
-Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fuji**, **Coast** or **Redwoods**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start with Redwoods selected.
+Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fuji**, **Coast**, **Redwoods** or **Desert**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start with Desert selected.
 
 | Venue | Events | Course |
 | --- | --- | --- |
@@ -18,6 +18,8 @@ Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fu
 | Shonan Coast | Sprint, Drag, Drift (5,200 pts) | 3.84 km along the beach or 720 m beside the boardwalk |
 | Coastal Redwoods | Sprint, Drag, Drift (5,600 pts) | 3.28 km through 16 bends or a 640 m logging straight |
 | Redwoods Rally | Four hidden solo time trials | 720–1,120 m per lap, two or three laps |
+| Mojave Midnight | Sprint, Drag, Drift (6,200 pts) | 4.40 km of night highway or a 900 m straight |
+| Desert Trophy | Four hidden solo time trials | 1,024–1,472 m per lap, two or three laps |
 
 - In Sprint, beat three rivals on the wider roads or one rival on Fuji Skyline. Hold Shift for nitrous. Drift to recharge it.
 - Drag is a straight duel. Hold W or Gas through the countdown. Tap Space or Shift + as the rev bar turns green. The lane is held automatically.
@@ -35,9 +37,31 @@ The engine description and drivetrain describe the featured build. Midnight Deli
 - Braking changes how quickly the car slows under pedal input.
 - Stability changes how quickly lateral motion settles and how far the body leans.
 - Shocks affect body roll response, impact feedback, bump travel and rally landings.
-- Off-road grip reduces speed loss on loose highway shoulders in the Redwoods and on gravel circuits. Only the discovered 22B can enter rally at present.
+- Off-road grip reduces speed loss on loose highway shoulders in the Redwoods and Mojave, and on dirt circuits. Each time trial series uses its own discovery vehicle.
 
 The data in src/specs.js uses each car's mesh name to keep older saves compatible. Engine references include the [Prince Sport](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/princeskylinesports.html), [GTS-t](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/Skyline_GTS-t_TypeM.html), [RS Turbo](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline_2000_turbo_rs.html), [400R](https://www.nismo.co.jp/en/products/complete/400R/engine1.html), [Z-tune](https://www.nismo.co.jp/Z-tune/data_e/6.html) and [GT-R](https://www.nissanusa.com/content/dam/Nissan/us/vehicle-brochures/2021/2021-nissan-gt-r-brochure-en.pdf).
+
+## Mojave Midnight
+
+The highway runs from Neon Palms through Coyote Wash and Black Mesa, past the Mirage Inn and over Copper Pass to the Salt Flats. The station, motel, Joshua trees, signs and poles in `src/desert.js` are drawn over an original moonlit panorama. The highway, service road and trophy tracks use the same perspective-correct surface renderer as Redwoods.
+
+<details>
+<summary>Oasis discovery and trophy trials</summary>
+
+In **Desert → Sprint** or **Drift**, look for amber GAS arrows and tire marks on the right at Coyote Wash. Steer right through the broken edge line between 1,040 and 1,300 m (24–29%). The detour ends the street event without a result. Let the guided approach finish at Oasis Fuel. You can skip the exit and finish the race normally. Drag has its own straight with no exit.
+
+Arrival adds the Subaru Brataroo 9500 Turbo to **Garage → Editions** and opens **Trophy** in both **Race** and **Records**. No key or Redwoods progress is required. The 3D model takes cues from [Vermont SportsCar’s Brataroo](https://vtcar.com/cars/subaru-brataroo-9500-turbo/). The raised suspension, oversized tires, body dimensions and handling are a custom Nightshift trophy truck interpretation.
+
+| Circuit | Laps | Distance per lap | Jumps per lap |
+| --- | ---: | ---: | ---: |
+| Dust Bowl | 2 | 1,024 m | 2 |
+| Dry Lake | 2 | 1,216 m | 3 |
+| Copper Wash | 3 | 1,344 m | 4 |
+| Razorback | 3 | 1,472 m | 6 |
+
+All four trials use the rally controls below with six gears, longer jumps and a different power curve. Each saves total and lap records separately. You can also take the truck into any regular street event.
+
+</details>
 
 ## Coastal Redwoods
 
@@ -110,11 +134,11 @@ Drag sideways to orbit or use Q and E. Drag vertically to raise or lower the cam
 
 The edition ratings feed into acceleration, top speed and lateral grip. Each variant is an original, stylized interpretation. Car performance is tuned for the game.
 
-Progress uses the current browser's local storage. The original storage key and first ten car IDs are unchanged, so the same browser on the same site continues a v0.01 through v0.08 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
+Progress uses the current browser's local storage. The original storage key and first ten car IDs are unchanged, so the same browser on the same site continues a v0.01 through v0.11 save. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
 
 ## Build and test
 
-Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 528 non-rally car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 72 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/redwoods.cjs` to check the hidden route, persistence, lap seams, gearbox, landings and solo results. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 625 street car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 75 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/desert.cjs` to check the highway exit and both discovery orders. Run `node test/redwoods.cjs` to check the forest route, persistence, lap seams, gearbox, landings and solo results across both series. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
 
@@ -132,6 +156,6 @@ Each generation has separate plan, side, roof, window and bumper sections. The p
 
 The dimensions are design targets. The sheet metal between landmarks, accessories and details are original approximations. Reference dimensions came from the Nissan Heritage Collection entries for the [Hakosuka](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline_hardtop_2000gt-r.html), [Kenmeri](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline_h_t_2000_kpgc110.html), [R32](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline_gt-r_1991.html) and [R34](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/280_skyline_gt-r_v-spec_ii.html), the [Nismo R33 and 400R specifications](https://www.nismo.co.jp/en/products/complete/400R/spec2.html) and the R35 owner's manual.
 
-The same models run in the garage and on the road. Lighting uses per-pixel normals, paint and glass reflection maps, and emissive lamps. Garage meshes have roughly 66,000 to 77,000 triangles. The game uses fewer samples of the same surfaces while racing. It skips hidden parts and can lower the road resolution when frames take too long. All art, fonts and code are bundled in the HTML file.
+The same models run in the garage and on the road. Lighting uses per-pixel normals, paint and glass reflection maps, and emissive lamps. The workshop uses the highest detail level for each vehicle. The game uses fewer samples of the same surfaces while racing. It skips hidden parts and can lower the road resolution when frames take too long. All art, fonts and code are bundled in the HTML file.
 
 The workshop backdrop and the city panorama are original generated illustrations. The new workshop uses an empty industrial bayside shed at sunset. The car, shadow and reflection are rendered by the game. The garage no longer uses car photographs. No commercial game assets were extracted.

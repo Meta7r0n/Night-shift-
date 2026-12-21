@@ -30,11 +30,12 @@ const NS=(()=>{
  ['groupa','No.12','R32 Group A',1990,[7,98,227],10,10,9,2,'GT-R','R32'],
  ['delivery','Drift','Midnight Delivery',1980,[14,141,141],8,9,6,22,'Concept','C211'],
  ['glvan','GL Van','VBC211 Van',1980,[233,228,205],6,6,7,null,'1600 GL','C211',13],
- ['22b','22B','22B STI',1998,[12,100,221],9,10,10,null,'22B STI','GC8']
+ ['22b','22B','22B STI',1998,[12,100,221],9,10,10,null,'22B STI','GC8'],
+ ['brat','BRAT','Brataroo',1978,[240,236,221],10,10,9,null,'9500 Turbo','BRAT']
  ].map(([file,code,nick,year,rgb,speed,accel,grip,link,trim='GT-R',chassis,requires],id)=>{
-  const parent=link??undefined,family=parent??id,make=file==='22b'?'Subaru':[10,11,17].includes(id)?'Prince':'Nissan';
+  const parent=link??undefined,family=parent??id,make=file==='22b'||file==='brat'?'Subaru':[10,11,17].includes(id)?'Prince':'Nissan';
   return {id,file,code,nick,year,rgb,speed,accel,grip,parent,family,make,trim,requires,
-   secret:file==='22b',title:(file==='22b'?'Impreza ':family===5?'':'Skyline ')+trim,abbr:chassis??(id===0?'C10':id===1?'C110':parent?'R'+(30+family):code),
+   secret:make==='Subaru',title:(file==='brat'?'Brataroo ':file==='22b'?'Impreza ':family===5?'':'Skyline ')+trim,abbr:chassis??(id===0?'C10':id===1?'C110':parent?'R'+(30+family):code),
    vmax:49+speed*2.9+(id===9?1.6:0),torque:.74+accel*.033+(id===7||id===9?.02:0),...spec(file)}
  });
  const byYear=(a,b)=>a.year-b.year||a.id-b.id;
@@ -47,10 +48,11 @@ const NS=(()=>{
  function reachable(save,id){return !!models[id]&&!models[id].secret&&!save.owned.includes(id)&&save.owned.includes(prerequisite(id))}
  function unlock(save,id){if(!reachable(save,id)||!save.keys)return false;save.keys--;save.owned.push(id);save.active=id;return true}
  function discover(save,race){
-  if(!race.parked||!race.spur||race.venue.id!=='woods')return false;
-  const fresh=!save.owned.includes(impreza.id);
-  if(fresh)save.owned.push(impreza.id);
-  save.active=impreza.id;save.venue='rally';return fresh
+  const {rewardCar,trials}=race.venue;
+  if(!race.parked||!race.spur||!trials||!models[rewardCar]?.secret)return false;
+  const fresh=!save.owned.includes(rewardCar);
+  if(fresh)save.owned.push(rewardCar);
+  save.active=rewardCar;save.venue=trials;return fresh
  }
  function reward(save,race){
   if(!race.done||race.paid||race.spur)return {record:false,key:false};
@@ -76,7 +78,9 @@ const NS=(()=>{
    this.fuji=venueId==='fuji';this.coast=venueId==='shore';this.route=this.event.route;this.garage=!!this.event.gates;
    this.turnIntent=0;this.bonuses=0;this.gateIndex=0;this.hits=0;this.clean=0;this.knocked=new Set();this.outside=false;
    const mode=this.event.mode;
-   this.rally=mode==='rally';this.woods=venueId==='woods'||this.rally;
+   this.rally=mode==='rally';this.woods=venueId==='woods'||venueId==='rally';
+   this.trophy=venueId==='trophy';this.desert=venueId==='desert'||this.trophy;
+   this.backcountry=this.woods||this.desert;
    this.lap=1;this.splits=[];this.lastSplit=0;this.air=0;this.vy=0;this.jumps=0;this.bump=0;this.kick=0;
    this.model=models[id];this.mode=mode;
    this.drag=mode==='drag';this.solo=mode==='drift';this.target=this.event.length;this.t=-3.1;
@@ -88,7 +92,7 @@ const NS=(()=>{
    const opponents=models.filter(m=>!m.secret&&m.id!==id).sort((a,b)=>Math.abs(a.year-this.model.year)-Math.abs(b.year-this.model.year)).map(m=>m.id);
    this.ai=opponents.slice(0,this.solo||this.rally?0:this.drag||this.fuji?1:3).map((car,i)=>({s:i?7:0,x:i===1?-2.25:2.25,v:0,id:car,i}));
    this.place=this.solo?1:1+this.ai.filter(a=>a.s>0).length;
-   this.limits=this.rally?[14,23,32,42,54]:(this.model.gears===6?[20,31,44,57,70,80]:[21,34,48,62,75]).map(n=>n*this.model.vmax/(this.model.gears===6?78:72))
+   this.limits=this.trophy?[16,26,36,47,59,72]:this.rally?[14,23,32,42,54]:(this.model.gears===6?[20,31,44,57,70,80]:[21,34,48,62,75]).map(n=>n*this.model.vmax/(this.model.gears===6?78:72))
   }
   message(note,duration=1){this.note=note;this.noteUntil=this.t+duration}
   // The access road is untimed. A short guided roll parks the car in
@@ -124,7 +128,7 @@ const NS=(()=>{
    const key=this.lap+':'+j;
    if(j!==undefined&&key!==this.lastJump){
     this.lastJump=key;
-    if(this.v>11){this.vy=Math.min(5.6,this.v*.136);this.jumps++;this.cues.push('lift')}
+    if(this.v>11){this.vy=this.trophy?Math.min(6.35,this.v*.158):Math.min(5.6,this.v*.136);this.jumps++;this.cues.push('lift')}
    }
    const m=this.model,rough=1+(10-m.shocks)*.07;
    this.kick*=Math.exp(-(6+m.shocks*.5)*dt);
@@ -193,7 +197,7 @@ const NS=(()=>{
    for(const a of this.ai){
     const i=a.i;
     if(this.drag){
-     if(this.t>.17)a.v+=dt*((this.fuji?9.52:this.coast?9.42:this.venue.id==='summit'?9.29:this.venue.id==='mid'?9.36:9.8)-.106*a.v)
+     if(this.t>.17)a.v+=dt*((this.desert?9.32:this.fuji?9.52:this.coast?9.42:this.venue.id==='summit'?9.29:this.venue.id==='mid'?9.36:9.8)-.106*a.v)
     }else{
      const bend=this.route.curve(a.s+38);
      const pace=this.fuji?Math.max(26,57-Math.abs(bend)*1250):[58,64,55][i]+3.2*Math.sin(a.s*.008+i*1.2)-Math.abs(bend)*1460;
@@ -241,13 +245,13 @@ const NS=(()=>{
    this.burst=damp(this.burst,this.boost?1:0,7,dt);
    if(this.boost){this.tank=Math.max(0,this.tank-dt*.24);if(this.tank<.003)this.tank=0}
    let max=this.garage?(this.route.ramp(this.s)?16:20)+(m.speed-8)*.4:m.vmax+(this.boost?12:0);
-   const drive=this.rally?(this.air?.03:this.lowGear?.28:1.03):1;
+   const drive=this.rally?(this.air?.03:this.lowGear?.28:this.trophy?1.28:1.03):1;
    const acc=this.gas?drive*Math.max(0,(9.7-v*.066-v*v*.00081)*power)*(this.shiftLock>0?.07:1):-2.75-v*.035;
    const brakeForce=10.5+m.braking*.5;
    let dragLoss=Math.abs(this.steer)*v*.021+slip*(2.3+v*.05)+(this.brake?brakeForce:0);
-   // Tires straddling the loose edge of the forest highway scrub speed.
+   // Tires straddling the loose edge of the highway scrub speed.
    // The exit remains reachable in every car, even with low gravel grip.
-   if(this.woods&&!this.rally&&!this.drag){
+   if(this.backcountry&&!this.rally&&!this.drag){
     const loose=clamp((Math.abs(this.x)-5.92)*1.8,0,1);
     dragLoss+=loose*(10-m.offroad)*.35;
     this.bump=loose*Math.sin(this.s*1.34)*.007*(11-m.shocks)

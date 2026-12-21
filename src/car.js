@@ -47,6 +47,7 @@ const Chassis=(()=>{
  // Vinyl lettering is anchored in body space. Map each end independently
  // so the text follows the door in perspective during an orbit or a slide.
  const vinyl={
+  24:[['SUBARU',2.29,.413,.77,.114,'#091120'],['9500',2.01,.684,.285,.124,'#111324']],
   18:[['2000 RS-TURBO',1.956,.302,.834,.092,'#edb65c']],
   20:[['12',2.695,.534,.363,.435,'#0c1327'],['NIGHTSHIFT',1.602,.744,1.54,.133,'white'],['RACING',1.939,.431,.73,.127,'white'],['GT',3.68,.699,.215,.071,'white']],
   21:[['MIDNIGHT',2.78,.591,.77,.142,'white'],['D E L I V E R Y',2.78,.466,.76,.072,'#ffc14c']]
