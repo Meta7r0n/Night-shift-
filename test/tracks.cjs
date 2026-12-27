@@ -114,7 +114,8 @@ for(const m of NS.models){
   assert.equal(save.records[e.key].value,r.solo?r.points:r.t);
   assert.equal(save.wins[e.key],1);
  }
- assert.equal(save.finishes,count);assert.equal(save.keys,NS.models.filter(m=>!m.secret).length-1);
+ assert.equal(save.finishes,count);assert.equal(save.chapter,9);assert.deepEqual(save.owned,[2,3,4,5]);
+ assert.equal(save.keys,NS.models.filter(m=>!m.secret).length-save.owned.length);
  assert.equal(Object.keys(save.records).length,count);
 }
 assert.equal(drive(NS.models[2],mid,mid.events[1],true).won,false);

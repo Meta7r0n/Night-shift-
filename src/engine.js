@@ -1,16 +1,17 @@
 'use strict';
 // Nightshift. Distances in meters, velocities in meters per second.
 const NS=(()=>{
+ const C=typeof module!=='undefined'?require('./career.js'):Career;
  const U=typeof module!=='undefined'?require('./underground.js'):Underground,T=typeof module!=='undefined'?require('./trials.js'):Trials;
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,damp=(a,b,k,dt)=>mix(a,b,1-Math.exp(-k*dt));
  const spec=typeof module!=='undefined'?require('./specs.js'):MotorBook;
  const models=[
- ['kpgc10','KPGC10','Hakosuka',1971,[181,191,204],6,7,6],
+ ['kpgc10','KPGC10','Hakosuka',1971,[181,191,204],6,7,7],
  ['kpgc110','KPGC110','Kenmeri',1973,[205,23,34],7,6,6],
  ['r32','R32','R32',1991,[16,76,218],8,8,8],
- ['r33','R33','R33',1995,[94,37,143],8,9,7],
+ ['r33','R33','R33',1995,[94,37,143],9,8,8],
  ['r34','R34','R34',1999,[24,114,228],9,9,9],
- ['r35','R35','R35',2025,[220,225,231],10,10,9],
+ ['r35','R35','R35',2025,[220,225,231],10,10,8],
  // Original IDs and save key stay stable. Each edition branches from its parent.
  ['bnr32','Nismo','R32 Nismo',1990,[90,101,119],8,9,9,2],
  ['400r','400R','R33 400R',1996,[248,183,12],9,9,8,3],
@@ -30,7 +31,7 @@ const NS=(()=>{
  ['gtsr','GTS-R','R31 GTS-R',1987,[20,41,89],8,8,9,15,'GTS-R','R31'],
  ['groupa','No.12','R32 Group A',1990,[7,98,227],10,10,9,2,'GT-R','R32'],
  ['delivery','Drift','Midnight Delivery',1980,[14,141,141],8,9,6,22,'Concept','C211'],
- ['glvan','GL Van','VBC211 Van',1980,[233,228,205],6,6,7,null,'1600 GL','C211',13],
+ ['glvan','GL Van','VBC211 Van',1980,[233,228,205],6,6,6,null,'1600 GL','C211',13],
  ['22b','22B','22B STI',1998,[12,100,221],9,10,10,null,'22B STI','GC8'],
  ['brat','BRAT','Brataroo',1978,[240,236,221],10,10,9,null,'9500 Turbo','BRAT']
  ].map(([file,code,nick,year,rgb,speed,accel,grip,link,trim='GT-R',chassis,requires],id)=>{
@@ -56,10 +57,30 @@ const NS=(()=>{
   if(fresh)save.owned.push(rewardCar);
   save.active=rewardCar;save.venue=trials;return fresh
  }
+ function migrate(save){
+  // Keep V1.1 medals, but give the steeper climb and new pursuit scoring
+  // their own personal bests. Do not compare incompatible times or scores.
+  if(!save.legacyTrials){
+   save.legacyTrials={};
+   for(const id of ['hill','pursuit']){
+    venues.find(v=>v.id===id).events.forEach((e,i)=>{
+     const pb=save.records[e.key];
+     if(!pb)return;
+     const t=[44,67,92,135][i],medals=id==='hill'?[t,t*.88,t*.75]:[18+i*4,45+i*4,70+i*3];
+     save.legacyTrials[e.key]={...pb,medal:U.medal({...e,medals},pb.value)};
+     delete save.records[e.key]
+    })
+   }
+  }
+  const settled=C.settle(save);
+  save.keys=Math.min(save.keys,models.filter(m=>!m.secret&&!save.owned.includes(m.id)).length);
+  return settled
+ }
  function reward(save,race){
   if(!race.done||race.paid||race.spur)return {record:false,key:false};
   race.paid=true;
   if(race.failed)return {record:false,key:false};
+  if(!save.legacyTrials)migrate(save);
   const ev=race.event.key,score=race.value??(race.solo?race.points:race.t);
   const prev=save.records[ev],record=!prev||(race.solo||race.event.high?score>prev.value:score<prev.value);
   if(record)save.records[ev]={value:score,car:race.model.id};
@@ -67,15 +88,19 @@ const NS=(()=>{
    const lap=Math.min(...race.splits);
    save.records[ev].lap=Math.min(prev?.lap??Infinity,lap)
   }
+  const firstWin=race.won&&!save.wins[ev];
   if(race.won&&!race.venue.secret)save.wins[ev]=(save.wins[ev]||0)+1;
   save.finishes++;
-  const key=!race.venue.secret&&save.keys<models.filter(m=>!m.secret&&!save.owned.includes(m.id)).length;
+  const career=C.pay(save,race,U.medal(race.event,score),firstWin,!prev);
+  const remaining=models.filter(m=>!m.secret&&!save.owned.includes(m.id)).length;
+  save.keys=Math.min(save.keys,remaining);
+  const key=!race.venue.secret&&save.keys<remaining;
   if(key)save.keys++;
-  return {record,key,...U.progress(save,venues)}
+  return {record,key,career,...U.progress(save,venues)}
  }
- const blank=()=>({owned:[2],active:2,keys:0,records:{},wins:{},finishes:0,mph:false,auto:true,audio:true,cam:0,music:true});
+ const blank=()=>({credits:1200,builds:{},chapter:0,owned:[2],active:2,keys:0,records:{},wins:{},finishes:0,mph:false,auto:true,audio:true,cam:0,music:true});
  class Race{
-  constructor(id,eventId,venueId='bay'){
+  constructor(id,eventId,venueId='bay',save=null){
    this.venue=venues.find(v=>v.id===venueId);
    this.event=this.venue.events.find(e=>e.id===eventId);
    this.fuji=venueId==='fuji';this.coast=venueId==='shore';this.route=this.event.route;this.garage=!!this.event.gates;
@@ -85,7 +110,7 @@ const NS=(()=>{
    this.trophy=venueId==='trophy';this.desert=venueId==='desert'||this.trophy;
    this.backcountry=this.woods||this.desert;
    this.lap=1;this.splits=[];this.lastSplit=0;this.air=0;this.vy=0;this.jumps=0;this.bump=0;this.kick=0;
-   this.model=models[id];this.mode=mode;
+   this.model=C.model(save,models[id]);this.mode=mode;
    this.drag=mode==='drag';this.solo=mode==='drift';this.target=this.event.length;this.t=-3.1;
    this.s=0;this.x=this.solo||this.rally?0:-2.25;this.v=0;this.vx=0;this.rpm=.16;this.gear=1;
    this.steer=0;this.yaw=0;this.slide=0;this.roll=0;this.brake=false;this.gas=false;
@@ -169,6 +194,9 @@ const NS=(()=>{
   }
   contact(dir,strength){
    this.shock=strength*(1+.035*(7-this.model.shocks));this.cd=.52;this.wall=dir;this.v*=.79;this.vx=-dir*3.25;this.slide*=.2;
+   if(this.mode==='hill'){
+    this.penalty+=2.5;this.message('Guardrail · +2.5 s',1.2)
+   }
    if(this.pending>1)this.message('Drift lost',.86);
    this.pending=0;this.chain=0;this.cues.push('bump')
   }
@@ -256,9 +284,9 @@ const NS=(()=>{
    if(this.ev&&this.brake)this.tank=Math.min(1,this.tank+dt*this.v*.006);
    let max=this.garage?(this.route.ramp(this.s)?16:20)+(m.speed-8)*.4:m.vmax+(this.boost?12:0);
    const drive=this.rally?(this.air?.03:this.lowGear?.28:this.trophy?1.28:1.03):this.lowGear?.35:traction;
-   if(this.snow||this.mode==='hill'){
+   if(this.snow){
     const curve=Math.max(...[5,15,30].map(d=>Math.abs(this.route.curve(this.s+d))));
-    max=Math.min(this.snow?46:57,Math.sqrt((this.snow?18:26)/Math.max(.005,curve)))
+    max=Math.min(46,Math.sqrt(18/Math.max(.005,curve)))
    }
    const acc=this.gas?drive*Math.max(0,(9.7-v*.066-v*v*.00081)*power)*(this.shiftLock>0?.07:1):-2.75-v*.035;
    const brakeForce=(10.5+m.braking*.5)*traction;
@@ -271,7 +299,19 @@ const NS=(()=>{
     this.bump=loose*Math.sin(this.s*1.34)*.007*(11-m.shocks)
    }
    if(this.boost)dragLoss-=12;
-   if(this.mode==='hill')dragLoss+=.82;
+   if(this.mode==='hill'){
+    dragLoss+=9.81*this.route.grade(this.s)+(this.lowGear?.9:0);
+    // Excess entry speed scrubs the fronts and pushes the car wide.
+    const excess=v-Math.sqrt((23+slip*4)/Math.max(.004,Math.abs(bend)));
+    if(excess>0)dragLoss+=Math.min(28,excess*1.9)
+   }
+   if(this.mode==='pursuit'&&this.gas){
+    const a=this.ai[0],gap=a.s-this.s;
+    if(gap>0&&gap<this.event.goal){
+     const closing=v-a.v-(gap-12)*.86;
+     dragLoss+=clamp(closing*4,0,29)
+    }
+   }
    if(sand)dragLoss+=1.7+Math.max(0,v-31)*.6;
    if(this.snow)dragLoss-=slip*1.65;
    if(this.rally)dragLoss=this.gravel(dt,bend,slip)+Math.abs(this.steer)*.27+(this.brake?this.air?.3:brakeForce+1:0);
@@ -288,7 +328,7 @@ const NS=(()=>{
     if(v>limit*.93&&this.gear<m.gears){this.gear++;this.shiftLock=.115;this.pop=.085;this.cues.push('shift')}
     else if(this.gear>1&&v<this.limits[this.gear-2]*.71){this.gear--;this.shiftLock=.12}
    }
-   this.v=clamp(v+(acc-dragLoss)*dt,0,this.drag||this.rally||this.manual?Math.min(limit,this.mode==='hill'?Math.max(max,v-dt*6):limit):this.garage?Math.max(max,v-dt*5):m.vmax+12);
+   this.v=clamp(v+(acc-dragLoss)*dt,0,this.drag||this.rally||this.manual?limit:this.garage?Math.max(max,v-dt*5):m.vmax+12);
    const rev=this.v/this.limits[this.gear-1];
    this.rpm=damp(this.rpm,clamp(Math.max(this.gas?.28:.13,rev)+slip*.105,.12,1),16,dt);
    if(this.drag&&rev>.997)this.rpm=.989+.011*Math.sin(this.t*62);
@@ -302,6 +342,7 @@ const NS=(()=>{
     push=bend*this.v*this.v*(.28-.115*slip);
     steerPower*=.88+.24*slip
    }
+   if(this.mode==='hill')push*=1.06-.17*slip;
    if(this.snow)push*=.71;
    let targetX=steerPower*(this.snow?.58+traction*.54:traction)*(this.steer*(1-slip*.28)+this.slide*.25)-push;
    this.vx=damp(this.vx,targetX,this.air?.13:this.snow?traction*3.65:(this.rally?4.6:5.1+.16*m.grip+.11*(m.stability-8))*(1-.6*slip),dt);
@@ -354,6 +395,6 @@ const NS=(()=>{
    }
   }
  }
- return {progress:save=>U.progress(save,venues),medal:U.medal,sites:U.sites,Race,discover,impreza,time,clamp,damp,mix,curve,heading,at,height,models,lineage,editions,events,venues,blank,reward,prerequisite,reachable,unlock}
+ return {Career:C,migrate,rank:U.rank,progress:save=>U.progress(save,venues),medal:U.medal,sites:U.sites,Race,discover,impreza,time,clamp,damp,mix,curve,heading,at,height,models,lineage,editions,events,venues,blank,reward,prerequisite,reachable,unlock}
 })();
 if(typeof module!=='undefined')module.exports=NS;

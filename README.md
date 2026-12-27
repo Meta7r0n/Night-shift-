@@ -1,4 +1,4 @@
-# Nightshift GT-R · v1.1 Underground · Denver test build
+# Nightshift GT-R · v1.2 · Career and Workshop
 
 The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 68 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
@@ -6,7 +6,7 @@ The fictional Yokohama region spans the city, coast and mountains. Nine street v
 
 On mobile, open the hosted game in your browser. For offline desktop play, open the bundled HTML in a modern browser. For development, open src/index.html or serve src/ as static files. The build uses no network dependencies. The gamepad icon opens the controls and settings.
 
-Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fuji**, **Coast**, **Redwoods**, **Desert** or **Denver**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start with Denver selected.
+Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fuji**, **Coast**, **Redwoods**, **Desert** or **Denver**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start in Bayside.
 
 | Venue | Events | Course |
 | --- | --- | --- |
@@ -33,9 +33,37 @@ Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fu
 
 Start with **Powder Run**. Brake before the ice warning, start the slide on packed snow and straighten out before a reversal to bank points. Ice reduces braking, acceleration and steering response. Off-road ratings help retain grip. **Divide Drop** adds the full eight hairpins. The crest, ski lodge and snowcat signs are fictional.
 
-## Season and Underground
+## Career and Workshop
 
-**Race → Season** gives a guided path from Bayside to Denver. Wins unlock the next chapter, including wins already on file. Free play stays open. This is the progression layer for a future story.
+Open **Race → Career** and pick the active chapter. Finish first in sprint or drag events and bank the indicated points in drift events. Street wins already on file count once earlier chapters are complete. Free play stays available. Keys still unlock cars along the garage timeline.
+
+| Chapter | Venue and goal | Workshop access and cars |
+| --- | --- | --- |
+| 1 | Bayside sprint | Free twin stripes |
+| 2 | Midtown drag | R33 and bronze mesh rims |
+| 3 | Pier 9 Deck Flow, 2,400 pts | Stage 2 and 07 roundel |
+| 4 | Summit drift, 6,000 pts | Ice lamps and Midnight pearl |
+| 5 | Fuji sprint | R34 and GT wing |
+| 6 | Coast drag | Stage 3 |
+| 7 | Redwoods sprint | Free white rally rims |
+| 8 | Desert drift, 6,200 pts | Sunset pearl |
+| 9 | Denver Divide Drop, 6,500 pts | R35 and free Works livery |
+
+Start with 1,200 CR. Street finishes pay 250 CR, plus 350 for winning and 250 for a first win. Trial finishes pay 200 plus 150 per medal tier. A first recorded finish adds 150. Chapter bonuses start at 600 and increase by 100 each chapter. An already-owned reward car pays 500 extra. Failed attempts and discoveries pay no credits. Your browser saves progress locally for this site.
+
+Open **Garage → Lineage → Customize** on any of the 15 owned base models. Drag the preview or tap the rotation button. Preview locked items freely. Check the price and rating changes before confirming. Purchased parts stay with the car and can be swapped for free. Editions and Underground cars keep their own builds.
+
+- **Style** includes paint, decals, cosmetic rims, lamp colors and spoilers. Spoilers improve stability.
+- **Performance** includes engine and exhaust upgrades for speed and acceleration, tires for road and dirt grip, brakes for stopping power and suspension for shocks and stability. Buy stages in sequence. Stock ratings use a ten-point scale and upgrades can exceed ten.
+- The R33 favors top speed and stability, the R34 has more grip, and the R35 trades some cornering grip for outright pace. The Hakosuka and utility van also have revised handling.
+
+## Cedar Ridge and Tandem Pursuit
+
+The XT climbs 463 m in 3.64 km through 14 switchbacks, crossing a red truss bridge above the valley. Gas is automatic. Brake before the apex, use Q or − to drop into second, then E or + on exit. Watch the grade and the time remaining to each of four splits. Guardrail hits add 2.5 seconds to split and final times.
+
+At Fuji, hold gas and steer in the lead car’s tracks. The throttle eases when closing too quickly. Keep 6–42 m back in the first trial and 6–26 m back in the last. Time in range is worth 60 points, matching the line adds up to 40, and contact costs five per hit. Legacy medals and old PBs remain in the save while both revised series track new PBs separately.
+
+## Underground
 
 **Race → Secrets** lists clues. Take a right-hand opening in a Sprint or Drift run. The detour ends the street run without paying a key. In a discovery lot, use Gas or W, steer freely and hold Brake or S at a standstill for reverse. Drive into the marked circle to unlock the car and all four events. The map shows the goal, buildings and your heading. The lots are separate spaces with their own controls.
 
@@ -168,7 +196,7 @@ Progress uses the current browser's local storage. The original storage key and 
 
 ## Build and test
 
-Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/expansion.cjs` to check all nine turnoffs, reverse, scoring, Denver drift targets, the reward chain and save reload. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 1,176 street car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 126 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/desert.cjs` to check the highway exit and both discovery orders. Run `node test/redwoods.cjs` to check the forest route, persistence, lap seams, gearbox, landings and solo results across both series. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+Run `node test/career.cjs` for credit, tuning, migration and visual checks. Use `node test/pace.cjs` to verify the eight new medal targets. Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/expansion.cjs` to check all nine turnoffs, reverse, scoring, Denver drift targets, the reward chain and save reload. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 1,176 street car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 126 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/desert.cjs` to check the highway exit and both discovery orders. Run `node test/redwoods.cjs` to check the forest route, persistence, lap seams, gearbox, landings and solo results across both series. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
 

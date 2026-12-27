@@ -6,10 +6,16 @@ const Finish=(()=>{
  const {M,build}=typeof require==='function'&&typeof module!=='undefined'?require('./mesh.js'):Coachwork;
  const {paint,glass,trim,black,steel,alloy,tyre,carbon,red,lamp,white,amber,caliper,dish,burgundy,opal,stripe,plate}=M;
  const meshes=new Map(),paints=new Map(),shaders=new Map();
- function model(id,level){
-  const key=id*3+level;
+ function model(id,level,custom){
+  // Body geometry is shared across paint, pearl and headlight selections.
+  let key=id*3+level;
+  if(custom){
+   const {rim='stock',wing='stock',exhaust=0,decal}=custom;
+   const panel=decal==='number'||decal==='works'?decal:'';
+   if(rim!=='stock'||wing!=='stock'||exhaust||panel)key=[key,rim,wing,exhaust,panel].join('/')
+  }
   if(!meshes.has(key)){
-   const mesh=build(id,level),V=mesh.V,shifts=new Float32Array(2*V.length/7);
+   const mesh=build(id,level,custom),V=mesh.V,shifts=new Float32Array(2*V.length/7);
    for(let i=0,j=0;i<V.length;i+=7,j+=2){
     shifts[j]=.027*Math.sin(V[i+2]*1.51);shifts[j+1]=.039*Math.sin(V[i+2]*1.96+V[i]*1.22)
    }
@@ -80,10 +86,21 @@ const Finish=(()=>{
   const data={buffers,base,coat};shaders.set(night,data);return data
  }
  function materials(m,night,brake){
-  const {buffers,base,coat}=lighting(night),key=m.id*3+(night==='sun'?2:night?1:0);
+  const {buffers,base,coat}=lighting(night),[r,g,b]=m.rgb;
+  const pearl=m.custom?.pearl;
+  const key=((r*256+g)*256+b)*6+(pearl?3:0)+(night==='sun'?2:night?1:0);
   if(!paints.has(key)){
-   let table=new Uint32Array(262144),[r,g,b]=m.rgb;
-   for(let i=0;i<262144;i++)table[i]=color(r*base[i]+coat[3*i],g*base[i]+coat[3*i+1],b*base[i]+coat[3*i+2]);
+   const table=new Uint32Array(262144);
+   if(pearl){
+    // The view-normal coordinates are radial. Shift the interference
+    // colour from cool violet to turquoise as each panel turns away.
+    for(let i=0;i<262144;i++){
+     const x=((i&511)-255.5)/255.5,y=((i>>9)-255.5)/255.5,t=clamp(x*x+y*y);
+     const violet=band(t-.34,.35)**2,cyan=band(t-.79,.49)**2;
+     const d=base[i]*(1-.21*violet-.26*cyan);
+     table[i]=color(r*d+coat[3*i]+58*violet,g*d+coat[3*i+1]+88*cyan,b*d+coat[3*i+2]+95*violet+72*cyan)
+    }
+   }else for(let i=0;i<262144;i++)table[i]=color(r*base[i]+coat[3*i],g*base[i]+coat[3*i+1],b*base[i]+coat[3*i+2]);
    if(paints.size>=12)paints.delete(paints.keys().next().value);
    paints.set(key,table)
   }
@@ -142,7 +159,13 @@ const Finish=(()=>{
  }
  // Screen-space barycentric gradients, inverse-depth visibility, normal-map
  // sampling. Rasterize by horizontal spans for inexpensive subpixel triangles.
- function raster(geo,maps,w,h,gold){
+ function raster(geo,maps,w,h,m){
+  const decal=m.custom?.decal,lights=m.custom?.lights,gold=m.gold;
+  const racing=decal==='stripe',works=decal==='works',number=decal==='number';
+  const stripedBody=gold||racing||works||number;
+  const ink=m.rgb[0]*.3+m.rgb[1]*.59+m.rgb[2]*.11>151?maps[carbon]:maps[plate];
+  const lens=lights==='amber'?color(255,166,35):lights==='ice'?color(64,211,255):0;
+  const beam=lights==='amber'?color(255,224,109):color(173,249,255);
   const size=w*h;
   if(pixels.length<size){pixels=new Uint32Array(size);depth=new Float32Array(size)}
   else {pixels.fill(0,0,size);depth.fill(0,0,size)}
@@ -166,7 +189,8 @@ const Finish=(()=>{
    const inv=1/dy2,d1=dx1/dy1,d2=(xc-xb)/(yc-yb),mat=T[j+3],data=maps[mat];
    // Project the twin championship stripes in body space. Interpolating
    // x/depth keeps them aligned over the fenders and spoiler as the car turns.
-   const striped=gold&&mat===paint;
+   const striped=stripedBody&&mat===paint;
+   const tint=lens&&(mat===opal||mat===white)&&geo.V[a/5*7+2]>geo.fz?(mat===white?beam:lens):0;
    let lat=0,delta=0,slope=0;
    if(striped){
     lat=geo.V[a/5*7]*Z;
@@ -182,9 +206,19 @@ const Finish=(()=>{
       depth[i]=z;
       const texel=((n1+.5)|0)+(((n2+.5)|0)<<9);
       if(striped){
-       const distance=Math.abs((lat+delta*t+slope*(off+i-y*w-from))/z-.29);
-       pixels[i]=(distance<.093||distance>.127&&distance<.152?maps[M.gold]:data)[texel]
-      }else pixels[i]=data[texel]
+       const lateral=(lat+delta*t+slope*(off+i-y*w-from))/z;
+       const distance=Math.abs(racing?Math.abs(lateral)-.136:lateral-.29);
+       let vinyl=data;
+       if(gold){
+        if(distance<.093||distance>.127&&distance<.152)vinyl=maps[M.gold]
+       }else if(works){
+        if(distance<.124)vinyl=maps[carbon];
+        else if(distance<.188)vinyl=lateral<.29?maps[stripe]:maps[plate]
+       }else if(number){
+        if(distance<.066)vinyl=ink
+       }else if(distance<.1||distance>.119&&distance<.137)vinyl=ink;
+       pixels[i]=vinyl[texel]
+      }else pixels[i]=tint||data[texel]
      }
     }
    }
@@ -193,14 +227,14 @@ const Finish=(()=>{
   return pixels.subarray(0,size)
  }
  function draw(m,o){
-  const geo=model(m.id,o.level),bounds=project(geo,o),{x0,x1,y0,y1,P,N}=bounds,ss=o.ss||1;
+  const geo=model(m.id,o.level,m.custom),bounds=project(geo,o),{x0,x1,y0,y1,P,N}=bounds,ss=o.ss||1;
   let w=Math.ceil((x1-x0)*ss),h=Math.ceil((y1-y0)*ss);
   if(!w||!h||w*h>7000000)return null;
   if(ss!==1||x0||y0)for(let i=0;i<N*5;i+=5){
    points[i]=(points[i]-x0)*ss-.5;points[i+1]=(points[i+1]-y0)*ss-.5
   }
   const maps=materials(m,o.sun?'sun':!!o.night,o.brake);
-  const rgba=raster(geo,maps,w,h,m.gold);
+  const rgba=raster(geo,maps,w,h,m);
   return {rgba,w,h,P,x:x0,y:y0,geo,ss}
  }
  return {model,draw,project}

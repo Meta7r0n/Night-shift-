@@ -55,15 +55,25 @@ const Chassis=(()=>{
  };
  function livery(c,m,geo,o,P){
   const sa=Math.sin(o.angle);
-  if((!vinyl[m.id]&&!m.gold)||Math.abs(sa)<.32)return;
+  if(Math.abs(sa)<.32)return;
+  let marks=vinyl[m.id];
+  if(m.gold)marks=[[m.gold,2.18,.57,1.48,.185,'#ffc837'],['/////   N I G H T S H I F T   /////',2.18,.375,2.18,.104,'#fff']];
+  if(m.custom?.decal==='works'){
+   const z=geo.rz+(geo.fz-geo.rz)*.611;
+   marks=[['NIGHTSHIFT',z,.568,.911,.174,'#fff'],['W  O  R  K  S',z,.428,.725,.08,'#ffbc35']]
+  }
+  if(!marks)return;
   const sign=Math.sign(sa);
   c.save();c.textBaseline='middle';c.textAlign='center';
-  for(const [title,z,y,width,h,color] of (m.gold?[[m.gold,2.18,.57,1.48,.185,'#ffc837'],['/////   N I G H T S H I F T   /////',2.18,.375,2.18,.104,'#fff']]:vinyl[m.id])){
+  for(const [title,z,y,width,h,color] of marks){
    c.font=(title==='12'?'':'italic ')+'900 96px Drive, sans-serif';
    const span=c.measureText(title).width;
    const l=P(sign*(geo.w-.012),y,z-sign*width/2),r=P(sign*(geo.w-.012),y,z+sign*width/2);
    c.save();c.fillStyle=color;
    c.transform((r[0]-l[0])/span,(r[1]-l[1])/span,0,h*(l[2]+r[2])/144,(r[0]+l[0])/2,(r[1]+l[1])/2);
+   if(m.custom?.decal==='works'){
+    c.strokeStyle='#091222';c.lineWidth=12;c.lineJoin='round';c.strokeText(title,0,0)
+   }
    c.fillText(title,0,0);c.restore()
   }
   c.restore()
@@ -144,9 +154,11 @@ const Chassis=(()=>{
     halo(c,0,len*.239,.133*k,len*.63,hue);halo(c,0,len*.18,.063*k,len*.396,'197,224,250',.87);c.restore()
    }
   }else if(rear<-.34&&!o.night){
+   const amber=m.custom?.lights==='amber',ice=m.custom?.lights==='ice';
    for(let p of geo.lamps){
     let [u,v,k]=P(...p);
-    halo(c,u,v,k*.37,k*.22,'118,183,255',.45);halo(c,u,v,k*.54,k*.018,'158,202,255',.48)
+    halo(c,u,v,k*.37,k*.22,amber?'255,109,9':ice?'36,193,255':'118,183,255',(amber||ice)?.7:.45);
+    halo(c,u,v,k*.54,k*.018,amber?'255,156,11':ice?'43,221,255':'158,202,255',.48)
    }
   }
   c.restore()
@@ -155,7 +167,7 @@ const Chassis=(()=>{
   let k=pos.f/pos.z;
   const level=player?1:k>87?1:0;
   let o={angle,roll,ox:pos.x,oy:pos.y,oz:pos.z+1.6,pivot:1.6,cx:pos.cx,cy:pos.hz,f:pos.f,
-   spin:s/Finish.model(m.id,level).R,level,night:!sun,sun,grade:pos.grade,air:pos.air,brake,boost,flame,s,light,
+   spin:s/Finish.model(m.id,level,m.custom).R,level,night:!sun,sun,grade:pos.grade,air:pos.air,brake,boost,flame,s,light,
    ss:player?NS.clamp(242/k,1.11,1.95):1};
   composite(c,m,o,Finish.draw(m,o))
  }
@@ -167,7 +179,7 @@ const Chassis=(()=>{
   if(el.width!==W||el.height!==H){el.width=W;el.height=H}
   const c=el.getContext('2d');c.clearRect(0,0,W,H);
   c.imageSmoothingQuality=fast?'low':'high';
-  const geo=Finish.model(m.id,fast?1:2);
+  const geo=Finish.model(m.id,fast?1:2,m.custom);
   const distance=11.7+3*Math.cos(2*angle)**6;
   const f=Math.min(W*(.224+.083*Math.cos(angle)**6),H*.54)*distance;
   const o={angle,fast,oy:eye,oz:distance,pivot:geo.L/2,cx:0,cy:0,f,level:fast?1:2,ss:fast?1:Math.min(2,Math.max(1,1950/W))};

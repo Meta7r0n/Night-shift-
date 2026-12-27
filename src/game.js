@@ -10,6 +10,10 @@
   if(s&&Array.isArray(s.owned)&&s.owned.includes(2)&&s.owned.includes(s.active)&&models[s.active])Object.assign(save,s)
  }catch(e){local=false}
  function persist(){try{localStorage.setItem(storeId,JSON.stringify(save))}catch(e){local=false}}
+ // Settle old street wins once, without replaying finish payouts.
+ NS.migrate(save);persist();
+ let closeBay;
+ const built=id=>Career.model(save,models[id]);
  function refreshAwards(){
   const {cleared}=NS.progress(save);
   for(const site of NS.sites)models[site.car].gold=save.liveries.includes(site.car)?site.marker:'';
@@ -24,7 +28,7 @@
  const fleet=()=>models.filter(m=>m.secret&&found(m.id));
  const specials=()=>NS.editions;
  const medals=['Unranked','Bronze','Silver','Gold'];
- const rank=e=>NS.medal(e,save.records[e.key]?.value);
+ const rank=e=>NS.rank(save,e);
  let lastUnderground=models[save.active].secret?save.active:null;
  let selected=save.active,tab='garage',state='home',r=null,popup='';
  let touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
@@ -52,7 +56,7 @@
   const lower=$('rail').getBoundingClientRect().top;
   spin.style.top=upper+'px';spin.style.height=Math.max(50,lower-upper)+'px';
   if(models[selected].secret)workshop();
-  Chassis.showroom(hero,models[selected],angle,fast,eye)
+  Chassis.showroom(hero,built(selected),angle,fast,eye)
  }
  const redraw=(fast=false)=>{cancelAnimationFrame(pending);pending=requestAnimationFrame(()=>showCar(fast))};
  window.addEventListener('resize',()=>redraw());
@@ -117,7 +121,7 @@
   c.fillStyle='#101617';for(let i=0;i<4;i++)c.fillRect(1220,441-i*24,98,21)
  }
  function garage(){
-  const m=models[selected],owned=save.owned.includes(selected),can=NS.reachable(save,selected);
+  const m=built(selected),owned=save.owned.includes(selected),can=NS.reachable(save,selected);
   const special=specialCar(m);
   $('home').classList.toggle('work',m.secret);
   $('underground').hidden=!fleet().length;
@@ -135,12 +139,12 @@
   $('name').innerHTML=(m.file==='brat'?'Brataroo':m.id===23?'Impreza':m.secret?'Subaru':m.family===5?'Nissan':'Skyline')+' <em>'+m.trim+'</em>';
   $('name').classList.toggle('long',m.trim.length>4);
   $('name').classList.toggle('wide',m.trim.length>8);
-  const list=cars(),count=special?4:5,index=list.indexOf(m);
+  const list=cars(),count=special?4:5,index=list.indexOf(models[selected]);
   const first=NS.clamp(index-Math.floor(count/2),0,Math.max(0,list.length-count));
   $('base').textContent='Lineage · '+NS.lineage.length;
   $('special').textContent='Editions · '+specials().length;
   $('ratings').innerHTML=[['Top speed',m.speed],['Accel.',m.accel],['Handling',m.grip]].map(([k,v])=>
-   '<div class="rating">'+k+'<div class="scale" aria-label="'+v+' out of 10"><i style="width:'+10*v+'%"></i></div></div>').join('');
+   '<div class="rating">'+k+'<div class="scale" aria-label="'+v+' on stock scale"><i style="width:'+Math.min(100,10*v)+'%"></i></div></div>').join('');
   $('keys').innerHTML=m.secret?fleet().length+' / 19':save.owned.filter(i=>!models[i].secret).length===NS.lineage.length+specials().length?icon('cup')+'Complete':icon('key')+save.keys+(save.keys===1?' key':' keys');
   $('timeline').innerHTML=list.slice(first,first+count).map(a=>{
    const i=a.id;
@@ -157,6 +161,18 @@
    jump.onclick=()=>choose(prev.id);
    hint.replaceChildren(jump)
   }
+  const customize=$('customize');
+  customize.hidden=!owned||special;
+  customize.innerHTML='Customize<small>'+num(save.credits)+' CR</small>';
+  customize.onclick=()=>{
+   $('shade').classList.add('bayView');
+   modal('build','Workshop <em>'+m.abbr+'</em>',TuningBay.markup,'Lineage / '+m.year+'　'+m.nick,hideModal);
+   closeBay=TuningBay.open(save,models[selected],()=>{
+    persist();Sound.cue('unlock');
+    if(!local)toast('Session only · Save storage unavailable')
+   });
+   $('dismiss').focus({preventScroll:true})
+  };
   const btn=$('raceBtn');
   btn.innerHTML=owned?icon('flag')+'Race':can&&save.keys?icon('key')+'Unlock':'Drive '+(models[save.active].parent!==undefined?models[save.active].code:models[save.active].abbr);
   btn.onclick=()=>{
@@ -176,9 +192,9 @@
  }
  function targets(e){
   const n=rank(e),next=n===3?3:n+1;
-  return (n?medals[n]+'  ·  ':'')+(n===3?'PB '+score(e.mode,save.records[e.key].value):e.medals[next-1]===Infinity?'Finish':medals[next]+' '+score(e.mode,e.medals[next-1]))
+  return (n?medals[n]+'  ·  ':'')+(n===3?(save.records[e.key]?'PB '+score(e.mode,save.records[e.key].value):'Legacy medal'):e.medals[next-1]===Infinity?'Finish':medals[next]+' '+score(e.mode,e.medals[next-1]))
  }
- let venue=available().find(v=>v.id===save.venue)||NS.venues.find(v=>v.id==='denver');
+ let venue=available().find(v=>v.id===save.venue)||NS.venues.find(v=>v.id==='bay');
  function selectVenue(container,records){
   $('home').dataset.route=venue.secret&&venue.id!=='trophy'&&venue.id!=='rally'?venue.origin:venue.id;
   if($('home').dataset.route==='denver'){
@@ -188,7 +204,7 @@
   const head=$(container),words=venue.name.split(' '),accent=words.pop();
   const mapId=venue.origin||venue.id;
   const area=mapId==='denver'?'Colorado':mapId==='desert'?'Southern California':mapId==='woods'?'Northern California':'Yokohama';
-  head.innerHTML='<div class="navline"><button id="walk'+container+'" class="under">Season</button><button class="under" id="hunt'+container+'">Secrets · '+NS.sites.filter(s=>found(s.car)).length+'/9</button></div><div class="routes" role="group" aria-label="Select course">'+
+  head.innerHTML='<div class="navline"><button id="walk'+container+'" class="under">Career · '+save.chapter+'/9</button><button class="under" id="hunt'+container+'">Secrets · '+NS.sites.filter(s=>found(s.car)).length+'/9</button></div><div class="routes" role="group" aria-label="Select course">'+
    available().map(v=>'<button data-route="'+v.id+'" aria-pressed="'+(v===venue)+'">'+v.short+'</button>').join('')+
    '</div><div class="district"><div class="eyebrow"><i></i>'+area+' &nbsp; / &nbsp; '+(records?'Personal records':venue.area)+'</div><h1>'+words.join(' ')+' <em>'+accent+'</em></h1></div>';
   head.querySelector('#hunt'+container).onclick=directory;
@@ -214,22 +230,26 @@
   })
  }
  function season(){
-  const route=[['bay','sprint','Beat the harbor crew'],['mid','drag','Win the station duel'],['pier','flow','Bank 2,400 points'],['summit','drift','Bank 6,000 points'],['fuji','sprint','Outrun the ridge driver'],['shore','drag','Win on the boardwalk'],['woods','sprint','Lead through the trees'],['desert','drift','Bank 6,200 points'],['denver','divide','Bank 6,500 points']];
-  let open=true,n=0;
-  const rows=route.map(([id,run,goal])=>{
-   const v=NS.venues.find(v=>v.id===id),won=!!save.wins[v.events.find(e=>e.id===run).key],locked=!open;
-   if(open&&won)n++;else open=false;
-   return '<button class="mission" '+(locked?'disabled':'')+' data-go="'+id+'" data-run="'+run+'"><b>'+v.short+'</b><span>'+(locked?'Locked':won?'Cleared':goal)+'</span></button>'
+  const n=save.chapter,next=Career.chapters[n];
+  const rows=Career.chapters.map(({venue:id,run,goal,reward,bonus},i)=>{
+   const v=NS.venues.find(v=>v.id===id),event=v.events.find(e=>e.id===run);
+   const status=i<n?'Cleared':i>n?'Locked':'Drive ›';
+   return '<button class="mission chapter '+(i===n?'now':'')+'" '+(i>n?'disabled':'')+' data-go="'+id+'" data-run="'+run+'"><span><b>0'+(i+1)+' / '+v.short+' · '+event.label+'</b>'+goal+'<small>'+reward+' · +'+num(bonus)+' CR</small></span><strong>'+status+'</strong></button>'
   });
-  modal('list',open?'Season cleared':'First season',rows.join('')+'<p>Win each chapter to open the next. Your street wins count here. All street races stay available in Race.</p>',n+' / 9 chapters',hideModal);bindList()
+  const intro='<p>Street wins count in order. Use Garage → Customize to spend credits on Lineage cars. Each car keeps its own parts.</p>';
+  $('shade').classList.add('careerView');
+  modal('list',next?'Career':'Season cleared',intro+rows.join(''),n+' / 9 complete　·　'+num(save.credits)+' CR',hideModal);
+  bindList();
+  if(next&&n>1)$('sheet').querySelector('.now').focus()
  }
  function eventsView(){
   selectVenue('raceCourses',false);
   $('eventGrid').classList.toggle('layouts',venue.id==='pier'||venue.secret);
-  const a=venue.secret?models[venue.car]:models[save.active];
+  const a=venue.secret?models[venue.car]:built(save.active);
   $('change').textContent=venue.secret?venue.short+' controls':'Change car';
   $('change').onclick=venue.secret?settings:$('brand').onclick;
   $('choice').textContent=a.year+'  /  '+(a.secret?'Subaru ':'')+a.nick+(a.nick.includes(a.trim)?'':' '+a.trim);
+  if(a.custom)$('choice').textContent+='  /  Custom';
   if(venue.site&&venue.secret)$('choice').textContent+='  /  Silver ×4 · '+models[venue.site.prize].nick;
   $('eventGrid').innerHTML =venue.events.map(e=>{
    let pb=save.records[e.key];return '<button class="event" data-event="'+e.id+'">'+icon(e.icon)+'<div class="raceType">'+e.label+'</div><div class="raceMeta">'+e.meta+'</div><p>'+e.copy+'</p><div class="raceMeta go">'+(venue.secret?targets(e):pb?'PB  '+score(e.mode,pb.value):e.target)+'</div></button>'
@@ -239,8 +259,8 @@
  function recordsView(){
   selectVenue('recordCourses',true);
   $('bests').innerHTML =venue.events.map(e=>{
-   let a=save.records[e.key],n=save.wins[e.key]||0;
-   return '<div class="row"><b>'+e.label+'</b><b><em>'+(a?score(e.mode,a.value):'—')+'</em></b><span class="rank">'+(a?models[a.car].nick:'No runs')+'</span><span class="rank '+(n?'gold':'')+'">'+(venue.secret?(medals[rank(e)]+(a?.lap?' · '+time(a.lap):'')):n?icon('cup')+' '+n+(n===1?' win':' wins'):e.target)+'</span></div>'
+   let a=save.records[e.key],legacy=save.legacyTrials[e.key],n=save.wins[e.key]||0;
+   return '<div class="row"><b>'+e.label+'</b><b><em>'+(a?score(e.mode,a.value):'—')+'</em></b><span class="rank">'+(a?models[a.car].nick:legacy?'V1.1 · '+score(e.mode,legacy.value):'No runs')+'</span><span class="rank '+(n?'gold':'')+'">'+(venue.secret?(medals[rank(e)]+(a?.lap?' · '+time(a.lap):'')):n?icon('cup')+' '+n+(n===1?' win':' wins'):e.target)+'</span></div>'
   }).join('');
   $('stats').innerHTML='<span>'+save.finishes+' finishes</span><span>'+save.owned.length+' / '+models.length+' cars</span>'
  }
@@ -263,8 +283,12 @@
   $('home').inert=$('road').inert=true
  }
  function hideModal(){
-  const specs=popup==='specs';
+  $('shade').classList.remove('careerView');
+  const specs=popup==='specs',building=popup==='build';
   popup='';$('shade').hidden=true;$('home').inert=$('road').inert=false;
+  if(building){
+   closeBay();closeBay=null;$('shade').classList.remove('bayView');garage();$('customize').focus({preventScroll:true})
+  }
   if(specs){
    $('shade').classList.remove('specView');$('details').setAttribute('aria-expanded','false');
    $('details').focus({preventScroll:true})
@@ -286,10 +310,10 @@
   </svg>`
  }
  function carDetails(){
-  const m=models[selected],awd=['AWD','4WD'].includes(m.drive);
+  const m=built(selected),awd=['AWD','4WD'].includes(m.drive);
   const marks=[['Top speed',m.speed],['Acceleration',m.accel],['Handling',m.grip],
    ['Braking',m.braking],['Stability',m.stability],['Shocks',m.shocks],['Off-road',m.offroad]];
-  const meters=marks.map(([label,v])=>`<div class="measure"><span>${label}</span><div class="scale"><i style="width:${v*10}%"></i></div><b>${v}</b></div>`).join('');
+  const meters=marks.map(([label,v])=>`<div class="measure"><span>${label}</span><div class="scale"><i style="width:${Math.min(v*10,100)}%"></i></div><b>${v}</b></div>`).join('');
   const gearing=Array.from({length:m.gears},(_,i)=>`<i>${i+1}</i>`).join('');
   $('shade').classList.add('specView');$('details').setAttribute('aria-expanded','true');
   modal('specs',`${m.title} <em>${m.nick===m.trim?m.abbr:m.nick}</em>`,`
@@ -304,7 +328,7 @@
       <div class="boxLabel">In-game gearbox <b>${m.gears}-speed</b></div>
       <div class="gears" aria-hidden="true">${gearing}</div>
      </section>
-     <section><h3>Driving ratings <span>Out of 10</span></h3>${meters}</section>
+     <section><h3>Driving ratings <span>${m.custom?"Stock max 10":"Out of 10"}</span></h3>${meters}</section>
     </div>
     <div class="specFoot">Stability helps the car straighten out. Shocks soften bumps and landings. Off-road grip reduces speed loss on dirt.</div>`,
     m.year+'  /  '+m.make+'  /  '+m.abbr,hideModal);
@@ -364,7 +388,7 @@
   }
   if(key==='Escape'||key==='KeyP'){
    if(e.repeat)return;
-   if(popup==='settings'||popup==='specs'||popup==='list')hideModal();else if(state==='pause')resume();else if(state==='race')pause();else if(tab!=='garage')home('garage');
+   if(popup==='build'||popup==='settings'||popup==='specs'||popup==='list')hideModal();else if(state==='pause')resume();else if(state==='race')pause();else if(tab!=='garage')home('garage');
    return
   }
   if((state==='race'||state==='pause'||state==='done')&&key==='KeyR'&&!e.repeat){start(r.event.id);return}
@@ -394,7 +418,7 @@
   if(!r)return;
   if(state==='found'){drawLot();return}
   const style=r.yard?'drift yard':r.manual?'rally '+r.mode:r.trial?(r.ev?'sprint':'drift')+' trial':r.mode;
-  $('road').className=((r.fuji||r.coast||r.woods||r.snow)?'view daylight ':'view ' )+style+(touch?' touch':'')+(!r.yard&&(save.auto||r.rally||r.manual)?' auto':'')+(r.spur&&!r.yard?' spur':'');
+  $('road').className=((r.mode==='hill'||r.fuji||r.coast||r.woods||r.snow)?'view daylight ':'view ' )+style+(touch?' touch':'')+(!r.yard&&(save.auto||r.rally||r.manual)?' auto':'')+(r.spur&&!r.yard?' spur':'');
   document.querySelector('#tank b').textContent=r.ev?'EV':'N₂O';
   document.querySelector('[data-act=boost]').textContent=r.ev?'Boost':'N₂O';
   document.querySelector('[data-act=brake]').textContent=r.yard?'Brk / R':'Brake';
@@ -412,7 +436,7 @@
   }
   wake();Sound.reset();clear();hideModal();$('toast').hidden=true;
   if(document.activeElement?.blur)document.activeElement.blur();
-  state='race';r=new NS.Race(save.active,mode,venue.id);quality=1;slow=0;
+  state='race';r=new NS.Race(save.active,mode,venue.id,save);quality=1;slow=0;
   $('road').hidden=false;$('home').hidden=true;layout();run()
  }
  function run(){stopLoop();prevTime=performance.now();schedule()}
@@ -449,6 +473,9 @@
  function finish(){
   state='done';stopLoop();clear();Sound.mix(null);const result=NS.reward(save,r);persist();
   refreshAwards();
+  const pay=result.career;
+  const receipt=pay?ctrl('Credits earned','+'+num(pay.earned)+' CR')+ctrl('Balance',num(save.credits)+' CR')+
+   pay.cleared.map(ch=>'<p><em>Chapter '+(Career.chapters.indexOf(ch)+1)+' cleared</em> · '+ch.reward+(ch.car&&!pay.cars.includes(ch.car)?' (owned · +500 CR)':'')+'</p>').join(''):'';
   if(r.venue.secret){
    const e=r.event,now=r.value??r.t,medal=r.failed?0:NS.medal(e,now),pb=save.records[e.key];
    let body=r.failed?'<p>'+r.failed+'</p>':ctrl(e.mode==='stop'?'From center':e.mode==='tide'?'Schedule error':'Result',score(e.mode,now));
@@ -459,11 +486,14 @@
     body+=ctrl('Best lap ever',time(pb.lap))
    }
    if(r.beam!=null)body+=ctrl('Speed at beam',Math.round(r.beam)+' km/h');
+   if(r.penalty&&r.mode==='hill')body+=ctrl('Guardrails','+'+r.penalty+' s');
+   if(r.mode==='pursuit')body+=ctrl('Range / line score',Math.round(100*r.follow/r.t)+'% / '+Math.round(100*r.matched/r.t)+'%');
+   if(r.penalty&&r.mode==='pursuit')body+=ctrl('Contact','−'+r.penalty+' pts');
    if(r.penalty&&r.mode==='gym')body+=ctrl('Cone penalty',r.penalty+' s');
    if(medal<3)body+=ctrl(medals[medal+1],e.medals[medal]===Infinity?'Finish':score(e.mode,e.medals[medal]));
    if(result.awards?.length)body+='<p>Unlocked · '+result.awards.map(i=>models[i].nick).join(' + ')+'</p>';
    if(r.model.gold)body+='<p>Gold livery · '+r.model.gold+'</p>';
-   modal('results',medal?medals[medal]:r.failed?'Try again':'Trial complete',body+'<div class="actions"><button id="back" class="primary">Trials</button><button class="primary alt" id="again">Retry</button><button class="under" id="returnCar">Garage</button></div>',venue.name+' / '+e.label);
+   modal('results',medal?medals[medal]:r.failed?'Try again':'Trial complete',body+receipt+'<div class="actions"><button id="back" class="primary">Trials</button><button class="primary alt" id="again">Retry</button><button class="under" id="returnCar">Garage</button></div>',venue.name+' / '+e.label);
    $('back').onclick=()=>home('events');$('again').onclick=()=>start(e.id);$('returnCar').onclick=()=>home('garage');return
   }
   let eventScore=r.solo?r.points:r.t;
@@ -482,7 +512,10 @@
    stats+='<p><em>'+icon('key')+'  Key earned.</em> '+(picks.length>3?picks.length+' cars are ready to unlock in the garage.':'Unlock the '+options+' in the garage.')+'</p>'
   }else if(save.keys&&!r.rally)stats+='<p><em>'+save.keys+' '+(save.keys===1?'key':'keys')+' ready.</em> Visit the garage to unlock a car.</p>';
   if(!local)stats+='<p>Progress is available for this session only.</p>';
-  modal('results',head,stats+'<div class="actions"><button id="back" class="primary">Garage</button><button class="primary alt" id="again">Race again</button><button class="under" id="switch">Change event</button></div>',venue.name+' / '+r.event.label+' / '+r.model.nick);
+  const next=Career.chapters[save.chapter];
+  if(next)stats+='<button class="mission" id="nextCh"><b>Career '+(save.chapter+1)+' / 9</b><span>'+next.goal+' ›</span></button>';
+  modal('results',head,receipt+stats+'<div class="actions"><button id="back" class="primary">Garage</button><button class="primary alt" id="again">Race again</button><button class="under" id="switch">Change event</button></div>',venue.name+' / '+r.event.label+' / '+r.model.nick);
+  if(next)$('nextCh').onclick=()=>{venue=NS.venues.find(v=>v.id===next.venue);save.venue=venue.id;persist();home('events');start(next.run)};
   $('back').onclick=()=>home('garage');$('again').onclick=()=>start(r.event.id);$('switch').onclick=()=>home('events')
  }
  const show=(id,value)=>{const el=$(id);if(el.textContent!==String(value))el.textContent=value};
@@ -496,14 +529,17 @@
   const pass=venue.id==='summit'&&!r.drag;
   const altitude=Math.round(r.route.height(r.s)*(save.mph?3.28084:1));
   const pin=r.yard?-1:r.route.hairpins?.findIndex(([a,b])=>r.s>=a-90&&r.s<=b);
-  const lookout=pin>=0?(r.route.hairpins[pin][2]<0?'Left ':'Right ')+'hairpin '+(pin+1)+' / '+r.route.hairpins.length:segment;
+  const lookout=pin>=0&&r.mode!=='hill'?(r.route.hairpins[pin][2]<0?'Left ':'Right ')+'hairpin '+(pin+1)+' / '+r.route.hairpins.length:segment;
   show('pace',r.rally&&r.t>=0?r.pace():'');
   show('gateStatus',r.rally?time(Math.max(0,r.t-r.lastSplit))+' LAP':r.desert?(r.spur?'Oasis Fuel':r.drag?'Salt Flats':venue.district(r.s)):r.woods?(r.spur?'Mill 22':r.drag?'Logging straight':venue.district(r.s)):r.coast?NS.venues.find(v=>v.id==='shore').district(r.s):r.fuji?num(altitude)+(save.mph?' ft':' m')+' ALT':r.event.apex?r.bonuses+' blue  /  '+r.hits+' hits':r.garage?r.clean+' / '+r.event.gates.length+' clean':pass?Math.round((r.route.height(r.s)-r.route.height(r.target))*(save.mph?3.28084:1))+(save.mph?' ft':' m')+' drop left':'');
   show('progressText',r.yard?segment:lookout+'  /  '+Math.floor(r.s/r.target*100)+'%');
   if(r.snow&&!r.yard)show('gateStatus',r.route.ice(r.s)?'ICE':r.route.ice(r.s+38)?'Ice ahead':'Packed snow');
   if(r.yard)show('gateStatus',r.spur?'':r.mode==='gym'?'+'+r.penalty+' s':'Drops');
   if(r.mode==='tide')show('gateStatus',(Trials.sand(r.s)?'Sand':'Road')+' · +'+r.penalty.toFixed(1)+' s');
-  if(r.mode==='pursuit')show('gateStatus','Stay 6–'+r.event.goal+' m back');
+  if(r.mode==='pursuit'){
+   show('gateStatus','6–'+r.event.goal+' m · '+Math.max(0,Math.round((60*r.follow+40*r.matched)/Math.max(.01,r.t))-r.penalty)+' pts')
+  }
+  if(r.mode==='hill')show('gateStatus',num(altitude)+(save.mph?' ft':' m')+' · +'+Math.round(r.route.grade(r.s)*100)+'%');
   $('travel').style.width=(r.s/r.target*100)+'%';
   show('speed',Math.round(r.v*(save.mph?2.236936:3.6)));show('gear',r.gear);
   const green=r.rpm>=.82&&r.rpm<=.96,shift=(r.drag||r.rally||r.manual)&&r.gear<r.model.gears&&r.t>=0;
@@ -539,7 +575,20 @@
   }
   if(r.mode==='hill'||r.mode==='tide'){
    const g=r.checks.find(g=>!g.passed);
-   if(g&&r.t>=.74&&r.noteUntil<=r.t)hint=Math.ceil(g.s-r.s)+' m · '+(r.mode==='hill'?'Deadline ':'Arrive in ')+(g.due-r.t).toFixed(1)+' s'
+   if(g&&r.t>=.74&&r.noteUntil<=r.t)hint=Math.ceil(g.s-r.s)+' m · '+(r.mode==='hill'?'Deadline ':'Arrive in ')+(g.due-r.t-(r.mode==='hill'?r.penalty:0)).toFixed(1)+' s'
+  }
+  if(r.mode==='pursuit'&&r.t>=.74&&!hint){
+   const gap=r.ai[0].s-r.s;
+   hint=gap<6?'Ease off':!r.inRange?'Close the gap':r.onLine?'In sync':r.offset<0?'Match line · left':'Match line · right'
+  }
+  if(r.mode==='hill'){
+   const turn=r.route.hairpins.find(([a,b])=>a<r.target&&r.s>a-106&&r.s<b-16);
+   if(turn&&r.t>0){
+    const [a,b,t]=turn,entry=Math.max(0,a-r.s);
+    show('pace',(t<0?'Left':'Right')+' · 2nd'+(entry?' · '+Math.ceil(entry)+' m':''));
+    if(r.v*r.v>650+entry*27)hint='Brake for hairpin';
+    else if(r.lowGear)hint=touch?'Tap − to downshift':'Q · Downshift'
+   }
   }
   if(r.mode==='frost'&&r.t>=.74&&!hint){
    const g=r.checks.find(g=>!g.passed);if(g)hint='Drift '+(g.side===1?'right':'left')+' · '+Math.ceil(g.s-r.s)+' m'

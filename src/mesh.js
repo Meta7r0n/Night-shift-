@@ -34,7 +34,10 @@ const Coachwork=(()=>{
   return {L,w:B/2,H,base,rz,R,bottom,belt,tip,heel,tail,header,cowl,tuck,
    fz:rz+base,g:id===34?0:[26,27,28,30,33,35,39].includes(id)?1:([32,37,41].includes(id)?5:2),family:id,drop:0}
  }
- function build(id,level=2){
+ function build(id,level=2,custom){
+  const {rim,wing,exhaust=0,decal}=custom||{};
+  const rallyRim=rim==='rally',meshRim=rim==='mesh',darkRim=rim==='black';
+  const fitted=rallyRim||meshRim||darkRim;
   const plan=id>=25?undergroundPlan(id):id===24?{L:4.56,w:1.015,H:1.73,rz:.96,fz:3.56,R:.395,base:2.6,g:2,drop:0,bottom:.235,family:24}:catalog.get(id);
   const {L,w,rz,fz,H,R,base,g,drop,bottom,section}=plan;
   const old=g<2,round=g===3,modern=g===5,edition=(id>=6&&id<=9)||(id>=18&&id<=21);
@@ -1030,6 +1033,31 @@ const Coachwork=(()=>{
      bead(id===18?amber:plate,t=>{let z=mix(start,finish,t);return side(s,z,y(z)-.025,.021)},28,.008)
     }
    }
+   if(decal==='number'){
+    // Apply the roundel and digits to the curved doors, depth tested like
+    // the paint. Reverse the local writing axis on the opposite door.
+    const panel=(x,y,offset)=>side(s,(start+finish)*.5+s*(x+.205*y),.554+y,offset);
+    patch((u,v,i,j)=>[carbon,plate,stripe][j]??plate,levels(36,22,13),7,(u,v,i,j)=>{
+     const r=[.236,.222,.204,.19,.146,.094,.047,0][j];
+     return panel(r*cos(u*tau),r*sin(u*tau),.022)
+    },true);
+    patch(black,levels(20,16,10),1,(u,v)=>{
+     const k=t=>Math.sign(t)*abs(t)**.57;
+     return panel(-.065+k(cos(u*tau))*(.064-.041*v),k(sin(u*tau))*(.113-.039*v),.031)
+    },true);
+    patch(black,5,1,(u,v)=>panel(.016+.122*u,.112-.042*v,.031));
+    patch(black,1,6,(u,v)=>panel(.012+.048*u+.082*v,.185*v-.112,.031))
+   }else if(decal==='works'){
+    const run=finish-start;
+    patch((u,v,i,j)=>[carbon,stripe,plate][j],levels(30,18,9),3,(u,v,i,j)=>
+     side(s,start+.011+u*(run-.022),bottom+.034+[0,.06,.116,.136][j],.038));
+    for(let j=0;j<3;j++){
+     patch([carbon,stripe,plate][j],4,8,(u,v)=>{
+      const z=start+run*(.032+.069*j+.057*u+.19*v);
+      return side(s,z,bottom+.173+v*(.478-.076*j),.022)
+     })
+    }
+   }
    if(id===20||id===21){
     // Full-depth racing stripes follow the rocker and both fenders.
     patch((u,v)=>v>.77?white:v>.4?stripe:plate,32,5,(u,v)=>side(s,mix(start+.006,finish-.006,u),bottom+.055+v*.067,.041));
@@ -1159,7 +1187,7 @@ const Coachwork=(()=>{
   function wheels(){
   const tireEdge=w-(id===24?.005:prince||id===15||id===19||id===22?.037:id===21?.016:old?.024:edition?.01:modern?.017:.019);
   for(let s of [-1,1])for(let axle of [rz,fz]){
-   const rimRatio=id===29||id===31||id===36?.725:id===24?.59:gc?.702:id===21?.739:prince?.565:old?.613:modern?.744:edition?.75:g===2?.671:round?.684:.722;
+   const rimRatio=rallyRim?.66:meshRim?.716:darkRim?.743:id===29||id===31||id===36?.725:id===24?.59:gc?.702:id===21?.739:prince?.565:old?.613:modern?.744:edition?.75:g===2?.671:round?.684:.722;
    const p=R*rimRatio,D=tireEdge-(id===0&&axle===fz?.035:id===8&&axle===rz?.015:0);
    function lathe(mat,profile,segs=n){
     patch(mat,segs,profile.length-1,(u,v,i,j)=>{
@@ -1169,8 +1197,8 @@ const Coachwork=(()=>{
    lathe(tyre,[[.008,-.21],[R-.033,modern?-.277:-.235],[R-.006,modern?-.254:-.209],[R,-.163],[R,-.051],[R-.008,-.021],[R-.031,-.003],[p+.026,.001],[p+.009,-.006],[p,-.009]]);
    lathe(black,[[p,-.009],[p,-.18],[.002,-.172]]);
    commit();
-   const wheelMat=id===41||id===36?carbon:id===31||id===38?M.gold:id===29||id===40||id===26?plate:id===24?plate:gc?M.gold:id===20?plate:old?alloy:id===9?carbon:id===8?steel:edition?alloy:g===4?dish:alloy;
-   lathe(gc?M.gold:old||g===2||id===7?steel:alloy,[[p+.008,-.006],[p-.001,.004],[p-.011,.005],[p-.018,-.004],[p-.02,-.065]]);
+   const wheelMat=rallyRim?plate:meshRim?M.gold:darkRim?carbon:id===41||id===36?carbon:id===31||id===38?M.gold:id===29||id===40||id===26?plate:id===24?plate:gc?M.gold:id===20?plate:old?alloy:id===9?carbon:id===8?steel:edition?alloy:g===4?dish:alloy;
+   lathe(darkRim?carbon:rallyRim?plate:meshRim?steel:gc?M.gold:old||g===2||id===7?steel:alloy,[[p+.008,-.006],[p-.001,.004],[p-.011,.005],[p-.018,-.004],[p-.02,-.065]]);
    if(hi)for(let [r,off] of [[R-.078,-.001],[R-.053,-.001],[R-.005,-.059],[R-.005,-.161]])lathe(trim,[[r,off],[r+.005,off+.001]]);
    if(mid){
     lathe(trim,[[p*.83,-.08],[p*.818,-.071],[p*.248,-.071]],hi?32:16);
@@ -1186,26 +1214,31 @@ const Coachwork=(()=>{
      })
     }
    }
-   const spokes=id===25?5:id===36?7:id===41?12:id===29||id===31?10:id===38?5:gc?10:id===20?5:id===18||id===13?14:old?8:modern?10:g===4||edition?6:5;
+   const spokes=rallyRim?6:meshRim?16:darkRim?5:id===25?5:id===36?7:id===41?12:id===29||id===31?10:id===38?5:gc?10:id===20?5:id===18||id===13?14:old?8:modern?10:g===4||edition?6:5;
    for(let j=0;j<spokes;j++){
-    const ang=j*tau/spokes,slender=modern||id===8,wd=id===31||id===29?.0125:id===41?.012:id===26?.017:id===24?.035:gc?.012:id===18||id===13?.011:old?.021:slender?.016:.024;
+    // Pair interlaced bronze spokes across a common hub. Rally wheels
+    // have short, broad straight spokes and the black set sweeps back.
+    const ang=meshRim?(j>>1)*tau/8:j*tau/spokes,slender=modern||id===8;
+    const wd=rallyRim?.033:meshRim?.009:darkRim?.029:id===31||id===29?.0125:id===41?.012:id===26?.017:id===24?.035:gc?.012:id===18||id===13?.011:old?.021:slender?.016:.024;
     const rotate=(r,offset,t)=>[s*(D+offset),R+r*cos(ang)-sin(ang)*t,axle+r*sin(ang)+cos(ang)*t];
-    patch(wheelMat,hi?5:2,mid?5:2,(u,v,i)=>{
+    const face=rallyRim&&hi?(u=>u<.25||u>.75?dish:plate):wheelMat;
+    patch(face,hi?5:2,mid?5:2,(u,v,i)=>{
      const width=wd*(1+.36*Math.pow(abs(v-.56)*2,3)+.28*(1-v));
      let edge=hi?[[-1,-.059],[-1,-.004],[-.81,0],[.81,0],[1,-.004],[1,-.059]][i]:[[ -1,-.036],[0,0],[1,-.036]][i];
-     return rotate(mix(p*.14,p-.013,v),edge[1]-.047*(1-v)*(1-v)-.013*v+.014*sin(v*PI),edge[0]*width+(modern?.019:g===2?.003:.008)*sin(v*PI))
+     const bend=meshRim?(j%2?1:-1)*v*p*.435:rallyRim?0:(darkRim?.033:modern?.019:g===2?.003:.008)*sin(v*PI);
+     return rotate(mix(p*.14,p-(meshRim?.031:.013),v),edge[1]-.047*(1-v)*(1-v)-.013*v+.014*sin(v*PI),edge[0]*width+bend)
     })
    }
-   lathe(wheelMat,[[.063,-.056],[.061,-.029],[.045,-.024],[.017,-.028]],mid?18:8);
+   lathe(rallyRim?alloy:wheelMat,[[.063,-.056],[.061,-.029],[.045,-.024],[.017,-.028]],mid?18:8);
    lathe(carbon,[[.028,-.023],[.001,-.022]],mid?13:7);
    if(hi){
-    lathe(steel,[[p*.963,id===24?.005:.006],[p*.941,.005]],40);
+    lathe(darkRim?trim:steel,[[p*.963,id===24?.005:.006],[p*.941,.005]],40);
     lathe(steel,[[.03,-.02],[.027,-.02]],24);
     for(let j=0;j<(old?4:5);j++){
     const ang=j*tau/(old?4:5);lens(steel,s*(D-.025),R+.041*cos(ang),axle+.041*sin(ang),.009,.009,.009,6)
     }
    }
-   if(prince||id===15||id===19||id===22||id===34||id===27){
+   if(!fitted&&(prince||id===15||id===19||id===22||id===34||id===27)){
     // Stamped caps, with a whitewall on the two-tone Prince.
     if(id===10)lathe(plate,[[p+.012,.002],[p+.059,.005],[p+.069,.003]]);
     lathe(steel,[[.001,.019],[p*.21,.024],[p*.34,.022],[p*.69,.013],[p*.75,.001],[p*.82,-.002],[p*.91,.007]]);
@@ -1675,7 +1708,20 @@ const Coachwork=(()=>{
      if(g===4||id===7)for(let j=0;j<2;j++)box(carbon,s*(.207+.165*j),.203-drop,.117,.018,.079,.211,.005)
     }
    }
-   if(s===-1||modern){
+   if(exhaust){
+    // Keep the outlets and boost flame origins on the same axes.
+    const quad=exhaust===3,r=quad?.063:exhaust===2?.083:.091;
+    if(s<0||exhaust>1)for(let j=0;j<(quad?2:1);j++){
+     const x=s*w*(quad?.543+j*.209:.632),y=Math.max(bottom+r*.71,modern?.298:.228);
+     const z=quad?.003:.013;
+     if(!j)box(trim,s*w*.632,y+.023,.309,quad?.329:.211,.157,.369,hi?.023:0);
+     patch(quad?carbon:alloy,n,1,(u,v)=>[x+cos(u*tau)*r,y+sin(u*tau)*r,z+v*.305],true);
+     ring(quad?opal:steel,x,y,z,r,r,1,.84);
+     ring(quad?M.gold:alloy,x,y,z+.001,r,r,.845,.771);
+     ring(black,x,y,z+.002,r,r,.777,0);
+     pipes.push([x,y,z-.015])
+    }
+   }else if(s===-1||modern){
     const count=prince||id===22?1:modern||old||plan.family===15?2:1;
     for(let i=0;i<count;i++){
      let x=s*((modern?.535:old?.493:.585)+i*(modern?.167:.109));
@@ -1736,13 +1782,37 @@ const Coachwork=(()=>{
     return [s*(x+k(cos(tau*u))*dx*v),y-drop,z+k(sin(tau*u))*dz*v]
    },true)
   }
-  if(id===15||id===19){
+  if(wing==='gt'){
+   // The van has a roof mounting point in place of a boot lid.
+   const height=wagon?H+.083:Math.min(H-.09,back+.33),span=w*.975;
+   for(const s of [-1,1]){
+    const x=w*.53,baseZ=wagon?.499:.249;
+    stand(carbon,s,[[x,wagon?H-.085:back-.041,baseZ,.049,.101],
+     [x,height-.072,.212,.021,.042],[x,height+.009,.16,.025,.096]]);
+    box(carbon,s*span,height+.022,.21,.024,.157,.345,hi?.011:0,
+     (x,y,z)=>[x,y-.17*(z-.21),z-.37*(y-height)]);
+    box(stripe,s*(span+.013),height+.043,.238,.005,.022,.209,0,
+     (x,y,z)=>[x,y-.17*(z-.21),z])
+   }
+   foil(carbon,span,.151,.262,height,.016,.062,.049,.057);
+   foil(paint,span,.079,.087,height+.062,.016,.062,.026,.028)
+  }else if(wing==='lip'){
+   if(wagon)foil(carbon,w*.772,.359,.292,H-.049,.006,.019,.05,.082);
+   else{
+    // Follow the car's actual rear crown, including its rounded corners.
+    const lip=[[.04,-.02],[.013,.033],[.004,.099],[.035,.096],[.083,.061],[.203,-.003]];
+    patch((u,v,i,j)=>j===2?carbon:paint,levels(32,20,12),lip.length-1,(u,v,i,j)=>{
+     const t=(u*2-1)*.915,[z,y]=lip[j];
+     return [t*upperWidth(capZ(false,t)),capHeight(false,t)+y*(1-.49*t**6),capZ(false,t)+z]
+    })
+   }
+  }else if(id===15||id===19){
    const lift=id===19?.094:.041;
    for(const s of [-1,1])stand(paint,s,[[.664,.887,.234,.058,.124],[.673,.929+lift,.193,.057,.08]]);
    foil(paint,.728,.172,.171,.923+lift-drop,.004,.036,.052,.025)
   }
   if(id===21)foil(carbon,.679,.333,.238,H-.061,.008,.043,.04,.052);
-  if(id===6||id===1){
+  if((!wing||wing==='stock')&&(id===6||id===1)){
    // Kenmeri ducktail and the small secondary boot lip on the Nismo.
    let span=g===1?.771:.753;
    patch(g===1?paint:carbon,levels(25,16,10),6,(u,v,i,j)=>{
@@ -1759,7 +1829,7 @@ const Coachwork=(()=>{
    foil(paint,.691,.265,.198,.965,.01,.047,.054,.021);
    foil(paint,.733,.161,.204,1.172,.007,.024,.044,.025);
    box(lamp,0,.971,.161,.416,.021,.015,.004)
-  }else if(!old&&!vintageBody){
+  }else if((!wing||wing==='stock')&&!old&&!vintageBody){
    const h=id===20?1.081:[0,0,1.057,1.178,1.207,1.207,1.057,1.181,1.205,1.269][id];
    const span=id===20?.808:[0,0,.774,.784,.797,.81,.774,.823,.825,.902][id];
    const root=g===2?.198:g===4?.153:round?.178:id===9?.116:.219;

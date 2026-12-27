@@ -14,7 +14,7 @@ const Trials=(()=>{
   const {mode,goal,tier,length}=r.event;
   r.ai=[];r.x=0;r.place=1;
   if(mode==='pursuit'){
-   r.ai=[{s:14,x:0,yaw:0,id:[2,4,8,9][tier-1],v:0,i:0}];r.follow=0
+   r.ai=[{s:17,x:0,yaw:0,id:[2,4,8,9][tier-1],v:0,i:0}];r.follow=0;r.matched=0
   }
   if(mode==='market'||mode==='gym')openLot(r,false);
   if(mode==='frost'){
@@ -110,12 +110,27 @@ const Trials=(()=>{
   }
  }
  function lead(r,dt){
-  const a=r.ai[0],bend=r.route.curve(a.s+24);
-  const pace=32+r.event.tier*2.2+Math.sin(a.s*.026)*r.event.tier*1.9-680*Math.abs(bend);
-  a.v+=clamp((pace-a.v)*1.4,-9,Math.max(1,8.7-a.v*.092))*dt;
-  a.s+=a.v*dt;a.x=1.4*Math.sin(a.s*.022);a.yaw=bend*5;
+  const a=r.ai[0],tier=r.event.tier,curve=r.route.curve;
+  const gapBefore=a.s-r.s,center=r.event.goal*.54;
+  // Look through Fuji's hairpins. Give the player room to recover after
+  // clipping a wall without parking the lead car whenever the gap grows.
+  const bend=Math.max(...[6,28,51].map(d=>Math.abs(curve(a.s+d))));
+  const pace=Math.min(57+4*tier,Math.sqrt(30/Math.max(.004,bend)));
+  const target=clamp(pace+(center-gapBefore)*.65,15,79);
+  a.brake=a.v>target+1;
+  a.v+=clamp((target-a.v)*1.65,-14,Math.max(2,10.7-a.v*.113))*dt;
+  a.s+=a.v*dt;
+  const line=s=>(1+.2*tier)*Math.sin(s*.011)*(.95-Math.min(.8,Math.abs(curve(s))*30));
+  a.x=line(a.s);a.yaw=curve(a.s)*3+(line(a.s+1)-a.x);
   const gap=a.s-r.s;
-  if(gap>=6&&gap<=r.event.goal)r.follow+=dt;
+  r.inRange=gap>=6&&gap<=r.event.goal;
+  r.offset=line(r.s)-r.x;
+  const tolerance=2.16-.22*tier;
+  r.onLine=Math.abs(r.offset)<tolerance;
+  if(r.inRange){
+   r.follow+=dt;
+   r.matched+=dt*clamp(1+(tolerance-Math.abs(r.offset))/1.65,0,1)
+  }
   if(Math.abs(gap)<4.3&&Math.abs(r.x-a.x)<1.95&&r.cd<=0){
    r.penalty+=5;r.contact(r.x>a.x?-1:1,.42);r.message('Contact · −5',1)
   }
@@ -137,15 +152,17 @@ const Trials=(()=>{
   }
   for(const g of r.checks)if(!g.passed&&r.s>=g.s){
    g.passed=true;
-   const delta=r.t-(r.s-g.s)/Math.max(1,r.v)-g.due;
+   const delta=r.t+(r.mode==='hill'?r.penalty:0)-(r.s-g.s)/Math.max(1,r.v)-g.due;
    if(r.mode==='tide'){r.penalty+=Math.abs(delta);r.message(Math.abs(delta).toFixed(1)+' s '+(delta<0?'early':'late'),1.1)}
+   if(r.mode==='hill'&&delta<=0)r.message('Split '+(r.clean+1)+' · '+(-delta).toFixed(1)+' s ahead',1.1);
    if(r.mode==='hill'&&delta>0){r.failed='Missed split '+(r.clean+1);r.done=true;return}
    if(r.mode==='frost'&&(Math.abs(r.x-g.x)>3.1||r.slide*g.side<.2)){r.message('Missed drift gate',.85);continue}
    r.clean++;r.cues.push('beep')
   }
   if(r.s>=r.target){
+   if(r.mode==='hill')r.value=r.t+r.penalty-(r.s-r.target)/r.v;
    if(r.mode==='tide')r.value=r.penalty;
-   if(r.mode==='pursuit')r.value=Math.max(0,Math.round(100*r.follow/r.t)-r.penalty);
+   if(r.mode==='pursuit')r.value=Math.max(0,Math.round((60*r.follow+40*r.matched)/r.t)-r.penalty);
    if(r.mode==='frost')r.value=r.clean
   }
  }

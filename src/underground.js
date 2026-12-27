@@ -55,7 +55,16 @@ const Underground=(()=>{
    tide:['Boardwalk','Low Tide','Rip Current','High Water'],
    frost:['First Tracks','Ice Shelf','Whiteout','Cold Snap']
   };
-  const climb=road(3640,[[116,268,-1.68],[304,488,.85],[528,652,-.73],[680,800,1.78],[832,1020,-1.59],[1080,1200,.8],[1232,1400,-1.21],[1472,1640,1.63],[1880,2010,-1.49],[2040,2160,.87],[2220,2350,1.11],[2380,2520,-1.66],[2550,2690,1.41],[2720,2840,-.91],[2870,3000,.8],[3050,3240,-1.77],[3300,3480,.95]],s=>.04*s+2*Math.sin(s*.012));
+  // Alternating switchbacks separated by short shelves. Gradient is the
+  // derivative of the road elevation, shared by gravity and the pace display.
+  const bends=[[108,265,-.9],[312,434,2.43],[526,667,-2.55],[719,825,.84],
+   [881,1001,2.56],[1090,1208,-2.66],[1240,1385,.66],
+   [1570,1684,-2.56],[1746,1857,2.65],[1900,2030,-.81],[2065,2175,-2.53],[2244,2350,2.64],
+   [2410,2526,-2.68],[2564,2662,2.59],[2740,2908,-1.18],[2960,3066,2.7],
+   [3120,3220,-2.74],[3288,3396,2.6],[3440,3540,-2.57]];
+  const climb=road(3640,bends,s=>620+.127*s+4.5*(1-Math.cos(s*.014))+1.08*Math.sin(s*.038));
+  climb.grade=s=>.127+.063*Math.sin(s*.014)+.04104*Math.cos(s*.038);
+  climb.hairpins=bends.filter(([a,b,t])=>Math.abs(t)>2);
   for(const site of sites){
    const {origin,id,car,start,end,title}=site,base=v(origin);
    Object.assign(base,{site,rewardCar:car,trials:id});
@@ -79,15 +88,15 @@ const Underground=(()=>{
      medals=[Infinity,box*.31,box*.12];meta=goal+' km/h · '+box+' m box';
      copy='Shift up, clear the beam at speed and brake to a stop at the center stripe.'
     }else if(id==='hill'){
-     route=climb;length=[840,1536,2376,3640][i];goal=[44,67,92,135][i];medals=[goal,goal*.88,goal*.75];meta='Q / E · '+Math.round(length*.04)+' m up';
-     copy='Shift manually. Beat the split deadlines on the way up Cedar Ridge.'
+     route=climb;length=[840,1536,2376,3640][i];goal=[38,59,88,126][i];medals=[goal,[30,50,77,116][i],[25,43,68,106][i]];meta='Q / E · +'+Math.round(climb.height(length)-620)+' m';
+     copy='Brake before each hairpin. Drop a gear for the steep exit and beat every split. Walls add 2.5 s.'
     }else if(id==='market'||id==='gym'){
      goal=(id==='market'?4:5)+i;meta=id==='market'?goal+' drops':goal+' gates';
      const g=(id==='market'?[32,38,43,50]:[21,28,36,40])[i];medals=[Infinity,g*1.5,g];
      copy=id==='market'?'Collect every pink drop in any order. Return to the depot.':'Follow numbered gates. Avoid cones (+2 s) and stop in the bay.'
     }else if(id==='pursuit'){
-     length=[850,1460,2260,3220][i];goal=[32,27,23,19][i];meta='Gap 6–'+goal+' m';
-     medals=[18+i*4,45+i*4,70+i*3];copy='Hold the gap behind the lead car. Contact costs five points.'
+     length=[850,1460,2260,3220][i];goal=[42,36,31,26][i];meta='Gap 6–'+goal+' m';
+     medals=[35+i*4,62+i*4,86];copy='Hold gas. Match the gap (60 pts) and line (40 pts). Contact costs 5.'
     }else if(id==='tide'){
      goal=[26,29,31,33][i];meta='4 time checks';medals=[Infinity,14-i*1.5,6-i*.6];
      copy='Cross each gate on schedule. Early and late seconds add up. Sand slows you down.'
@@ -105,19 +114,20 @@ const Underground=(()=>{
   })})
  }
  const medal=(e,n)=>!e.medals||!Number.isFinite(n)?0:e.medals.filter(t=>e.high?n>=t:n<=t).length;
+ const rank=(save,e)=>Math.max(save.legacyTrials?.[e.key]?.medal||0,medal(e,save.records[e.key]?.value));
  function progress(save,venues){
   const awards=[],liveries=save.liveries??=[],add=id=>{if(!save.owned.includes(id)){save.owned.push(id);awards.push(id)}};
   let cleared=0;
   for(const s of sites){
    if(!save.owned.includes(s.car))continue;
-   const rank=Math.min(...venues.find(v=>v.id===s.id).events.map(e=>medal(e,save.records[e.key]?.value)));
-   if(rank)cleared++;
-   if(rank>=2)add(s.prize);
-   if(rank===3&&!liveries.includes(s.car))liveries.push(s.car)
+   const best=Math.min(...venues.find(v=>v.id===s.id).events.map(e=>rank(save,e)));
+   if(best)cleared++;
+   if(best>=2)add(s.prize);
+   if(best===3&&!liveries.includes(s.car))liveries.push(s.car)
   }
   if(cleared===sites.length)add(41);
   return {cleared,awards}
  }
- return {cars,sites,add,medal,progress}
+ return {cars,sites,add,medal,rank,progress}
 })();
 if(typeof module!=='undefined')module.exports=Underground;
