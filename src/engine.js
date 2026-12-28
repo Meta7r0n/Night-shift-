@@ -100,6 +100,8 @@ const NS=(()=>{
   return {record,key,career,...U.progress(save,venues)}
  }
  const blank=()=>({credits:1200,builds:{},chapter:0,owned:[2],active:2,keys:0,records:{},wins:{},finishes:0,mph:false,auto:true,audio:true,cam:0,music:true});
+ const nao={name:'Nao',car:7},sol={name:'Sol',car:0},june={name:'June',car:8};
+ const league={summit:nao,fuji:sol,shore:june,woods:nao,desert:sol,denver:june};
  class Race{
   constructor(id,eventId,venueId='bay',save=null){
    this.venue=venues.find(v=>v.id===venueId);
@@ -121,6 +123,13 @@ const NS=(()=>{
    this.done=false;this.note='';this.noteUntil=-1;this.count=4;this.cues=[];this.perfect=0;
    const opponents=models.filter(m=>!m.secret&&m.id!==id).sort((a,b)=>Math.abs(a.year-this.model.year)-Math.abs(b.year-this.model.year)).map(m=>m.id);
    this.ai=opponents.slice(0,this.solo||this.rally?0:this.drag||this.fuji?1:3).map((car,i)=>({s:i?7:0,x:i===1?-2.25:2.25,v:0,id:car,i}));
+   const driver=this.event.loop&&league[venueId];
+   if(driver){
+    this.rival=this.ai[this.fuji?0:1];
+    const other=this.ai.find(a=>a.id===driver.car);
+    if(other)other.id=this.rival.id;
+    Object.assign(this.rival,{name:driver.name,id:driver.car})
+   }
    this.place=this.solo?1:1+this.ai.filter(a=>a.s>0).length;
    this.limits=this.trophy?[16,26,36,47,59,72]:this.rally?[14,23,32,42,54]:(this.model.gears===6?[20,31,44,57,70,80]:[21,34,48,62,75]).map(n=>n*this.model.vmax/(this.model.gears===6?78:72))
    if(this.event.afterHours){
@@ -267,7 +276,10 @@ const NS=(()=>{
      const pace=this.event.loop?
       Math.max(this.snow?23:29,(this.snow?[38,41,35][i]:this.fuji?54:[56,61,52][i])-Math.abs(bend)*(this.snow?655:1220)):
       this.fuji?Math.max(26,57-Math.abs(bend)*1250):[58,64,55][i]+3.2*Math.sin(a.s*.008+i*1.2)-Math.abs(bend)*1460;
-     a.v+=dt*clamp((pace-a.v)*1.3,-10,8.85+i*.14-a.v*.08);
+     // Nao holds speed in turns, Sol pushes on straights, June saves the last lap.
+     const push=a!==this.rival?0:a.name==='Nao'?Math.min(1.6,Math.abs(bend)*120):
+      a.name==='Sol'?(Math.abs(bend)<.001?2:0):a.s>=2*this.route.lap?2:0;
+     a.v+=dt*clamp((pace+push-a.v)*1.3,-10,8.85+i*.14-a.v*.08);
      lane=(i===1?-1:1)*(2.48+1.1*Math.sin(.011*a.s+2*i))+bend*95;
      if(this.fuji)lane=clamp(1.2+1.3*Math.sin(.017*a.s)+bend*80,-3.35,3.35);
      if(i===2&&a.s>350)lane=4.38+Math.sin(a.s*.015)*.7;
@@ -449,6 +461,6 @@ const NS=(()=>{
   race.setControls(prefs);
   return race
  }
- return {demoCars,demoRoutes,testDrive,Career:C,migrate,rank:U.rank,progress:save=>U.progress(save,venues),medal:U.medal,sites:U.sites,Race,discover,impreza,time,clamp,damp,mix,curve,heading,at,height,models,lineage,editions,events,venues,blank,reward,prerequisite,reachable,unlock}
+ return {league,demoCars,demoRoutes,testDrive,Career:C,migrate,rank:U.rank,progress:save=>U.progress(save,venues),medal:U.medal,sites:U.sites,Race,discover,impreza,time,clamp,damp,mix,curve,heading,at,height,models,lineage,editions,events,venues,blank,reward,prerequisite,reachable,unlock}
 })();
 if(typeof module!=='undefined')module.exports=NS;

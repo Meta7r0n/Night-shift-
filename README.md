@@ -1,4 +1,4 @@
-# Nightshift GT-R · v2.5 · First Sailing
+# Nightshift GT-R · v2.6 · Night League
 
 The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 80 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
@@ -70,7 +70,15 @@ Start with **Powder Run**. Brake before the ice warning, start the slide on pack
 
 ## Career and Workshop
 
-Choose **Career** or **Race → World map** for the opening three chapters. Nine still scenes follow Mika, Ren and Aya through Bayside, Midtown and Pier 9. New dialogue unlocks at the start, halfway point and end of each chapter. Select **Continue story** from results or return to Career. Press Enter or tap Next to advance, Esc to skip. Replay unlocked scenes from each territory. Summit through Denver have full race requirements with story scenes reserved for the next phase.
+Choose **Career** or **Race → World map** to follow the Night League from Bayside to Denver. All nine territories have scenes on entry, halfway through the card and after the last required win. Choose **Continue story** from results or return to Career to catch up. Enter advances dialogue. Escape skips the current scene. Completed and skipped scenes save per driver and can be replayed from their territory. V2.5 saves keep their first nine scene flags. Denver offers a separate **Replay finale** button after all 40 events clear.
+
+| Circuit rivals | Car | Driving style |
+| --- | --- | --- |
+| Nao at Summit and Redwoods | R33 400R | Carries speed through corners |
+| Sol at Fuji and Mojave | Hakosuka | Accelerates on straights |
+| June at Shonan and Denver | R34 Z-tune | Pushes on the third lap |
+
+The HUD shows the named driver's distance from you. Win against the whole field for the stamp. The championship recap tracks Pier 9 golds and discoveries separately.
 
 Win every street race and meet every drift, clock and circuit target. Each region has four required events except Pier 9, which has eight. Quick Race stays open and its wins count. Secret trials remain optional. The first incomplete territory sets your story position. V2.4 drivers retain earned credits, cars and workshop tiers even if they have races to revisit. An earlier chapter reward cannot pay twice.
 

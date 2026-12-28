@@ -15,10 +15,23 @@ for(const [i,v] of areas.entries()){
   s.wins[e.key]=1
  }
  C.settle(s);
- if(i<3)assert.equal(Story.available(s).length,Math.min(9,4+i*3))
+ assert.equal(Story.available(s).length,Math.min(27,4+i*3))
 }
 assert.equal(C.completion(s),100);
-s.scenes=511;assert.deepEqual(Story.pending(s),[]);
+s.scenes=511;assert.deepEqual(Story.pending(s),Array.from({length:18},(_,i)=>i+9));
+s.scenes=2**27-1;assert.deepEqual(Story.pending(s),[]);
+assert.equal(S.parse(JSON.stringify({format:'nightshift-driver',version:1,driver:S.driver('Test',s)})).save.scenes,s.scenes);
+for(const [n,[title,time,id,pos]] of Story.scenes.entries()){
+ const v=areas[Math.floor(n/3)],e=v.events.find(e=>e.id===id);
+ assert.ok(e&&pos>=0&&pos<e.length,title)
+}
+for(const id of Object.keys(NS.league)){
+ for(const m of NS.models){
+  const r=new NS.Race(m.id,'loop',id);
+  assert.ok(r.ai.includes(r.rival));assert.equal(r.rival.id,NS.league[id].car);
+  assert.equal(new Set(r.ai.map(a=>a.id)).size,r.ai.length)
+ }
+}
 delete s.wins['pier/needle'];const bal=s.credits;
 NS.migrate(s);assert.equal(C.stage(s),2);assert.equal(s.chapter,9);
 s.wins['pier/needle']=1;C.settle(s);assert.equal(s.credits,bal);

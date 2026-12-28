@@ -243,8 +243,10 @@
  }
  function film(ids,area){
   Story.play(ids,save,modal,()=>{
-   for(const n of ids)save.scenes=(save.scenes||0)|(1<<n);
-   persist();$('shade').classList.remove('cinema');atlas(area)
+   $('shade').classList.remove('cinema');atlas(area)
+  },n=>{
+   if(save.scenes&(1<<n))return;
+   save.scenes=(save.scenes||0)|(1<<n);persist()
   })
  }
  function season(){
@@ -261,7 +263,7 @@
    persist();home('events');
    if(event)start(event.id)
   }
-  worldMap(save,active,visit,()=>home('garage'),visit,i=>film(Story.available(save).filter(n=>Math.floor(n/3)===i),i))
+  worldMap(save,active,visit,()=>home('garage'),visit,(i,n)=>film(n===undefined?Story.available(save).filter(k=>Math.floor(k/3)===i):[n],i))
  }
  let pierNight=true;
  function eventsView(){
@@ -300,7 +302,7 @@
   if(action==='career'){season();return}
   if(action==='options'){settings();return}
   if(action==='credits'){
-   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.5')+
+   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.6')+
     ctrl('Cars',models.length)+ctrl('Events',NS.venues.flatMap(v=>v.events).length)+
     '<p>Type by the Barlow and Inter projects. This independent arcade racer uses fictional settings and game-tuned vehicle ratings.</p>',
     'Credits',hideModal);return
@@ -431,7 +433,7 @@
   if(models.some(m=>m.secret&&found(m.id)))text='<p><em>Off-road trials</em> · Auto-gas. '+(touch?'Tap + to shift up and − to shift down. Hold Brake to slow. Steer and hold Drift to rotate.':'E shifts up, Q shifts down. Brake with S and drift with Space while steering.')+' The number after a turn is the suggested gear. Brake before downshifting.</p>'+text;
   text='<p>At a service sign, steer through the opening on the right. In a yard, hold gas to drive and hold brake to reverse. Use the map to reach the car. Check Secrets in Race for clues.</p>'+text;
   if(venue.secret)text='<p>'+venue.events[0].copy+'</p>'+text;
-  modal('settings','Options','<div id="prefs"></div>','NightShift  /  2.5',hideModal);
+  modal('settings','Options','<div id="prefs"></div>','NightShift  /  2.6',hideModal);
   mountOptions(text+'<p>Drag the car in the garage to rotate it. Double-tap to reset. Finish street events to earn keys.</p>')
  }
  $('help').onclick=settings;
@@ -635,6 +637,10 @@
   const follow=r.event.afterHours&&r.won&&venue.events[venue.events.indexOf(r.event)+1];
   const current=Career.stage(save),next=Career.chapters[current];
   if(follow)stats+='<button class="mission" id="afterNext"><b>After Hours</b><span>'+follow.label+' ›</span></button>';
+  if(r.rival){
+   const a=r.rival,margin=a.finished?time(Math.abs(a.finished-r.t)):Math.max(0,Math.round(r.target-a.s))+' m';
+   stats+=ctrl(a.name+' · '+models[a.id].nick,(a.finished&&a.finished<r.t?'Lost by ':'Beat by ')+margin)
+  }
   if(pay?.rank){
    head=Career.metals[pay.rank]+' · '+head;
    const best=Career.goals(save,2).find(g=>g.id===r.event.id);
@@ -671,7 +677,8 @@
   if(r.yard)show('gateStatus',r.spur?'':r.mode==='gym'?'+'+r.penalty+' s':'Drops');
   if(r.event.loop){
    show('gateStatus','Lap '+r.lap+' / 3 · '+time(Math.max(0,r.t-r.lastSplit))+(r.snow&&r.route.ice(r.s+20)?' · ICE':''));
-   show('progressText',r.event.label+' / '+Math.floor(r.s/r.target*100)+'%')
+   const gap=r.rival&&Math.round((r.rival.s-r.s)*(save.mph?3.28084:1));
+   show('progressText',r.rival&&r.t>0?r.rival.name+' · '+(r.rival.finished?'Finished':Math.abs(gap)+(save.mph?' ft':' m')+(gap>0?' ahead':gap<0?' behind':' even')):r.event.label+' / '+Math.floor(r.s/r.target*100)+'%')
   }
   if(r.mode==='circuit')show('gateStatus',r.event.limit+' s goal · +'+r.penalty+' s');
   if(r.mode==='relay')show('gateStatus',r.extensions+' / '+r.event.clocks+' cyan');

@@ -63,13 +63,15 @@ function worldMap(save,initial,drive,garage,events,replay){
    const e=area.events.find(e=>e.id===g.id);
    const status=g.done?'✓':locked?'–':'0'+(j+1);
    const label=e.label+(g.rank?' · '+Career.metals[g.rank]:'');
-   const detail=g.label;
+   const rival=e.loop&&NS.league[area.id];
+   const detail=rival?g.label+' · '+rival.name+' / '+NS.models[rival.car].nick:g.label;
    return '<button class="task '+(g.done?'passed':'')+'" data-run="'+g.id+'" '+(locked?'disabled':'')+'><i>'+status+'</i><span><b class="'+(g.rank===3?'gold':'')+'">'+label+'</b><small>'+detail+'</small></span><canvas width="132" height="78" aria-hidden="true"></canvas></button>'
   });
   const gate=locked?'Clear '+areas[i-1].short+' to enter':cleared?'Cleared · Reward claimed':goals.filter(g=>g.done).length+' / '+goals.length+' complete';
   panel.innerHTML='<div class="regionLine">0'+(i+1)+' / '+gate+'</div><h3>'+area.name+'</h3>'+
    '<div class="prize">'+ch.reward+' · +'+ch.bonus.toLocaleString('en-US')+' CR</div>'+
-   (i<3&&!locked?'<button id="films">▶ Replay chapter scenes</button>':'')+
+   (!locked?'<button id="films">▶ Replay chapter scenes</button>':'')+
+   (i===8&&cleared?'<button id="ending">★ Replay finale</button>':'')+
    (i===2?'<p>Bronze passes each event. Medal bonuses total 250 CR for bronze, 1,000 for silver or 3,000 for gold. Upgrades pay the difference.</p>':'')+
    rows.join('')+'<div class="optional">Optional discovery</div>'+
    '<button class="task" id="worldSecret" '+(locked||!found?'disabled':'')+'><i>'+(found?'✓':'?')+'</i><span><b>'+(found?site.name+' · '+NS.models[site.car].nick:'???')+'</b><small>'+(found?'Open trials':'Find a hidden exit')+'</small></span></button>'+
@@ -80,6 +82,7 @@ function worldMap(save,initial,drive,garage,events,replay){
    draw(b.querySelector('canvas'),e);
    b.onclick=()=>drive(area,e)
   });
+  if($('ending'))$('ending').onclick=()=>replay(i,26);
   if($('films'))$('films').onclick=()=>replay(i);
   $('worldGarage').onclick=garage;
   $('areaEvents').onclick=()=>events(area);

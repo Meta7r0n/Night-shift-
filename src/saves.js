@@ -38,7 +38,7 @@ const DriverSaves=(()=>{
   }
   for(const k of ['credits','finishes','keys','playMs'])check(integer(s[k]));
   check(integer(s.chapter,game.Career.chapters.length));
-  if('scenes' in s)check(integer(s.scenes,511));
+  if('scenes' in s)check(integer(s.scenes,2**27-1));
   if('pierMedals' in s){
    const events=game.venues.find(v=>v.id==='pier').events;
    check(object(s.pierMedals)&&object(s.wins));
