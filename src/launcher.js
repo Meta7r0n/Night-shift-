@@ -47,6 +47,7 @@ function createLauncher({save,built,wake,open,isTouch}){
  function show(next){
   screen=next;root.dataset.screen=screen;root.hidden=false;
   root.querySelector('.startWords').hidden=screen!=='title';
+  $('profiles').hidden=screen!=='menu';
   $('launchNav').hidden=screen!=='menu';$('demoPanel').hidden=screen!=='test';
   $('ignition').firstChild.nodeValue=isTouch()?'Tap to start ':'Press Start ';
   $('careerText').textContent=save.chapter===Career.chapters.length?'Replay Career':save.chapter||save.finishes?'Continue Career':'Start Career';

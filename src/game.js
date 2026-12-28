@@ -3,15 +3,23 @@
  const $=id=>document.getElementById(id),all=sel=>Array.from(document.querySelectorAll(sel));
  const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
  const {models,time}=NS;
- const storeId='nightshift-gtr-v1',num=n=>Math.round(n).toLocaleString('en-US');
- let save=NS.blank(),local=true;
- try{
-  const s=JSON.parse(localStorage.getItem(storeId));
-  if(s&&Array.isArray(s.owned)&&s.owned.includes(2)&&s.owned.includes(s.active)&&models[s.active])Object.assign(save,s)
- }catch(e){local=false}
- function persist(){try{localStorage.setItem(storeId,JSON.stringify(save))}catch(e){local=false}}
- // Settle old street wins once, without replaying finish payouts.
- NS.migrate(save);persist();
+ const num=n=>Math.round(n).toLocaleString('en-US');
+ const book=DriverSaves.open(),save={};
+ let local=book.local;
+ // The launcher, options and garage share one stable reference. Never let a
+ // newly loaded driver inherit optional fields from a previous one.
+ function readDriver(){
+  for(const key of Object.keys(save))delete save[key];
+  Object.assign(save,JSON.parse(JSON.stringify(book.current.save)));
+  local=book.local;
+  $('driverName').textContent=book.current.name
+ }
+ readDriver();
+ function persist(manual=false){
+  book.save(save,manual);
+  if(local&&!book.local)toast(book.notice);
+  local=book.local
+ }
  let closeBay;
  const built=id=>Career.model(save,models[id]);
  function refreshAwards(){
@@ -283,13 +291,35 @@
   if(action==='career'){season();return}
   if(action==='options'){settings();return}
   if(action==='credits'){
-   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.2')+
+   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.3')+
     ctrl('Cars',models.length)+ctrl('Events',NS.venues.flatMap(v=>v.events).length)+
     '<p>Type by the Barlow and Inter projects. This independent arcade racer uses fictional settings and game-tuned vehicle ratings.</p>',
     'Credits',hideModal);return
   }
   home(action)
  }});
+ function activateDriver(){
+  readDriver();refreshAwards();clear();
+  selected=save.active;playRemainder=0;
+  const m=models[selected];
+  lastBase=m.secret?2:m.family;lastSpecial=m.parent===undefined?6:selected;
+  lastUnderground=m.secret?selected:null;
+  angle=defaultAngle;eye=defaultHeight;lastTap=0;drag=swipe=null;pierNight=true;
+  venue=available().find(v=>v.id===save.venue)||NS.venues[0];
+  touch=useTouch();motion();audioIcons();wake();
+  launcher.show('menu')
+ }
+ $('profiles').onclick=()=>driverPanel({
+  book,modal,activate:activateDriver,manual:()=>persist(true),
+  exit:message=>{hideModal();if(typeof message==='string')toast(message)}
+ });
+ window.addEventListener('storage',e=>{
+  if((!e.key||e.key===DriverSaves.key)&&book.changed()){
+   const note='Another tab changed profiles. Export before reloading.';
+   toast(note);
+   if(popup==='drivers')$('driveStatus').textContent=note
+  }
+ });
  function titleMenu(screen='menu'){
   stopLoop();clear();Sound.mix(null);r=null;state='launch';hideModal();
   $('home').hidden=$('road').hidden=true;$('toast').hidden=true;
@@ -316,10 +346,12 @@
   if(state==='launch')$('sheet').querySelector('button:not(:disabled)')?.focus({preventScroll:true})
  }
  function hideModal(){
-  $('shade').classList.remove('careerView');
+  $('shade').classList.remove('careerView','driverView');
+  const wasDrivers=popup==='drivers';
   const specs=popup==='specs',building=popup==='build';
   popup='';$('shade').hidden=true;$('launch').inert=$('home').inert=$('road').inert=false;
   if(state==='launch')launcher.redraw();
+  if(wasDrivers){$('sheet').replaceChildren();$('profiles').focus({preventScroll:true})}
   if(building){
    closeBay();closeBay=null;$('shade').classList.remove('bayView');garage();$('customize').focus({preventScroll:true})
   }
@@ -390,11 +422,11 @@
   if(models.some(m=>m.secret&&found(m.id)))text='<p><em>Off-road trials</em> · Auto-gas. '+(touch?'Tap + to shift up and − to shift down. Hold Brake to slow. Steer and hold Drift to rotate.':'E shifts up, Q shifts down. Brake with S and drift with Space while steering.')+' The number after a turn is the suggested gear. Brake before downshifting.</p>'+text;
   text='<p>At a service sign, steer through the opening on the right. In a yard, hold gas to drive and hold brake to reverse. Use the map to reach the car. Check Secrets in Race for clues.</p>'+text;
   if(venue.secret)text='<p>'+venue.events[0].copy+'</p>'+text;
-  modal('settings','Options','<div id="prefs"></div>','NightShift  /  2.2',hideModal);
+  modal('settings','Options','<div id="prefs"></div>','NightShift  /  2.3',hideModal);
   mountOptions(text+'<p>Drag the car in the garage to rotate it. Double-tap to reset. Finish street events to earn keys.</p>')
  }
  $('help').onclick=settings;
- $('shade').onclick=e=>{if(e.target===$('shade')&&['specs','settings','credits'].includes(popup))hideModal()};
+ $('shade').onclick=e=>{if(e.target===$('shade')&&['specs','settings','credits','drivers'].includes(popup))hideModal()};
  const keyMap={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyW:'gas',ArrowUp:'gas',ArrowDown:'brake',KeyS:'brake',ShiftLeft:'boost',ShiftRight:'boost',Space:'slide'};
  const down=new Set(),fingers=new Map(),pressed={};
  function controls(){
@@ -427,7 +459,7 @@
   }
   if(key==='Escape'||key==='KeyP'){
    if(e.repeat)return;
-   if(popup==='credits'||popup==='build'||popup==='settings'||popup==='specs'||popup==='list')hideModal();else if(state==='pause')resume();else if(state==='race')pause();else if(state==='done'&&r?.demo)titleMenu('test');else if(state==='home')titleMenu();else if(state==='done')home('events');
+   if(popup==='drivers'||popup==='credits'||popup==='build'||popup==='settings'||popup==='specs'||popup==='list')hideModal();else if(state==='pause')resume();else if(state==='race')pause();else if(state==='done'&&r?.demo)titleMenu('test');else if(state==='home')titleMenu();else if(state==='done')home('events');
    return
   }
   if((state==='race'||state==='pause'||state==='done')&&key==='KeyR'&&!e.repeat){restart();return}
@@ -446,7 +478,7 @@
  document.addEventListener('contextmenu',e=>{if(r)e.preventDefault()});
  window.addEventListener('blur',()=>{clear();if(state==='race')pause()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();if(state==='race')pause()}});
- let prevTime=0,raf=0,quality=1,slow=0,watchdog=0;
+ let playRemainder=0,prevTime=0,raf=0,quality=1,slow=0,watchdog=0;
  // Throttled animation frames in embedded views get a timer fallback.
  function stopLoop(){cancelAnimationFrame(raf);clearTimeout(watchdog)}
  function schedule(){
@@ -470,7 +502,7 @@
   City.init($('scene'),quality);City.render(r,save);hud()
  }
  window.addEventListener('resize',layout);
- function restart(){if(r.demo)start('sprint',r.model.id,r.venue.id);else start(r.event.id)}
+ function restart(){if(!r.demo&&state==='race')persist();if(r.demo)start('sprint',r.model.id,r.venue.id);else start(r.event.id)}
  function start(mode,loaner,course){
   const demo=loaner!==undefined;
   launcher.hide();
@@ -487,7 +519,7 @@
  function run(){stopLoop();prevTime=performance.now();schedule()}
  function pause(){
   if(state!=='race')return;
-  state='pause';clear();stopLoop();Sound.mix(null);
+  state='pause';if(!r.demo)persist();clear();stopLoop();Sound.mix(null);
   modal('pause','Paused','<div class="actions"><button class="primary" id="resume">Resume</button><button class="primary alt" id="restart">Restart</button><button class="under" id="leave">'+(r.demo?'Change test drive':'Exit to garage')+'</button><button class="under" id="exitMain">Main menu</button></div><div id="prefs"></div>',r.venue.name+' / '+(r.demo?'Test Drive':r.event.label)+' / '+time(Math.max(0,r.t)),resume);
   $('resume').onclick=resume;$('restart').onclick=restart;
   $('leave').onclick=()=>r.demo?titleMenu('test'):home('garage');
@@ -687,6 +719,13 @@
  function loop(now){
   if(state!=='race')return;
   let elapsed=Math.max(0,(now-prevTime)/1000);prevTime=now;
+  // Count active wheel time only. Test drives never write to a career.
+  if(!r.demo){
+   const previous=save.playMs;
+   playRemainder+=Math.min(elapsed,1)*1000;
+   save.playMs+=Math.floor(playRemainder);playRemainder%=1;
+   if(Math.floor(previous/30000)!==Math.floor(save.playMs/30000))persist()
+  }
   if(elapsed>.055)slow++;else slow=Math.max(0,slow-1);
   if((save.quality||'adaptive')==='adaptive'&&slow>17&&quality>.65){quality*=.8;City.init($('scene'),quality);slow=0}
   let dt=Math.min(elapsed,.14),k=controls();
@@ -699,5 +738,5 @@
   if(r.done){finish();return}
   schedule()
  }
- launcher.boot();if(!local)toast('Browser storage unavailable. Session only.')
+ launcher.boot();if(book.notice)toast(book.notice)
 })();

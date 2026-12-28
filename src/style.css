@@ -1,7 +1,7 @@
 @font-face{font-family:Drive;src:url(assets/race.woff);font-weight:700;font-display:swap}
 @font-face{font-family:Text;src:url(assets/body.woff);font-display:swap}
 @font-face{font-family:Text;src:url(assets/bold.woff);font-weight:700;font-display:swap}
-:root{color-scheme:dark;--acid:#dcff38;--ink:#080a0d;--hair:#ffffff2b;--sx:max(env(safe-area-inset-left),env(safe-area-inset-right),4.8vw);--bt:max(env(safe-area-inset-bottom),4.5vh);--top:max(1.5vh,env(safe-area-inset-top));--head:clamp(60px,9vh,100px)}
+:root{--garage-photo:url(assets/garage.webp);color-scheme:dark;--acid:#dcff38;--ink:#080a0d;--hair:#ffffff2b;--sx:max(env(safe-area-inset-left),env(safe-area-inset-right),4.8vw);--bt:max(env(safe-area-inset-bottom),4.5vh);--top:max(1.5vh,env(safe-area-inset-top));--head:clamp(60px,9vh,100px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 body,html,main{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--ink);font:16px Text,Arial,sans-serif;color:white}
 [hidden]{display:none!important}
@@ -582,7 +582,7 @@ nav button.active:after{content:'';background:var(--acid);width:100%;height:3px;
 .bayView #sheet h2{margin:.2em 0 .4em;font-size:clamp(30px,5.4vh,62px)}
 .bayGrid{min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(375px,1fr);gap:2.4vw}
 .booth,.parts{display:grid;min-height:0;min-width:0}
-.booth{grid-template-rows:auto minmax(0,1fr) auto auto;position:relative;background:linear-gradient(#111e2fab,#1b2e3744 55%,#05090e 92%),url(assets/garage.webp) 78% center/cover;overflow:hidden;border:1px solid var(--hair)}
+.booth{grid-template-rows:auto minmax(0,1fr) auto auto;position:relative;background:linear-gradient(#111e2fab,#1b2e3744 55%,#05090e 92%),var(--garage-photo) 78% center/cover;overflow:hidden;border:1px solid var(--hair)}
 .bayStrip,.bayMode,#slots,#compare{display:flex;align-items:center;text-transform:uppercase;font-size:11px;font-weight:bold;letter-spacing:.09em}
 .bayStrip{justify-content:space-between;background:#05090ed4;padding:14px}
 .bayStrip b{font-size:15px;color:var(--acid)}
@@ -784,3 +784,85 @@ nav button.active:after{content:'';background:var(--acid);width:100%;height:3px;
 @media(max-aspect-ratio:1.0999){#miniRoute{top:34%;width:18vw}}
 @media(prefers-reduced-motion:reduce){#app *{transition:none;animation:none}}
 #app.quiet *{transition:none;animation:none}
+/* Driver selector and portable saves */
+#profiles{display:flex;gap:10px;align-items:center;min-height:42px;padding:4px 14px 4px 9px;background:#080d18c9;border-left:3px solid var(--acid);text-align:left}
+#profiles svg{font-size:21px;color:var(--acid)}
+#profiles span{font:bold 11px Text,sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--acid)}
+#profiles strong{display:block;max-width:20vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:white;letter-spacing:0;font-size:15px}
+#profiles:hover{background:#263242}
+.driverView #sheet{width:min(94vw,775px);padding:clamp(18px,3.2vw,32px);max-height:94%;overscroll-behavior:contain}
+.driverView #sheet h2{font-size:clamp(38px,6vh,58px);margin:6px 0 18px}
+#slotList{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#slotList button{min-width:0;padding:11px 14px;text-align:left;background:#ffffff08;border:1px solid #ffffff2c}
+#slotList button[aria-pressed=true]{background:var(--acid);color:var(--ink)}
+#slotList span{display:block;text-transform:uppercase;letter-spacing:.075em;font-size:12px;font-weight:bold}
+#slotList strong{display:block;font:700 25px/1.1 Drive,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;margin-top:3px}
+#driverPage{margin-top:16px}
+.driverStats{display:grid;grid-template-columns:52% 48%;background:#090e15}
+.driverArt{position:relative;isolation:isolate;background:linear-gradient(0deg,#050912 0%,#0b132241 44%,#06091530 100%),var(--garage-photo) 70% center/cover}
+.driverArt canvas{position:absolute;inset:3% 3% 18%;width:94%;height:79%}
+.driverArt b{position:absolute;inset:auto 0 6%;text-align:center;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.driverData{display:grid;gap:6px;padding:16px 20px;font-size:14px;color:#d1dae3}
+.driverData strong,#driverPage h3,#driverPage label{font:700 27px/1.1 Drive,sans-serif;text-transform:uppercase;color:white;overflow-wrap:anywhere;margin:0 0 5px}
+.driverMeter{height:5px;background:#293142;margin-bottom:7px}
+.driverMeter div{background:var(--acid);height:100%}
+.slotDate,.backupLabel,#driveStatus{font:14px/1.4 Text,sans-serif;color:#c4cfdc;margin-top:10px;overflow-wrap:anywhere}
+.driverActions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:15px}
+.driverActions button{min-height:44px;border:1px solid #ffffff45;text-transform:uppercase;font:700 18px Drive,sans-serif;letter-spacing:.02em}
+.driverActions button:only-child,.driverActions button:first-child:nth-last-child(2){grid-column:span 2}
+.driverActions button:hover,#slotList button:hover{border-color:var(--acid)}
+.driverActions .drivePrimary{color:var(--ink);background:var(--acid)}
+#driverPage form{padding:12px 0}
+#driverPage input{display:block;width:100%;padding:12px;font:18px Text,sans-serif;background:#040911;border:1px solid #ffffff57;color:white;user-select:text;-webkit-user-select:text;margin-top:12px}
+#driveStatus{border-top:1px solid var(--hair);padding-top:11px;color:var(--acid)}
+#driveStatus.warn{color:#ffc26d}
+@media(max-width:650px){
+ #profiles{padding:4px 8px;gap:5px}
+ #profiles svg{font-size:16px}
+ #profiles strong{font-size:13px;max-width:21vw}
+ #profiles span{font-size:10px}
+ #launch[data-screen=menu] .studioMark{font-size:0}
+ #launch[data-screen=menu] .studioMark svg{font-size:13px}
+ #slotList button{padding:9px 6px}
+ #slotList strong{font-size:20px}
+ #slotList span{font-size:10px;letter-spacing:0}
+ .driverStats{grid-template-columns:1fr}
+ .driverArt{height:clamp(110px,19vh,170px)}
+ .driverData{grid-template-columns:1fr 1fr;font-size:13px;padding:12px;gap:5px}
+ .driverData strong{display:none}
+ .driverData span:first-of-type,.driverData .driverMeter,.driverData span:nth-of-type(2){grid-column:1/-1}
+ .driverData span:last-child{text-align:right}
+ .driverActions button{font-size:16px}
+ .slotDate,.backupLabel,#driveStatus{font-size:13px}
+}
+@media(max-height:550px){
+ #profiles{min-height:32px;padding:2px 8px}
+ #profiles span{font-size:9px}
+ #profiles strong{font-size:12px}
+ .driverView #sheet{padding:12px 20px}
+ .driverView #sheet h2{font-size:30px;margin:0 0 10px}
+ .driverView #sheet>.eyebrow{display:none}
+ #slotList button{padding:6px 9px}
+ #slotList strong{font-size:19px}
+ .driverData{padding:8px 14px;gap:3px}
+ .driverData strong{font-size:21px}
+ #driverPage,.driverActions{margin-top:9px}
+}
+@media(max-width:650px){
+ #driverPage h3 + .driverStats strong{display:block;grid-column:1/-1;font-size:22px}
+}
+@media(min-width:700px) and (max-height:550px){
+ .driverView #sheet{width:96vw;max-width:960px;padding:10px 18px}
+ .driverView #sheet h2{font-size:26px;margin-bottom:8px}
+ #driverDesk{display:grid;grid-template-columns:1fr 3.5fr;gap:6px 14px}
+ #slotList{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);align-self:start;gap:5px}
+ #slotList button{min-height:53px}
+ #driverPage{margin:0;min-width:0}
+ #driveStatus{grid-column:1/-1;padding-top:5px;margin:0}
+ .driverData{padding:7px 10px;font-size:13px}
+ .driverData strong{font-size:19px;margin:0}
+ .driverActions button{min-height:36px;font-size:16px}
+ .slotDate,.backupLabel,#driveStatus{font-size:13px}
+ .slotDate,.backupLabel,.driverActions{margin-top:6px}
+ .driverView #sheet p{font-size:14px;margin:8px 0}
+}

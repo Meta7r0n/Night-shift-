@@ -1,6 +1,19 @@
-# Nightshift GT-R · v2.2 · Main Menu & Test Drive
+# Nightshift GT-R · v2.3 · Driver Profiles
 
 The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 72 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
+
+## Driver profiles and recovery
+
+Open **Profiles** beside the sound control on the main menu. Slot 1 starts with a copy of your previous career on the same site and browser. The original single save stays untouched. Choose an empty slot to name a new driver, or select an existing one and choose **Load driver**. The last active slot loads on startup.
+
+Each of the three slots stores its own car collection, installed and purchased parts, chapters, credits, keys, records, secret rewards, selected venue and options. Career completion measures chapters cleared. Playtime counts active driving from V2.3 onward, excluding menus, pauses and Test Drive.
+
+- **Autosave** records changes, results, discoveries and pauses. On long runs it also updates the clock every 30 seconds. Races restart at the line.
+- **Save now** sets one manual checkpoint for the active driver. **Recover** previews that checkpoint before restoring it. Replacing a driver also puts the displaced career in the recovery position, replacing the earlier checkpoint.
+- **Export** downloads one driver's current save as JSON. Move it to another device, select a slot, choose **Import**, and review the preview before loading. The file excludes other drivers and recovery history. Sync is manual.
+- The browser keeps a second local copy for recovery if the main data is unreadable. Clearing site data removes both copies. Export before clearing data, and keep a file backup of any career you want to keep. If storage is blocked or another tab has written newer data, export your current session before reloading.
+
+Run `node test/saves.cjs` to check migration, profile isolation, save files and recovery.
 
 ## Play
 
@@ -208,7 +221,6 @@ Drag sideways to orbit or use Q and E. Drag vertically to raise or lower the cam
 
 The edition ratings feed into acceleration, top speed and lateral grip. Each variant is an original, stylized interpretation. Car performance is tuned for the game.
 
-Progress uses the current browser's local storage. The original storage key and first 25 car IDs are unchanged, so the same browser on the same site continues a V1.0 save, including the 22B and Brataroo discoveries and lap records. Different browsers, devices, hosted sites and local files can have separate saves. If storage is blocked, progress lasts for the session.
 
 ## Build and test
 
