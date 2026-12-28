@@ -107,16 +107,41 @@ const Routes=(()=>{
    [270,-1.28,3.94],[296,2.6,3.45],[320,0,3.8]],
   switch:[[0,0,4.4],[24,-3.5,4.25],[52,2.3,4.5],[88,-1.3,4.9],[116,2.6,4.7],[144,-3.6,4.2],[176,3.6,4.2],[204,-2.7,4.5],[236,1.4,4.9],[272,-1.7,4.5],[296,1.4,4.3],[320,0,4.4]]
  };
- function layout(pattern,apex=[]){
+ function layout(pattern,apex=[],route=structure){
   const gates=[];
-  for(let s=12;s<finish-4;s+=4){
+  for(let s=12;s<route.length-4;s+=4){
    const u=local(s),i=pattern.findIndex(p=>p[0]>=u)||1;
    const a=pattern[i-1],b=pattern[i],t=.5-.5*cos(PI*(u-a[0])/(b[0]-a[0]));
-   const center=mix(a[1],b[1],t)*(level(s)%2?-1:1),width=mix(a[2],b[2],t);
+   const center=mix(a[1],b[1],t)*(route.level(s)%2?-1:1),width=mix(a[2],b[2],t);
    gates.push({s,center,width,bonus:apex.includes(u),left:center-width,right:center+width})
   }
   return gates
  }
+ // Keep the existing footprint. The reverse run begins on the P1 straight.
+ const roof={...structure,length:lap*3,level:()=>4,ramp:()=>false,height:()=>0,
+  at:s=>({...at(s),y:0}),roof:true};
+ const start=1168;
+ const ascent={local,lap,up:true,length:start,level:s=>level(start-s)-(ramp(start-s)?1:0),height:s=>height(start-s),
+  ramp:s=>ramp(start-s),curve:s=>-curve(start-s),heading:s=>heading(start-s)+PI,
+  at(s){const p=at(start-s);return {...p,a:p.a+PI,sin:-p.sin,cos:-p.cos}}};
+ const afterHours=[
+  {id:'roof',mode:'circuit',icon:'flag',label:'Roof Circuit',route:roof,laps:3,limit:60,
+   meta:'3 laps · 960 m',target:'Beat 1:00',copy:'Race three laps on the roof. Each cone penalty adds one second.',
+   line:[[0,0,5],[48,2,4.4],[96,1,4.6],[136,-3,4],[170,3,4],[208,-1,4.5],[248,2,4.5],[288,-2,4.2],[320,0,5]]},
+  {id:'pulse',mode:'relay',icon:'flag',label:'Neon Relay',route:structure,budget:30,extension:4,
+   meta:'Countdown · 1.22 km',target:'Reach P1 in time',copy:'Start with 30 seconds. Pass cleanly through cyan gates for four extra seconds each.',
+   line:[[0,0,5],[40,-2.8,4],[80,1.8,5],[120,2.9,4],[152,-2,4.2],[200,2.7,4],[240,-1.4,5],[280,-3,4],[320,0,5]]},
+  {id:'rise',mode:'drift',icon:'drift',label:'Backspin',route:ascent,goal:4000,apex:[40,112,168,216],
+   meta:'Uphill drift · 1.17 km',target:'Bank 4,000 pts',copy:'Climb from P1 to the roof. Slide through blue gates for 100 bonus points.',
+   line:[[0,0,5],[40,-1.8,4.4],[80,2.8,4.4],[112,-2.6,4],[168,-1,4.5],[216,2,4],[256,-2,4.2],[296,2,4.5],[320,0,5]]},
+  {id:'duel',mode:'duel',icon:'drag',label:'Last Ferry',route:structure,
+   meta:'Head-to-head · 1.22 km',target:'Finish first',copy:'Your rival starts 10 m ahead. Pass on the straights and hold the lead to P1.',
+   line:[[0,0,6.5],[48,-.8,6.5],[88,1.3,6.3],[132,0,6.8],[196,-1,6.4],[240,1.2,6.4],[280,0,6],[320,0,6.5]]}
+ ].map(({line,...e})=>{
+  const gates=layout(line,e.apex,e.route);
+  if(e.mode==='relay')for(const gate of gates)gate.clock=gate.s%80===40;
+  return {...e,gates,clocks:gates.filter(g=>g.clock).length,afterHours:true,length:e.route.length}
+ });
  const events=[
   {id:'sprint',label:'Sprint',icon:'flag',length:2580,meta:'2.58 km  ·  4 drivers',copy:'Beat three rivals to the harbor. Drift through bends to refill nitrous.',target:'Finish first'},
   {id:'drag',label:'Drag',icon:'drag',length:402.336,meta:'¼ mile  ·  Duel',copy:'Hold the gas from the countdown. Shift in the green to beat your rival.',target:'Win the duel'},
@@ -198,12 +223,12 @@ const Routes=(()=>{
    {...events[1],length:strip.length,route:strip,meta:'½ mile  ·  Duel',copy:'Launch down Central Avenue. Shift in the green and hold top gear to the line.'},
    {...events[2],length:3180,meta:'3.18 km  ·  Solo',goal:4500,target:'Bank 4,500 pts',copy:'Link the station bends and bank your points before the next intersection.'}
   ]},
-  {id:'pier',name:'Pier 9 Garage',short:'Pier 9',area:'Underground drift',route:structure,events:[
+  {id:'pier',name:'Pier 9 Garage',short:'Pier 9',area:'Multi-level garage',route:structure,events:[
    {id:'flow',label:'Deck Flow',goal:2400,meta:'Drift  ·  1.22 km',copy:'Sweep from the roof to P1. Stay between the cones to keep your combo.'},
    {id:'switch',label:'Switchback',goal:3200,meta:'Drift  ·  1.22 km',copy:'Flick across the slalom and release Drift to bank.'},
    {id:'needle',label:'Needle Eye',goal:4200,meta:'Hard  ·  1.22 km',apex:[72,140,180,240],copy:'Late apexes and tight exits. Drift through blue gates for +100.'},
    {id:'razor',label:'Razor Line',goal:5200,meta:'Expert  ·  1.22 km',apex:[48,104,156,212,296],copy:'Snap through the slalom. Drift through blue gates for +100.'}
-  ].map(e=>({...e,mode:'drift',icon:'drift',length:finish,gates:layout(patterns[e.id],e.apex),target:'Bank '+e.goal.toLocaleString('en-US')+' pts'}))},
+  ].map(e=>({...e,mode:'drift',icon:'drift',length:finish,gates:layout(patterns[e.id],e.apex),target:'Bank '+e.goal.toLocaleString('en-US')+' pts'})).concat(afterHours)},
   {id:'summit',name:'Summit Pass',short:'Summit',area:'Western mountains',route:summit,events:[
    {...events[0],length:summit.length,meta:'3.64 km  ·  4 drivers',copy:'Drop 146 m through the cedars. Save your nitrous for the red bridge.'},
    {...events[1],length:viaduct.length,route:viaduct,meta:'1 km  ·  Duel',copy:'Race across Ridge Viaduct. Hit the green zone and run flat out to the line.'},

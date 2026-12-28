@@ -84,7 +84,7 @@ const NS=(()=>{
   const ev=race.event.key,score=race.value??(race.solo?race.points:race.t);
   const prev=save.records[ev],record=!prev||(race.solo||race.event.high?score>prev.value:score<prev.value);
   if(record)save.records[ev]={value:score,car:race.model.id};
-  if(race.rally){
+  if(race.rally||race.mode==='circuit'){
    const lap=Math.min(...race.splits);
    save.records[ev].lap=Math.min(prev?.lap??Infinity,lap)
   }
@@ -121,6 +121,13 @@ const NS=(()=>{
    this.ai=opponents.slice(0,this.solo||this.rally?0:this.drag||this.fuji?1:3).map((car,i)=>({s:i?7:0,x:i===1?-2.25:2.25,v:0,id:car,i}));
    this.place=this.solo?1:1+this.ai.filter(a=>a.s>0).length;
    this.limits=this.trophy?[16,26,36,47,59,72]:this.rally?[14,23,32,42,54]:(this.model.gears===6?[20,31,44,57,70,80]:[21,34,48,62,75]).map(n=>n*this.model.vmax/(this.model.gears===6?78:72))
+   if(this.event.afterHours){
+    this.x=0;this.ai=[];this.place=1;
+    if(mode==='duel'){
+     this.ai=[{s:10,x:2.25,v:0,id:opponents[0],i:0}];this.place=2
+    }
+    if(mode==='relay'){this.deadline=this.event.budget;this.extensions=0}
+   }
    T.init(this)
   }
   message(note,duration=1){this.note=note;this.noteUntil=this.t+duration}
@@ -215,11 +222,18 @@ const NS=(()=>{
      if(hit)this.knocked.add(2*i+(dx>0?1:0));
      if(this.cd<=0&&(hit||!this.outside)){
       this.hits++;this.shock=.24;this.cd=.32;this.v*=.9;this.wall=0;
-      this.cues.push('bump');this.message(hit?'Cone hit · Combo lost':'Outside cones · Combo lost',.76)
+      this.cues.push('bump');
+      if(this.mode==='circuit'){this.penalty++;this.message('Penalty · +1 s',.76)}
+      else if(this.event.afterHours&&!this.solo)this.message(hit?'Cone hit':'Outside cones',.76);
+      else this.message(hit?'Cone hit · Combo lost':'Outside cones · Combo lost',.76)
      }
      this.chain=this.pending=0;this.outside=missed;this.recover=dx>0?'Left':'Right'
     }else{
      this.clean++;this.outside=false;
+     if(gate.clock){
+      this.deadline+=this.event.extension;this.extensions++;
+      this.message('+'+this.event.extension+' s',.85);this.cues.push('beep')
+     }
      if(gate.bonus&&Math.abs(this.slide)>.32&&this.v>10&&this.cd<=0){
       this.bonuses++;this.pending+=100;this.cool=.5
      }
@@ -233,16 +247,25 @@ const NS=(()=>{
     if(this.drag){
      if(this.t>.17)a.v+=dt*((this.desert?9.32:this.fuji?9.52:this.coast?9.42:this.venue.id==='summit'?9.29:this.venue.id==='mid'?9.36:9.8)-.106*a.v)
     }else{
+     let lane;
+     if(this.mode==='duel'){
+      const ramp=this.route.ramp(a.s+10),turn=this.route.curve(a.s+12);
+      const pace=(ramp?14.9:turn?18.3:21.0)+(this.model.speed-8)*.34;
+      a.brake=a.v>pace+.35;
+      a.v+=dt*clamp((pace-a.v)*2,-7,8);
+      lane=turn?2.45:1.55+1.1*Math.sin(a.s*.035)
+     }else{
      const bend=this.route.curve(a.s+38);
      const pace=this.fuji?Math.max(26,57-Math.abs(bend)*1250):[58,64,55][i]+3.2*Math.sin(a.s*.008+i*1.2)-Math.abs(bend)*1460;
      a.v+=dt*clamp((pace-a.v)*1.3,-10,8.85+i*.14-a.v*.08);
-     let lane=(i===1?-1:1)*(2.48+1.1*Math.sin(.011*a.s+2*i))+bend*95;
+     lane=(i===1?-1:1)*(2.48+1.1*Math.sin(.011*a.s+2*i))+bend*95;
      if(this.fuji)lane=clamp(1.2+1.3*Math.sin(.017*a.s)+bend*80,-3.35,3.35);
      if(i===2&&a.s>350)lane=4.38+Math.sin(a.s*.015)*.7;
      for(const other of this.ai)if(other!==a&&other.s>a.s&&other.s<a.s+12&&Math.abs(other.x-lane)<2.1)lane=-3.9;
+     }
      if(a.s<this.s&&this.s-a.s<14&&Math.abs(this.x-lane)<2.15)lane=this.x>0?-2.95:2.95;
      // Keep rivals on the paved lanes beside the logging road.
-     const fork=this.venue.turnout;
+     const fork=!this.event.afterHours&&this.venue.turnout;
      if(fork&&a.s>=fork.start-48&&a.s<fork.end)lane=Math.min(lane,3.6);
      const dx=clamp((lane-a.x)*2.1,-4,4);a.x+=dx*dt;a.yaw=dx*.019;
      if(Math.abs(this.s-a.s)<4.25&&Math.abs(this.x-a.x)<1.98&&this.t>.5){
@@ -337,7 +360,7 @@ const NS=(()=>{
    let steerPower=(7.8+(m.grip-7)*.33+.015*this.v)*response;
    // Hold a controllable drift through the constant-radius parking turns.
    // Countersteering retains full authority for the exit and the slalom.
-   if(this.garage&&bend&&this.steer>0)steerPower=mix(steerPower,Math.max(4.2,push+1.25),slip*.85);
+   if(this.garage&&bend*this.steer>0)steerPower=mix(steerPower,Math.max(4.2,Math.abs(push)+1.25),slip*.85);
    if(this.rally){
     push=bend*this.v*this.v*(.28-.115*slip);
     steerPower*=.88+.24*slip
@@ -350,7 +373,7 @@ const NS=(()=>{
    this.yaw=damp(this.yaw,(this.steer*.122+this.slide*(this.snow?.64:.47))*response,8,dt);
    this.roll=damp(this.roll,(this.steer+this.slide*.65)*.044*response*(1+.045*(8-m.stability)),3.25+.25*m.shocks,dt);
    const edge=this.rally?5.22-.41*this.event.tier:this.garage?8.26:this.fuji?4.17:6.37;
-   const fork=!this.drag&&!this.venue.secret&&this.venue.turnout,nose=this.s+2.2;
+   const fork=!this.event.afterHours&&!this.drag&&!this.venue.secret&&this.venue.turnout,nose=this.s+2.2;
    const softRight=fork&&nose>=fork.start-18&&this.s<fork.end;
    if(softRight){
     // Keep the shoulder soft on a slightly early approach. A short touch
@@ -371,8 +394,13 @@ const NS=(()=>{
     if(this.cd<=0&&this.v>5)this.contact(dir,.85);
     else {this.vx=-dir*1.1;this.v*=1-.7*dt}
    }
-   if(this.garage)this.gates();
-   if(!this.rally&&!this.trial&&!this.outside&&slip>.32&&this.v>10&&this.cd<0&&sliding){
+   if(this.garage){
+    this.gates();
+    if(this.mode==='relay'&&this.t>=this.deadline&&this.s+this.v*(this.deadline-this.t+dt)<this.target){
+     this.t=this.deadline;this.failed='Out of time';this.won=false;this.done=true;this.cues.push('bump');return
+    }
+   }
+   if((!this.garage||this.solo)&&!this.rally&&!this.trial&&!this.outside&&slip>.32&&this.v>10&&this.cd<0&&sliding){
     this.chain+=dt;this.mult=Math.min(4,1+Math.floor(this.chain/1.25));
     const inTurn=Math.abs(bend)>.0016&&Math.sign(bend)===Math.sign(this.slide);
     this.pending+=dt*slip*this.v*(this.garage?(inTurn?5:3):inTurn?4:1)*this.mult;
@@ -380,8 +408,8 @@ const NS=(()=>{
    }else if(this.cool<=0&&this.pending>0)this.bank();
    this.s+=this.v*dt;this.rivals(dt);
    if(this.trial){T.update(this);if(this.done)return}
-   if(this.rally&&this.s>=this.lap*this.route.lap){
-    const stamp=this.t-(this.s-this.lap*this.route.lap)/this.v;
+   if((this.rally||this.mode==='circuit')&&this.s>=this.lap*this.route.lap){
+    const stamp=this.t-(this.s-this.lap*this.route.lap)/this.v+(this.mode==='circuit'?this.penalty:0);
     this.splits.push(stamp-this.lastSplit);this.lastSplit=stamp;
     if(this.lap<this.event.laps){
      this.message('Lap '+this.lap+' · '+time(this.splits.at(-1)),1.75);
@@ -391,7 +419,8 @@ const NS=(()=>{
    if(this.s>=this.target){
     this.t-=(this.s-this.target)/this.v;this.s=this.target;this.bank();
     this.place=1+this.ai.filter(a=>a.finished&&a.finished<this.t).length;
-    this.won=this.rally?false:this.solo?this.points>=this.event.goal:this.place===1;this.done=true;this.cues.push('finish')
+    if(this.mode==='circuit')this.value=this.t+this.penalty;
+    this.won=this.mode==='circuit'?this.value<=this.event.limit:this.rally?false:this.solo?this.points>=this.event.goal:this.place===1;this.done=true;this.cues.push('finish')
    }
   }
  }

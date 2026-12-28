@@ -1,6 +1,6 @@
-# Nightshift GT-R · v1.2 · Career and Workshop
+# Nightshift GT-R · v2.1 · Pier 9 After Hours
 
-The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 68 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
+The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 72 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
 ## Play
 
@@ -12,7 +12,8 @@ Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fu
 | --- | --- | --- |
 | Bayside Express | Sprint, Drag, Drift (3,000 pts) | 2.58 km around the harbor or a quarter-mile duel |
 | Midtown Run | Sprint, Drag, Drift (4,500 pts) | 3.18 km through 14 bends under the elevated railway or a half-mile duel on Central Avenue |
-| Pier 9 Garage | Deck Flow (2,400 pts), Switchback (3,200 pts), Needle Eye (4,200 pts), Razor Line (5,200 pts) | 1.22 km from the rooftop down three ramps to P1 |
+| Pier 9 After Hours | Roof Circuit, Neon Relay, Backspin, Last Ferry | Rooftop laps, countdown, uphill drift and a duel |
+| Pier 9 Drift Series | Deck Flow (2,400 pts), Switchback (3,200 pts), Needle Eye (4,200 pts), Razor Line (5,200 pts) | 1.22 km from the rooftop down three ramps to P1 |
 | Summit Pass | Sprint, Drag, Drift (6,000 pts) | 3.64 km downhill or a 1 km duel on Ridge Viaduct |
 | Fuji Skyline | Sprint, Drag, Drift (8,500 pts) | 4.16 km downhill or a 600 m ridge duel |
 | Shonan Coast | Sprint, Drag, Drift (5,200 pts) | 3.84 km along the beach or 720 m beside the boardwalk |
@@ -165,7 +166,16 @@ The fictional route uses an original generated Mount Fuji panorama. The renderer
 
 Sprint and Drift descend 146 m over 17 bends. Watch the arrows and the orange bands on the pavement for tight turns. Save boost for the straight across Akane Bridge. Drag follows a separate, straight viaduct. The mountain scenery in `src/summit.js` combines the harbor panorama with moonlit ridges, cedars and red bridge spans.
 
-## Pier 9 drift course
+## Pier 9 After Hours
+
+Choose **Race → Pier 9 → After Hours**. Each win counts once toward the series counter. Finishers earn the usual street rewards. The original Deck Flow career goal and P2 Maintenance exit are in **Drift Series**.
+
+- **Roof Circuit** stays on the roof for three 320 m laps. Finish in 60 seconds or less. Each cone penalty adds one second to that lap and the total. Records keep the fastest lap separately.
+- **Neon Relay** gives you 30 seconds to reach P1. Thread the 15 cyan gates for four extra seconds apiece. Running out of time earns no record, key or credits.
+- **Backspin** climbs from P1 to the roof. Bank 4,000 drift points on the way up. Look for blue bonus gates through the left-hand turns.
+- **Last Ferry** gives one rival a 10 m head start. Use the wider lanes to overtake before the P1 finish.
+
+## Pier 9 Drift Series
 
 Start with Deck Flow to learn the two sweeping turns on each deck. Try Switchback for a tighter slalom. Steer between the orange cones and release Drift to bank points. Clipping a cone costs speed and drops the active combo. Rejoin the marked lane to score again. Banked points stay safe.
 

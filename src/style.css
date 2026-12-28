@@ -641,3 +641,16 @@ nav button.active:after{content:'';background:var(--acid);width:100%;height:3px;
  #slots button{height:33px}#options button{min-height:37px}
  #compare{padding:4px 0}#quote{padding:6px 0}
 }
+
+/* Pier 9 event series */
+#pierSeries{display:flex;gap:4px;margin:0 0 1.5vh;width:min(100%,530px)}
+#pierSeries button{flex:1;min-height:42px;text-transform:uppercase;font:700 clamp(12px,1.6vh,17px) Text,sans-serif;letter-spacing:.04em;border:1px solid var(--hair);background:#0e1424ef;color:#eceef8}
+#pierSeries span{font-variant-numeric:tabular-nums;margin-left:.45em;opacity:.78}
+#pierSeries button[aria-pressed=true]{background:var(--acid);color:var(--ink);border-color:var(--acid)}
+.layouts [data-event=roof]{--accent:#ffc84e}
+.layouts [data-event=pulse]{--accent:#60f6ff}
+.layouts [data-event=rise]{--accent:#ce9fff}
+.layouts [data-event=duel]{--accent:#ff7495}
+#home[data-route=pier] .event:is([data-event=roof],[data-event=pulse],[data-event=rise],[data-event=duel]){border-top:3px solid var(--accent)}
+#home[data-route=pier] .event:is([data-event=roof],[data-event=pulse],[data-event=rise],[data-event=duel]) :is(.raceMeta:not(.go),svg){color:var(--accent)}
+#road.relay #position{color:#60f6ff}

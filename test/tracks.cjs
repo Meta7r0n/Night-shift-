@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 const NS=require('../src/engine.js');
 const {structure:g,venues}=require('../src/tracks.js');
 const [bay,mid,pier,summit,fuji,shore]=venues;
-assert.deepEqual(venues.map(v=>v.events.length),[3,3,4,3,3,3,3,4,3,4,3,4,4,4,4,4,4,4,4]);
+assert.deepEqual(venues.map(v=>v.events.length),[3,3,8,3,3,3,3,4,3,4,3,4,4,4,4,4,4,4,4]);
 const keys=venues.flatMap(v=>v.events.map(e=>e.key));
-assert.equal(new Set(keys).size,68);
+assert.equal(new Set(keys).size,72);
 assert.deepEqual(keys.slice(0,3),['sprint','drag','drift']);
 assert.equal(mid.events[1].length,804.672);
 for(let s=0;s<=805;s++)assert.equal(mid.events[1].route.curve(s),0);
@@ -62,7 +62,7 @@ assert.deepEqual([0,320,640,960].map(g.level),[4,3,2,1]);
 assert.deepEqual([0,320,640,960].map(s=>Math.round(g.height(s)*10)),[0,-48,-96,-144]);
 assert.equal(pier.events[0].route,pier.events[1].route);
 assert.notDeepEqual(pier.events[0].gates,pier.events[1].gates);
-for(const e of pier.events){
+for(const e of pier.events.filter(e=>!e.afterHours)){
  assert.equal(e.route,g);
  for(const other of pier.events)if(other!==e)assert.notDeepEqual(e.gates,other.gates);
  if(e.apex){
@@ -111,7 +111,7 @@ for(const m of NS.models){
   const r=drive(m,v,e);
   assert.ok(r.won,m.nick+' '+e.key+' '+r.points);
   assert.ok(NS.reward(save,r).record);assert.ok(!NS.reward(save,r).record);
-  assert.equal(save.records[e.key].value,r.solo?r.points:r.t);
+  assert.equal(save.records[e.key].value,r.value??(r.solo?r.points:r.t));
   assert.equal(save.wins[e.key],1);
  }
  assert.equal(save.finishes,count);assert.equal(save.chapter,9);assert.deepEqual(save.owned,[2,3,4,5]);

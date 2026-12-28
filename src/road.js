@@ -62,6 +62,9 @@ const City=(()=>{
   signals.market=sign('NIGHT MARKET','伊勢佐木町   /   MARKET STREET','#ffecbb','#ad1640');
   signals.metro=sign('METRO LINE','中央   /   CENTRAL DISTRICT','#e3fdff','#2b3594');
   signals.pier=sign('PIER  9','R O O F T O P    /    D R I F T','#dcff38','#080f19',true);
+  for(let k=2;k<=4;k++)signals['up'+k]=sign('UP   /   '+(k===4?'ROOF':'P'+k),'R A M P     •     1 0 %','#150a29','#ce9fff');
+  signals.lap=sign('LAP LINE','P I E R   9    /    R O O F','#101621','#ffc84e',true);
+  signals.roofEnd=sign('FINISH','P I E R   9    /    R O O F','#0d1420','#dcff38',true);
   signals.exit=sign('FINISH','P 1    /    P I E R    9','#0d1420','#dcff38',true);
   for(let k=1;k<=3;k++)signals['ramp'+k]=sign('DOWN   /   P'+k,'R A M P     •     1 0 %','#131720','#ffc94d');
   signals.start=sign('NIGHTSHIFT','B A Y S I D E    E X P R E S S','#dcff38','#060c19',true);
@@ -87,7 +90,7 @@ const City=(()=>{
 
  function render(r,options,dt=0){
   if(r.yard)return Yard.draw(c,w,h,r);
-  const fork=!r.drag&&!r.spur&&r.venue.turnout;
+  const fork=!r.event.afterHours&&!r.drag&&!r.spur&&r.venue.turnout;
   const {curve,heading,height,at}=r.route,garage=r.garage,mid=r.region==='mid',hill=r.mode==='hill',mountain=r.region==='summit'&&!hill,coast=r.coast,day=hill||r.snow||r.fuji||coast||r.backcountry;
   const tunnel=s=>!day&&!garage&&!mid&&!mountain&&s>=1300&&s<=1650,bridge=s=>!day&&!garage&&!mid&&!mountain&&s>280&&s<812;
   const portrait=w/h<1.1;
@@ -127,7 +130,7 @@ const City=(()=>{
   c.fillStyle=mist;c.fillRect(0,hz-.19*h,w,h*.25);c.fillStyle='#182343';c.fillRect(0,hz+.06*h,w,h);
   }
   const visible=[];
-  for(let i=0;i<=(r.fuji?125:92);i++){let a=slice(first+i*step);if(day&&Math.abs(a.a-camAngle)>1.63)break;if(garage&&(a.a-station.a>2.12||a.s>r.s+144))break;if(a.z>1.26)visible.push(a)}
+  for(let i=0;i<=(r.fuji?125:92);i++){let a=slice(first+i*step);if(day&&Math.abs(a.a-camAngle)>1.63)break;if(garage&&(Math.abs(a.a-station.a)>2.12||a.s>r.s+144))break;if(a.z>1.26)visible.push(a)}
   const near=visible[0],cut=Math.min(step-.001,near.z-.89);
   visible.unshift(slice(near.s-cut));
   if(day)for(let i=visible.length-2;i>=0;i--)ridge.foundation(visible[i],visible[i+1]);
@@ -202,8 +205,9 @@ const City=(()=>{
    }
   }
   if(garage){
-   if(r.s>306){
-    c.fillStyle=rgba('5,8,21',clamp((r.s-306)*.035,0,.66));
+   const depth=r.route.up?r.target-r.s:r.route.roof?0:r.s;
+   if(depth>306){
+    c.fillStyle=rgba('5,8,21',clamp((depth-306)*.035,0,.66));
     c.fillRect(0,0,w,h)
    }
    parking()
@@ -431,12 +435,12 @@ const City=(()=>{
    const gates=r.event.gates;
    for(let i=Math.min(gates.length-1,r.gateIndex+35);i>=Math.max(0,r.gateIndex-4);i--){
     const gate=gates[i];
-    if((gate.s<r.s-.5)!==near||gate.s-r.s>95||heading(gate.s)-station.a>1.52)continue;
+    if((gate.s<r.s-.5)!==near||gate.s-r.s>95||Math.abs(heading(gate.s)-station.a)>1.52)continue;
     const a=slice(gate.s);
     for(let j=0;j<2;j++){
      const off=j?gate.right:gate.left,p=a.p(off);
      if(p.z<1.8||p.y>h+p.k||p.x<-p.k||p.x>w+p.k)continue;
-     const hit=r.knocked.has(i*2+j),blue=gate.bonus;
+     const hit=r.knocked.has(i*2+j),blue=gate.bonus||gate.clock;
      if(blue&&!hit){
       const tip=a.p(off,1.05);
       halo(c,tip.x,tip.y,p.k*1.1,p.k*1.45,cyan,.95);
@@ -463,9 +467,10 @@ const City=(()=>{
    const route=r.route,level=route.level;
    const palette=['',pink,amber,'175,114,255',cyan];
    const tone=['','#d03967','#e18a2a','#8750d3','#228dd1'];
-   const covered=s=>s>=308;
+   const deck=s=>route.up?r.target-s:route.roof?0:s;
+   const covered=s=>deck(s)>=308;
    // The last part of the first ramp opens below the lip of the roof.
-   const top=s=>s<320&&s>=308?-height(s):4.8;
+   const top=s=>deck(s)<320&&covered(s)?-height(s):4.8;
    const band=(a,b,x,y0,y1,col)=>stripe(a,b,x,y0,y1-y0,col);
    function beam(a,y,d,col){
     poly(col,a.p(-10,y),a.p(10,y),a.p(10,y+d),a.p(-10,y+d))
@@ -506,7 +511,7 @@ const City=(()=>{
     if(j%6===0&&a.z>3){
      const u=a.p(0);
      halo(c,u.x,u.y,u.k*6,u.k*1.32,ice,.37);
-     if(s>=308)for(const side of [-1,1]){
+     if(covered(s))for(const side of [-1,1]){
       const p=a.p(side*2.2);halo(c,p.x,p.y,p.k*1.33,p.k*1.62,ice,.23)
      }
      for(let t of [-1,1])reflect(a,6.54*t,palette[floor],.86)
@@ -519,7 +524,8 @@ const City=(()=>{
      }
     }
    }
-   checker(4.55);checker(r.target);
+   if(route.roof)for(let i=0;i<=r.event.laps;i++)checker(i*route.lap);
+   else {checker(4.55);checker(r.target)}
    for(let i=visible.length-2;i>=0;i--){
     const a=visible[i],b=visible[i+1],s=a.s,j=Math.round(s/2),floor=level(s),enclosed=covered(s),ramp=route.ramp(s);
     const col=palette[floor],paint=tone[floor],A=top(s),B=top(b.s);
@@ -542,7 +548,7 @@ const City=(()=>{
      const x=t*9.68,base=a.p(x),end=b.p(x),k=base.k;
      if(base.z<.62||end.z<.62)continue;
      if(t===1&&fork&&fork.open(s))continue;
-     const closed=t>0||ramp||floor===1||floor===2&&j%20<12;
+     const closed=(route.up?t<0:t>0)||ramp||floor===1||floor===2&&j%20<12;
      if(enclosed){
       // Structural edge beams meet the columns, carrying the deck above.
       band(a,b,x,3.65,4.81,'#191e31');
@@ -550,7 +556,7 @@ const City=(()=>{
       if(!closed)band(a,b,x,1.05,1.24,paint)
      }
      if(closed){
-      const rise=enclosed?4.8:ramp?1.55+2.6*clamp((s-282)/26,0,1):2.18;
+      const rise=enclosed?4.8:ramp?1.55+2.6*clamp((deck(s)-282)/26,0,1):2.18;
       band(a,b,x,0,rise,j%6===0?'#3c4559':'#343f55');
       band(a,b,x,.61,1.34,paint);
       band(a,b,x,1.38,1.44,'#e7ebf3');
@@ -584,20 +590,26 @@ const City=(()=>{
       }else if(!ramp&&j%12===0)lamp(a,t);
       const p=a.p(v,.68);halo(c,p.x,p.y,k*2,k*2,col,.59)
      }
-     if((curve(s)||curve(s+10))&&j%3===0&&t===-1){
-      billboard(arrows[1],a,-8.84,1.09,1.22,1.25)
+     if((curve(s)||curve(s+10))&&j%3===0&&t===(route.up?1:-1)){
+      billboard(arrows[route.up?0:1],a,t*8.84,1.09,1.22,1.25)
      }
     }
-    if(s===308&&a.z>1.2){
+    if(deck(s)===308&&a.z>1.2){
      beam(a,A-.6,.95,'#111831');
      beam(a,A-.57,.1,'#ffc64b');
      for(let j=-9;j<10;j+=2)line('#ffe3a6',a.scale*.12,a.p(j,A-.23),a.p(j+.91,A-.23))
     }
     if(s===24||s===r.target){
      if(s===24)for(let t of [-1,1])line('#151729',a.scale*.13,a.p(6.7*t),a.p(6.7*t,4.75),a.p(0,4.75));
-     if(s===24)billboard(signals.pier,a,0,3.13,9.55,1.62);else board(a,signals.exit)
+     if(s===24){
+      const banner=r.event.afterHours?(signals[r.event.key]??=sign(r.event.label.toUpperCase(),'P I E R   9   /   A F T E R   H O U R S','#0c101c',
+       {roof:'#ffc84e',pulse:'#60f6ff',rise:'#ce9fff',duel:'#ff7495'}[r.event.id],true)):signals.pier;
+      billboard(banner,a,0,3.13,9.55,1.62)
+     }else board(a,floor===4?signals.roofEnd:signals.exit)
     }
-    if(s>=0&&s<960&&route.local(s)===272){
+    if(route.roof&&s>0&&s<r.target&&route.local(s)===0)board(a,signals.lap);
+    if(route.up&&route.ramp(s)&&!route.ramp(s-2))board(a,signals['up'+(floor+1)]);
+    if(!route.up&&route.ramp(s)&&route.local(s)===272){
      if(floor===4)for(let t of [-1,1])line('#24253a',a.scale*.24,a.p(8.5*t),a.p(8.5*t,4.68),a.p(0,4.68));
      board(a,signals['ramp'+(floor-1)])
     }
@@ -647,6 +659,7 @@ const City=(()=>{
    }
   }
   function vehicle(s,off,yaw,roll,id,brake,nos,pop,player){
+   if(garage&&!player&&Math.abs(heading(s)-station.a)>1.57)return;
    if(day&&s>visible[visible.length-1].s)return;
    const a=slice(s),b=a.p(off),z=b.z;
    if(z<1.4||z>270||b.x<-b.k*2||b.x>w+b.k*2)return;

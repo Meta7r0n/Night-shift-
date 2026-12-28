@@ -4,7 +4,7 @@ const NS=require('../src/engine.js'),T=require('../src/trials.js');
 const dt=1/120,venue=id=>NS.venues.find(v=>v.id===id);
 const steer=r=>r.route.curve(r.s+11)*r.v*r.v*(r.fuji?.17:r.snow?.2:.29)-r.x*1.7-r.vx*.5;
 const save=NS.blank();
-assert.equal(new Set(NS.venues.flatMap(v=>v.events.map(e=>e.key))).size,68);
+assert.equal(new Set(NS.venues.flatMap(v=>v.events.map(e=>e.key))).size,72);
 for(const q of NS.sites){
  const v=venue(q.origin),e=v.events.find(e=>e.mode==='drift'),r=new NS.Race(2,e.id,v.id);
  for(let i=0;i<18000&&!r.done&&!r.spur&&r.s<q.end;i++){

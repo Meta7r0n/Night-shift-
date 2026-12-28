@@ -221,10 +221,11 @@
    const base=NS.venues.find(v=>v.id===s.origin),trial=NS.venues.find(v=>v.id===s.id);
    return '<button class="mission" data-go="'+(found(s.car)?s.id:s.origin)+'"><b>'+base.short+'</b><span>'+(found(s.car)?s.name+' · '+trial.events.filter(rank).length+'/4 medals':'Right · '+s.marker+' · '+s.start+' m')+'</span></button>'
   });
-  modal('list','Underground',rows.join('')+'<p>Steer off at the matching sign in any street event except Drag. Drive to the car in the marked circle. Four silvers earn a second car. Four golds add a livery. Bronze in every series opens Project E-RA.</p>',refreshAwards()+' / 9 series cleared',hideModal);bindList()
+  modal('list','Underground',rows.join('')+'<p>Steer off at the matching sign in a street event. Skip Drag and use Drift Series at Pier 9. Drive to the car in the marked circle. Four silvers earn a second car. Four golds add a livery. Bronze in every series opens Project E-RA.</p>',refreshAwards()+' / 9 series cleared',hideModal);bindList()
  }
  function bindList(){
   all('[data-go]').forEach(b=>b.onclick=()=>{
+   if(b.dataset.go==='pier')pierNight=false;
    venue=available().find(v=>v.id===b.dataset.go);save.venue=venue.id;persist();home('events');
    if(b.dataset.run)start(b.dataset.run)
   })
@@ -242,7 +243,17 @@
   bindList();
   if(next&&n>1)$('sheet').querySelector('.now').focus()
  }
+ let pierNight=true;
  function eventsView(){
+  const pier=venue.id==='pier';
+  $('pierSeries').hidden=!pier;
+  if(pier)for(const b of all('[data-night]')){
+   const night=b.dataset.night==='yes',set=venue.events.filter(e=>!!e.afterHours===night);
+   b.setAttribute('aria-pressed',String(pierNight===night));
+   b.querySelector('span').textContent=set.filter(e=>save.wins[e.key]).length+'/'+set.length;
+   b.onclick=()=>{pierNight=night;Sound.cue('select');eventsView()}
+  }
+  const races=pier?venue.events.filter(e=>!!e.afterHours===pierNight):venue.events;
   selectVenue('raceCourses',false);
   $('eventGrid').classList.toggle('layouts',venue.id==='pier'||venue.secret);
   const a=venue.secret?models[venue.car]:built(save.active);
@@ -251,7 +262,7 @@
   $('choice').textContent=a.year+'  /  '+(a.secret?'Subaru ':'')+a.nick+(a.nick.includes(a.trim)?'':' '+a.trim);
   if(a.custom)$('choice').textContent+='  /  Custom';
   if(venue.site&&venue.secret)$('choice').textContent+='  /  Silver ×4 · '+models[venue.site.prize].nick;
-  $('eventGrid').innerHTML =venue.events.map(e=>{
+  $('eventGrid').innerHTML =races.map(e=>{
    let pb=save.records[e.key];return '<button class="event" data-event="'+e.id+'">'+icon(e.icon)+'<div class="raceType">'+e.label+'</div><div class="raceMeta">'+e.meta+'</div><p>'+e.copy+'</p><div class="raceMeta go">'+(venue.secret?targets(e):pb?'PB  '+score(e.mode,pb.value):e.target)+'</div></button>'
   }).join('');
   all('[data-event]').forEach(b=>b.onclick=()=>start(b.dataset.event))
@@ -260,7 +271,7 @@
   selectVenue('recordCourses',true);
   $('bests').innerHTML =venue.events.map(e=>{
    let a=save.records[e.key],legacy=save.legacyTrials[e.key],n=save.wins[e.key]||0;
-   return '<div class="row"><b>'+e.label+'</b><b><em>'+(a?score(e.mode,a.value):'—')+'</em></b><span class="rank">'+(a?models[a.car].nick:legacy?'V1.1 · '+score(e.mode,legacy.value):'No runs')+'</span><span class="rank '+(n?'gold':'')+'">'+(venue.secret?(medals[rank(e)]+(a?.lap?' · '+time(a.lap):'')):n?icon('cup')+' '+n+(n===1?' win':' wins'):e.target)+'</span></div>'
+   return '<div class="row"><b>'+e.label+'</b><b><em>'+(a?score(e.mode,a.value):'—')+'</em></b><span class="rank">'+(a?models[a.car].nick+(e.mode==='circuit'?' · Lap '+time(a.lap):''):legacy?'V1.1 · '+score(e.mode,legacy.value):'No runs')+'</span><span class="rank '+(n?'gold':'')+'">'+(venue.secret?(medals[rank(e)]+(a?.lap?' · '+time(a.lap):'')):n?icon('cup')+' '+n+(n===1?' win':' wins'):e.target)+'</span></div>'
   }).join('');
   $('stats').innerHTML='<span>'+save.finishes+' finishes</span><span>'+save.owned.length+' / '+models.length+' cars</span>'
  }
@@ -401,7 +412,7 @@
    }
    if(tab==='garage'&&(key==='KeyQ'||key==='KeyE')){angle+=key==='KeyE'?.202:-.202;redraw()}
    if(tab==='garage'&&(key==='ArrowRight'||key==='ArrowLeft')){e.preventDefault();step(key==='ArrowRight'?1:-1)}
-   if(key==='Enter'&&!e.repeat&&!document.activeElement.matches('button')){if(tab==='garage')$('raceBtn').click();else if(tab==='events')start(venue.events[0].id)}
+   if(key==='Enter'&&!e.repeat&&!document.activeElement.matches('button')){if(tab==='garage')$('raceBtn').click();else if(tab==='events')$('eventGrid').querySelector('button').click()}
   }
  });
  document.addEventListener('contextmenu',e=>{if(r)e.preventDefault()});
@@ -417,7 +428,7 @@
  function layout(){
   if(!r)return;
   if(state==='found'){drawLot();return}
-  const style=r.yard?'drift yard':r.manual?'rally '+r.mode:r.trial?(r.ev?'sprint':'drift')+' trial':r.mode;
+  const style=r.yard?'drift yard':r.garage?'drift '+r.mode:r.manual?'rally '+r.mode:r.trial?(r.ev?'sprint':'drift')+' trial':r.mode;
   $('road').className=((r.mode==='hill'||r.fuji||r.coast||r.woods||r.snow)?'view daylight ':'view ' )+style+(touch?' touch':'')+(!r.yard&&(save.auto||r.rally||r.manual)?' auto':'')+(r.spur&&!r.yard?' spur':'');
   document.querySelector('#tank b').textContent=r.ev?'EV':'N₂O';
   document.querySelector('[data-act=boost]').textContent=r.ev?'Boost':'N₂O';
@@ -425,11 +436,12 @@
   $('scene').setAttribute('aria-label',r.event.label+' at '+venue.name);
   $('unit').textContent=save.mph?'MPH':'KM/H';
   $('guide').innerHTML=r.mode==='stop'?'Auto-gas · E Shift up · S Brake · Esc Pause':r.yard?'W Gas · S Brake / reverse · A D Steer · Space Drift':r.rally||r.manual?'<b>A D</b> Steer　<b>S</b> Brake　<b>Q E</b> − / +　<b>SPACE</b> Drift　<b>ESC</b> Pause':r.drag?'<b>W</b> Gas　<b>SPACE</b> Shift up　<b>ESC</b> Pause':
-   '<b>W S</b> Gas / brake　<b>A D</b> Steer　<b>SPACE</b> Drift　'+(r.solo||r.trial&&!r.ev?'':'<b>SHIFT</b> N₂O　')+'<b>ESC</b> Pause';
+   '<b>W S</b> Gas / brake　<b>A D</b> Steer　<b>SPACE</b> Drift　'+(r.solo||r.garage||r.trial&&!r.ev?'':'<b>SHIFT</b> N₂O　')+'<b>ESC</b> Pause';
   City.init($('scene'),quality);City.render(r,save);hud()
  }
  window.addEventListener('resize',layout);
  function start(mode){
+  if(venue.id==='pier')pierNight=!!venue.events.find(e=>e.id===mode)?.afterHours;
   if(venue.secret){
    if(!found(venue.car))return;
    save.active=venue.car;persist()
@@ -496,15 +508,31 @@
    modal('results',medal?medals[medal]:r.failed?'Try again':'Trial complete',body+receipt+'<div class="actions"><button id="back" class="primary">Trials</button><button class="primary alt" id="again">Retry</button><button class="under" id="returnCar">Garage</button></div>',venue.name+' / '+e.label);
    $('back').onclick=()=>home('events');$('again').onclick=()=>start(e.id);$('returnCar').onclick=()=>home('garage');return
   }
-  let eventScore=r.solo?r.points:r.t;
+  if(r.failed){
+   modal('results',r.failed,ctrl('Distance',Math.floor(r.s)+' m')+ctrl('Cyan gates',r.extensions+' / '+r.event.clocks)+
+    '<p>Drive between both cyan cones to add '+r.event.extension+' seconds.</p><div class="actions"><button id="back" class="primary">Events</button><button class="primary alt" id="again">Retry</button></div>',venue.name+' / '+r.event.label);
+   $('back').onclick=()=>home('events');$('again').onclick=()=>start(r.event.id);return
+  }
+  let eventScore=r.value??(r.solo?r.points:r.t);
   let head=r.solo?(r.won?'Target cleared':'Drift complete'):['','1st place','2nd place','3rd place','4th place'][r.place];
   let stats=ctrl(r.solo?'Drift score':'Finish time',score(r.mode,eventScore))+ctrl('Personal best',score(r.mode,save.records[r.event.key].value)+(result.record?'  •  New':''));
+  if(r.mode==='circuit'){
+   head=r.won?'Target cleared':'Over time';
+   stats+=ctrl('Target',time(r.event.limit))+ctrl('Cone penalties','+'+r.penalty+' s');
+   r.splits.forEach((split,i)=>stats+=ctrl('Lap '+(i+1),time(split)));
+   stats+=ctrl('Best lap',time(save.records[r.event.key].lap))
+  }
+  if(r.mode==='relay'){
+   head='Relay cleared';
+   stats+=ctrl('Cyan gates',r.extensions+' / '+r.event.clocks)+ctrl('Time left',time(Math.max(0,r.deadline-r.t)))
+  }
+  if(r.mode==='duel')stats+=ctrl(r.won?'Winning margin':'Behind rival',r.won&&!r.ai[0].finished?(r.target-r.ai[0].s).toFixed(1)+' m':time(Math.abs(r.ai[0].finished-r.t)));
   if(r.drag)stats+=ctrl('Perfect shifts',r.perfect+' / '+(r.gear-1));
   if(r.venue.id==='desert'&&!r.drag&&!found(venue.rewardCar))stats+='<p>Trail clue · Follow the amber fuel arrows off the right shoulder at Coyote Wash.</p>';
   if(r.venue.id==='woods'&&!r.drag&&!found(venue.rewardCar))stats+='<p>Trail clue · Where the rail ends at Old Mill, blue markers lead off the road.</p>';
-  if(venue.site&&!r.backcountry&&!r.drag&&!found(venue.rewardCar))stats+='<p>On your right · '+venue.site.marker+' at '+venue.site.start+' m.</p>';
+  if(venue.site&&!r.event.afterHours&&!r.backcountry&&!r.drag&&!found(venue.rewardCar))stats+='<p>On your right · '+venue.site.marker+' at '+venue.site.start+' m.</p>';
   if(r.solo)stats+=ctrl('Target',num(r.event.goal)+' pts');
-  if(r.garage)stats+=ctrl('Clean gates',r.clean+' / '+r.event.gates.length)+ctrl('Cone or boundary penalties',r.hits);
+  if(r.garage&&r.mode!=='circuit')stats+=ctrl('Clean gates',r.clean+' / '+r.event.gates.length)+ctrl('Cone or boundary penalties',r.hits);
   if(r.event.apex)stats+=ctrl('Blue gates drifted',r.bonuses+' / '+r.event.gates.filter(g=>g.bonus).length);
   if(result.key){
    const picks=models.filter(m=>NS.reachable(save,m.id)).map(m=>m.nick);
@@ -512,20 +540,24 @@
    stats+='<p><em>'+icon('key')+'  Key earned.</em> '+(picks.length>3?picks.length+' cars are ready to unlock in the garage.':'Unlock the '+options+' in the garage.')+'</p>'
   }else if(save.keys&&!r.rally)stats+='<p><em>'+save.keys+' '+(save.keys===1?'key':'keys')+' ready.</em> Visit the garage to unlock a car.</p>';
   if(!local)stats+='<p>Progress is available for this session only.</p>';
-  const next=Career.chapters[save.chapter];
+  const follow=r.event.afterHours&&r.won&&venue.events[venue.events.indexOf(r.event)+1];
+  const next=!follow&&Career.chapters[save.chapter];
+  if(follow)stats+='<button class="mission" id="afterNext"><b>After Hours</b><span>'+follow.label+' ›</span></button>';
   if(next)stats+='<button class="mission" id="nextCh"><b>Career '+(save.chapter+1)+' / 9</b><span>'+next.goal+' ›</span></button>';
   modal('results',head,receipt+stats+'<div class="actions"><button id="back" class="primary">Garage</button><button class="primary alt" id="again">Race again</button><button class="under" id="switch">Change event</button></div>',venue.name+' / '+r.event.label+' / '+r.model.nick);
+  if(follow)$('afterNext').onclick=()=>start(follow.id);
   if(next)$('nextCh').onclick=()=>{venue=NS.venues.find(v=>v.id===next.venue);save.venue=venue.id;persist();home('events');start(next.run)};
   $('back').onclick=()=>home('garage');$('again').onclick=()=>start(r.event.id);$('switch').onclick=()=>home('events')
  }
  const show=(id,value)=>{const el=$(id);if(el.textContent!==String(value))el.textContent=value};
  let prior='';
  function hud(){
-  let pos=r.rally?'Lap '+r.lap+' <small>/ '+r.event.laps+'</small>':r.solo?num(r.points)+' <small>/ '+num(r.event.goal)+'</small>':r.place+' <small>/ '+(r.ai.length+1)+'</small>';
+  let pos=r.rally||r.mode==='circuit'?'Lap '+r.lap+' <small>/ '+r.event.laps+'</small>':r.solo?num(r.points)+' <small>/ '+num(r.event.goal)+'</small>':r.place+' <small>/ '+(r.ai.length+1)+'</small>';
+  if(r.mode==='relay')pos=Math.max(0,r.deadline-Math.max(0,r.t)).toFixed(1)+' <small>S</small>';
   if(r.yard)pos=r.spur?'Explore':r.clean+' / '+r.yard.goals.length;
   else if(r.trial)pos=r.mode==='stop'?r.event.goal+' <small>KM/H</small>':r.mode==='pursuit'?Math.round(r.ai[0].s-r.s)+' <small>M</small>':r.mode==='era'?Math.round(r.tank*100)+'%':r.clean+' / '+r.checks.length;
   if(pos!==prior){$('position').innerHTML=pos;prior=pos}
-  show('timer',time(Math.max(r.t,0)));const segment=r.yard?r.venue.site.name:r.garage?(r.route.ramp(r.s)?'Ramp to P'+(r.route.level(r.s)-1):r.s<320?'Rooftop':'Deck P'+r.route.level(r.s)):r.event.label;
+  show('timer',time(Math.max(r.t,0)+(r.mode==='circuit'?r.penalty:0)));const segment=r.yard?r.venue.site.name:r.garage?(r.route.ramp(r.s)?'Ramp to P'+(r.route.level(r.s)+(r.route.up?1:-1)):r.route.level(r.s)===4?'Rooftop':'Deck P'+r.route.level(r.s)):r.event.label;
   const pass=venue.id==='summit'&&!r.drag;
   const altitude=Math.round(r.route.height(r.s)*(save.mph?3.28084:1));
   const pin=r.yard?-1:r.route.hairpins?.findIndex(([a,b])=>r.s>=a-90&&r.s<=b);
@@ -535,6 +567,9 @@
   show('progressText',r.yard?segment:lookout+'  /  '+Math.floor(r.s/r.target*100)+'%');
   if(r.snow&&!r.yard)show('gateStatus',r.route.ice(r.s)?'ICE':r.route.ice(r.s+38)?'Ice ahead':'Packed snow');
   if(r.yard)show('gateStatus',r.spur?'':r.mode==='gym'?'+'+r.penalty+' s':'Drops');
+  if(r.mode==='circuit')show('gateStatus',r.event.limit+' s goal · +'+r.penalty+' s');
+  if(r.mode==='relay')show('gateStatus',r.extensions+' / '+r.event.clocks+' cyan');
+  if(r.mode==='duel')show('gateStatus',Math.abs(r.ai[0].s-r.s).toFixed(1)+' m '+(r.place===1?'ahead':'behind'));
   if(r.mode==='tide')show('gateStatus',(Trials.sand(r.s)?'Sand':'Road')+' · +'+r.penalty.toFixed(1)+' s');
   if(r.mode==='pursuit'){
    show('gateStatus','6–'+r.event.goal+' m · '+Math.max(0,Math.round((60*r.follow+40*r.matched)/Math.max(.01,r.t))-r.penalty)+' pts')
@@ -556,7 +591,7 @@
   else if(r.pending>5){text='+'+num(r.pending);hint='Drift   ×'+r.mult+'   /   Release to bank'}
   else if(r.noteUntil>r.t)hint=r.note;
   else if(r.solo&&r.s>(r.garage?35:315)&&r.s<(r.garage?100:570)&&!r.points)hint=touch?'Steer + Drift':'Steer + Space';
-  if(r.garage&&r.t<0)hint=(touch?(save.auto?'Auto-gas':'Hold Gas'):'Hold W')+'  /  Drift between cones';
+  if(r.garage&&r.t<0)hint=(touch?(save.auto?'Auto-gas':'Hold Gas'):'Hold W')+'  /  '+(r.event.afterHours?r.event.target:'Drift between cones');
   if(r.event.apex&&r.t<0)hint='Drift through blue gates  /  +100 pts';
   if(r.garage&&r.outside&&r.t>1)hint='Steer '+r.recover+' to rejoin';
   if(r.rally||r.manual){
