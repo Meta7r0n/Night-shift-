@@ -40,11 +40,37 @@ const Career=(()=>{
   brakes:{braking:.65},suspension:{shocks:.65,stability:.4},wing:{stability:.4}
  };
  const eligible=m=>!!m&&!m.secret&&m.parent===undefined;
- function settle(s){
+ // Finish a support event and a three-lap race, then meet the existing
+ // signature target. Extra wins and underground series never gate a chapter.
+ const schedule=[
+  ['drift','drag'],['sprint','drift'],['switch','pulse'],['drag','sprint'],['drift','drag'],
+  ['sprint','drift'],['drift','drag'],['sprint','drag'],['powder','black']
+ ];
+ function goals(s,i){
+  const ch=chapters[i],pier=ch.venue==='pier',[support,side]=schedule[i];
+  const key=id=>ch.venue==='bay'?id:ch.venue+'/'+id;
+  function objective(id,kind,label){
+   const k=key(id),done=!!s.wins[k]||(kind==='finish'&&!!s.records[k]);
+   return {id,kind,label,done}
+  }
+  return [
+   objective(support,'finish','Finish the event'),
+   objective(pier?'roof':'loop','finish','Finish all 3 laps'),
+   objective(ch.run,'win',ch.goal),
+   objective(side,'side','Win the side event'),
+   objective(pier?'duel':'loop','cup','Beat the field')
+  ]
+ }
+ function completion(s){
+  const total=chapters.length*3;
+  const count=s.chapter*3+(s.chapter<chapters.length?goals(s,s.chapter).slice(0,3).filter(g=>g.done).length:0);
+  return Math.floor(100*count/total)
+ }
+ function settle(s,legacy=false){
   s.builds??={};s.credits??=1200;s.chapter??=0;
   const cleared=[],cars=[];
   let bonus=0;
-  while(s.chapter<chapters.length&&s.wins[chapters[s.chapter].key]){
+  while(s.chapter<chapters.length&&(legacy?s.wins[chapters[s.chapter].key]:goals(s,s.chapter).slice(0,3).every(g=>g.done))){
    const ch=chapters[s.chapter++];
    cleared.push(ch);bonus+=ch.bonus;
    if(ch.car!==undefined){
@@ -58,9 +84,12 @@ const Career=(()=>{
  function pay(s,r,medal,firstWin,firstFinish){
   const result=settle(s);
   const purse=r.venue.secret?200+medal*150:250+(r.won?350:0)+(firstWin?250:0);
-  const credits=purse+(firstFinish?150:0);
+  const index=chapters.findIndex(ch=>ch.venue===r.venue.id);
+  const goal=index>=0&&firstWin&&goals(s,index).find(g=>g.id===r.event.id&&(g.kind==='cup'||g.kind==='side'));
+  const extra=goal?(goal.kind==='cup'?750:350):0;
+  const credits=extra+purse+(firstFinish?150:0);
   s.credits+=credits;
-  return {...result,earned:credits+result.bonus}
+  return {...result,extra,kind:goal?.kind,earned:credits+result.bonus}
  }
  function status(s,m,slot,i){
   const item=catalog[slot]?.[i];
@@ -97,6 +126,6 @@ const Career=(()=>{
   car.torque=m.torque+.067*(car.accel-m.accel);
   return car
  }
- return {chapters,catalog,effects,upgrades,eligible,settle,pay,status,fit,model}
+ return {chapters,goals,completion,catalog,effects,upgrades,eligible,settle,pay,status,fit,model}
 })();
 if(typeof module!=='undefined')module.exports=Career;

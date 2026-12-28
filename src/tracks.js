@@ -258,6 +258,38 @@ const Routes=(()=>{
   {id:'trophy',name:'Desert Trophy',short:'Trophy',area:'Truck time trials',secret:true,car:24,origin:'desert',events:trophy}
  ];
  (typeof module!=="undefined"?require("./underground.js"):Underground).add(venues,road,turnout);
+ // Bend angles are in degrees. The second half rotates the road 180°
+ // so the displacement cancels and the last straight meets the first.
+ // Lengths align with the scenery and road sampling grids.
+ const courses={
+  bay:['Harbor Ring',800,3,[[128,342,94],[390,502,-25],[536,742,111]],'Carry speed over the bridge and brake for the dockside sweeper.'],
+  mid:['Station Loop',720,2,[[86,244,-82],[286,400,35],[424,532,-55],[552,690,-78]],'Thread the elevated line and power out of the station bends.'],
+  summit:['Cedar Run',880,19,[[80,254,82],[266,440,-61],[462,628,105],[660,830,54]],'Climb through the cedars and brake before the descent.'],
+  fuji:['Crater Rim',960,26,[[100,344,-153],[386,552,80],[602,836,-107]],'Brake early for the ridge hairpins. Beat one rival to the line.'],
+  shore:['Breakwater',896,5,[[150,334,76],[364,466,-31],[502,634,46],[650,816,89]],'Link the seaside esses and save boost for the waterfront.'],
+  woods:['Grove Loop',816,7,[[78,222,-61],[236,372,52],[396,580,-105],[596,750,-66]],'Set up wide for the tightening turns under the canopy.'],
+  desert:['Mirage Bowl',1056,8,[[214,422,110],[462,652,-55],[710,944,125]],'Use the long moonlit straights to pass before the double apex.'],
+  denver:['Ice Crown',640,12,[[74,192,57],[210,308,-38],[332,476,107],[494,602,54]],'Ease off over the ice. Chase the pack on packed snow.']
+ };
+ for(const v of venues){
+  if(!Object.hasOwn(courses,v.id))continue;
+  const [label,half,relief,arcs,copy]=courses[v.id];
+  const lap=half*2,laps=3,length=lap*laps,local=s=>((s%lap)+lap)%lap;
+  const turn=arcs.reduce((n,b)=>n+b[2],0)*PI/180;
+  const bends=[0,half].flatMap(offset=>arcs.map(([a,b,d])=>[a+offset,b+offset,d*PI/180]));
+  const height=s=>{
+   const x=2*PI*s/lap;
+   return (v.id==='fuji'?1520:v.id==='denver'?3600:0)+relief*(.8*sin(x)+.2*sin(3*x))
+  };
+  const path=road(lap,bends,height);
+  const heading=s=>path.heading(local(s))+Math.floor(s/lap)*turn*2;
+  const route={lap,local,length,height,heading,curve:s=>path.curve(local(s)),
+   at(s){const p=path.at(local(s));p.a=heading(s);return p}
+  };
+  if(v.id==='denver')route.ice=s=>{const d=local(s);return d>=195&&d<258||d>=770&&d<840||d>=1110&&d<1190};
+  v.events.push({id:'loop',mode:'sprint',loop:true,laps,route,label,icon:'flag',length,copy,
+   meta:'3 laps · '+(length/1000).toFixed(2)+' km',target:'Finish first'})
+ }
  for(const venue of venues)for(const e of venue.events){
   e.key=(venue.id==='bay'?'':venue.id+'/')+e.id;e.mode=e.mode||e.id;e.route=e.route||venue.route
  }

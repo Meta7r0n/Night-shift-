@@ -45,6 +45,7 @@ for(const [w,h] of [[360,611],[522,293]])for(const yaw of [-.42,-.25,0,.25,.42])
 const w=180,h=305,dst=new Uint32Array(w*h);
 let frames=0;
 for(const [site,id,start] of [
+ ...venues.filter(v=>v.events.some(e=>e.loop)).map(v=>[v.id,'loop',v.events.find(e=>e.loop).route.lap-5]),
  ['rally','crown',2348],['rally','crown',2444],['rally','crown',2237],
  ['rally','fern',46],['rally','creek',250],['rally','timber',125],
  ['fuji','drift',520],['fuji','drift',1080],['bay','drift',530],['woods','drift',1110],

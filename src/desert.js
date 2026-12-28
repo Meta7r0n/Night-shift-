@@ -128,7 +128,7 @@ const Desert=(()=>{
   const {spur,trophy,route,event}=r,dirt=spur||trophy;
   const edge=trophy?6.38-.41*event.tier:spur?4.6:7.6;
   const station=s=>trophy?route.local(s):s,lot=s=>spur&&s>=110;
-  const exit=r.venue.turnout,open=s=>!dirt&&!r.drag&&exit.open(s);
+  const exit=r.venue.turnout,open=s=>!dirt&&!r.drag&&exit?.open(s);
   const far=dirt?'#765044':'#302d43';
   const accents=['#48f8da','#ffd063','#ff8658','#fc4563'],tint=accents[event.tier-1];
   function foundation(a,b){
@@ -201,7 +201,7 @@ const Desert=(()=>{
     if(arch)line('#8890a3',k*.22,p,a.p(x,5.35));
     if(lot(s))continue;
     if(t>0&&open(s)){
-     if(exit.markers.includes(s)){
+     if(exit?.markers.includes(s)){
       line('#241729',k*.16,a.p(10.1),a.p(10.1,2.22));
       billboard(art.fuel,a,10.1,1.33,2.77,1.81);
       const q=a.p(10.1,2.24);halo(c,q.x,q.y,k*3.2,k*2.5,'255,146,35',.44)

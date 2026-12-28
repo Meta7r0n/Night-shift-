@@ -1,6 +1,6 @@
-# Nightshift GT-R · v2.3 · Driver Profiles
+# Nightshift GT-R · v2.4 · World Map
 
-The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 72 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
+The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 80 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
 ## Driver profiles and recovery
 
@@ -19,7 +19,7 @@ Run `node test/saves.cjs` to check migration, profile isolation, save files and 
 
 On mobile, open the hosted game in your browser. For offline desktop play, open the bundled HTML in a modern browser. For development, open src/index.html or serve src/ as static files. The build uses no network dependencies. The gamepad icon opens the controls and settings.
 
-Skip the opening with a tap, click or Enter. Start from the title and use the arrows and Enter or tap a destination. Choose **Career** to see chapter goals, **My Garage** to change cars and parts, or **Records** to review your times. The Nightshift logo in the garage returns to the main menu. Replay Intro and Credits are in the footer.
+Skip the opening with a tap, click or Enter. Start from the title and use the arrows and Enter or tap a destination. Choose **Career** to open the world map, **My Garage** to change cars and parts, or **Records** to review your times. The Nightshift logo in the garage returns to the main menu. Replay Intro and Credits are in the footer.
 
 **Test Drive** offers five stock loaners and three routes. Use the left and right arrows or the on-screen controls to select a car. Each solo run shows its time and peak speed. Finishing, restarting or leaving a run preserves the garage, credits, records and career progress. Run `node test/launcher.cjs` to check the 15 combinations and driving assists.
 
@@ -49,13 +49,32 @@ Choose **Quick Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**
 - On a phone, turn sideways and use both thumbs. Auto-gas is enabled for Sprint and Drift by default. The brake overrides it.
 - Start with the 1991 R32. Each street event finish earns a key while regular unlocks remain. The original routes through Kenmeri and Hakosuka or R33 through R35 are unchanged. Open the 1990 HCR32 sedan directly, or go back through R31, DR30 and C210 to reach the GL van and C111. The Hakosuka unlocks the S50, followed by the Sport and ALSID-2.
 
+## Three-lap street circuits
+
+The original roads have separate starts and finishes. Each new event uses a closed route with local scenery and continuous timing. In Quick Race select the named race in the venue list. Results show all three splits. Records keep best total time and fastest lap independently. Pier 9 retains its original Roof Circuit, and discovery lots retain their own trials.
+
+| Area | Circuit | One lap | Race total |
+| --- | --- | ---: | ---: |
+| Bayside Express | Harbor Ring | 1,600 m | 4,800 m |
+| Midtown Run | Station Loop | 1,440 m | 4,320 m |
+| Summit Pass | Cedar Run | 1,760 m | 5,280 m |
+| Fuji Skyline | Crater Rim | 1,920 m | 5,760 m |
+| Shonan Coast | Breakwater | 1,792 m | 5,376 m |
+| Coastal Redwoods | Grove Loop | 1,632 m | 4,896 m |
+| Mojave Midnight | Mirage Bowl | 2,112 m | 6,336 m |
+| Denver Peak | Ice Crown | 1,280 m | 3,840 m |
+
 ## Denver Peak
 
 Start with **Powder Run**. Brake before the ice warning, start the slide on packed snow and straighten out before a reversal to bank points. Ice reduces braking, acceleration and steering response. Off-road ratings help retain grip. **Divide Drop** adds the full eight hairpins. The crest, ski lodge and snowcat signs are fictional.
 
 ## Career and Workshop
 
-Open **Race → Career** and pick the active chapter. Finish first in sprint or drag events and bank the indicated points in drift events. Street wins already on file count once earlier chapters are complete. Free play stays available. Keys still unlock cars along the garage timeline.
+Choose **Career** or **Race → World map**. Select a territory to preview its rewards, course outlines and event goals. Finish the first two listed events and meet the signature target in any order. The second objective uses Roof Circuit at Pier 9 and the new circuit everywhere else. Clearing all three goals unlocks the next territory. The career percentage counts these 27 goals. Previously cleared chapters stay cleared in all three driver slots.
+
+Quick Race stays open and its results count toward career goals. Win the optional side event for an extra 350 CR or take the rival cup for an extra 750 CR. Each bonus pays once per profile. A circuit win earns both the finish objective and the cup in one run. Pier 9 uses Last Ferry for its cup. Secret trials remain optional. Discover exits on the original roads, then return to the trials from their map entry.
+
+The signature goals and rewards are listed below.
 
 | Chapter | Venue and goal | Workshop access and cars |
 | --- | --- | --- |
@@ -224,7 +243,7 @@ The edition ratings feed into acceleration, top speed and lateral grip. Each var
 
 ## Build and test
 
-Run `node test/career.cjs` for credit, tuning, migration and visual checks. Use `node test/pace.cjs` to verify the eight new medal targets. Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/expansion.cjs` to check all nine turnoffs, reverse, scoring, Denver drift targets, the reward chain and save reload. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 1,176 street car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 126 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/desert.cjs` to check the highway exit and both discovery orders. Run `node test/redwoods.cjs` to check the forest route, persistence, lap seams, gearbox, landings and solo results across both series. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+Run `node test/world.cjs` to verify loop geometry, timing, progression, bonuses and save compatibility. Run `node test/ground.cjs` to check the road surface across the lap line. Run `node test/career.cjs` for credit, tuning, migration and visual checks. Use `node test/pace.cjs` to verify the eight new medal targets. Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/expansion.cjs` to check all nine turnoffs, reverse, scoring, Denver drift targets, the reward chain and save reload. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 1,680 street car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 126 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/desert.cjs` to check the highway exit and both discovery orders. Run `node test/redwoods.cjs` to check the forest route, persistence, lap seams, gearbox, landings and solo results across both series. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
 

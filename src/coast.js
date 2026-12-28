@@ -149,6 +149,7 @@ const Coast=(()=>{
  function scene({c,w,h,hz,camAngle,r,sign,box,stripe,poly,line,billboard,slice}){
   prepare(sign);
   const W=Math.max(w*1.88,h*2.03),H=W/3;
+  if(r.event.loop)camAngle=sin(camAngle);
   const pan=clamp(W*.528-w*.5+camAngle*w*.46,0,W-w);
   const skyTop=hz-H*.636;
   const time=r.t;

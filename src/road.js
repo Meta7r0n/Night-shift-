@@ -63,6 +63,7 @@ const City=(()=>{
   signals.metro=sign('METRO LINE','中央   /   CENTRAL DISTRICT','#e3fdff','#2b3594');
   signals.pier=sign('PIER  9','R O O F T O P    /    D R I F T','#dcff38','#080f19',true);
   for(let k=2;k<=4;k++)signals['up'+k]=sign('UP   /   '+(k===4?'ROOF':'P'+k),'R A M P     •     1 0 %','#150a29','#ce9fff');
+  signals.loop=sign('LAP LINE','N I G H T S H I F T','#101621','#dcff38',true);
   signals.lap=sign('LAP LINE','P I E R   9    /    R O O F','#101621','#ffc84e',true);
   signals.roofEnd=sign('FINISH','P I E R   9    /    R O O F','#0d1420','#dcff38',true);
   signals.exit=sign('FINISH','P 1    /    P I E R    9','#0d1420','#dcff38',true);
@@ -116,23 +117,30 @@ const City=(()=>{
    return {s,x,y,z,u,v,scale:f/Math.max(.1,z),a:m.a,
     p(off,up=0){const d=z+off*v,k=f/Math.max(.14,d);return {x:cx+(x+off*u)*k,y:hz+(y-up)*k,k,z:d}}}
   }
-  const step=hill||garage||r.snow||r.fuji||r.backcountry?2:4,first=Math.floor((r.s-dist-1)/step)*step,tunnelHere=tunnel(r.s-dist);
+  const step=hill||garage||r.snow||r.fuji||r.backcountry?2:4,first=Math.floor((r.s-dist-1)/step)*step,tunnelHere=tunnel(r.event.loop?r.route.local(r.s-dist):r.s-dist);
   c.fillStyle=tunnelHere?'#161325':'#10162c';c.fillRect(0,0,w,h);
   const pass=mountain&&Summit.scene({c,w,h,hz,camAngle,r,sky,sign,box,stripe,poly,line,billboard,gantry,arrows,signals,slice});
   const ridge=day&&(hill?Climb:r.snow?Alpine:r.desert?Desert:r.woods?Redwoods:coast?Coast:Fuji).scene({c,w,h,hz,camAngle,r,sign,box,stripe,poly,line,billboard,slice});
   if(!mountain&&!day){
   if(sky.complete&&sky.naturalWidth){
    let sw=Math.max(w*1.16,h*1.71),sh=sw/3;
-   let sx=-(sw-w)*(.48+(garage?Math.sin(camAngle)*.455:clamp(camAngle*.36,-.46,.46)));c.drawImage(sky,sx,hz-sh*.835,sw,sh)
+   let sx=-(sw-w)*(.48+(garage||r.event.loop?Math.sin(camAngle)*.455:clamp(camAngle*.36,-.46,.46)));c.drawImage(sky,sx,hz-sh*.835,sw,sh)
   }
   let mist=c.createLinearGradient(0,hz-h*.19,0,hz+h*.061);
   mist.addColorStop(0,'#29123500');mist.addColorStop(.81,'#493c8270');mist.addColorStop(1,'#182343');
   c.fillStyle=mist;c.fillRect(0,hz-.19*h,w,h*.25);c.fillStyle='#182343';c.fillRect(0,hz+.06*h,w,h);
   }
   const visible=[];
-  for(let i=0;i<=(r.fuji?125:92);i++){let a=slice(first+i*step);if(day&&Math.abs(a.a-camAngle)>1.63)break;if(garage&&(Math.abs(a.a-station.a)>2.12||a.s>r.s+144))break;if(a.z>1.26)visible.push(a)}
+  for(let i=0;i<=(r.fuji?125:92);i++){let a=slice(first+i*step);if((day||r.event.loop)&&Math.abs(a.a-camAngle)>1.63)break;if(garage&&(Math.abs(a.a-station.a)>2.12||a.s>r.s+144))break;if(a.z>1.26)visible.push(a)}
   const near=visible[0],cut=Math.min(step-.001,near.z-.89);
   visible.unshift(slice(near.s-cut));
+  // Scenery repeats by station. Ground UVs and traffic keep race distance
+  // across the timing line so there is no stretched row at the lap seam.
+  const farStation=visible.at(-1).s;
+  const surfaceRows=visible.slice(1);
+  if(r.event.loop)for(let i=0;i<visible.length;i++){
+   const a=visible[i];visible[i]={...a,s:r.route.local(a.s)}
+  }
   if(day)for(let i=visible.length-2;i>=0;i--)ridge.foundation(visible[i],visible[i+1]);
   if(!garage)for(let i=visible.length-1;i>=0;i--){
    const a=visible[i],s=a.s,idx=Math.round(s/4);
@@ -152,7 +160,6 @@ const City=(()=>{
    }
    // Keep full, world-aligned segments across the camera plane. On a
    // turn the outside corner can be visible even behind the center cut.
-   const surfaceRows=visible.slice(1);
    for(let s=surfaceRows[0].s-step;s>=first-6;s-=step)surfaceRows.unshift(slice(s));
    Ground.draw(c,w,h,cx,hz,f,surfaceRows,edge,day?ridge.dry:tex)
   }
@@ -211,6 +218,8 @@ const City=(()=>{
     c.fillRect(0,0,w,h)
    }
    parking()
+  }else if(r.event.loop){
+   for(let i=0;i<=r.event.laps;i++)checker(i*r.route.lap)
   }else if(!r.spur){checker(4.55);checker(r.target)}
   if(!garage&&!day)for(let i=4;i<visible.length-1;i++){
    let a=visible[i],idx=a.s/4;if(idx%7===0||tunnel(a.s)&&idx%3===0){
@@ -658,9 +667,13 @@ const City=(()=>{
     box(a,slice(g.s+.46),g.x-half,g.x+half,col)
    }
   }
+  if(r.event.loop){
+   const lineAt=r.route.lap*r.lap;
+   if(lineAt-r.s<115)gantry(slice(lineAt),lineAt===r.target?signals.finish:signals.loop,green)
+  }
   function vehicle(s,off,yaw,roll,id,brake,nos,pop,player){
    if(garage&&!player&&Math.abs(heading(s)-station.a)>1.57)return;
-   if(day&&s>visible[visible.length-1].s)return;
+   if((day||r.event.loop)&&s>farStation)return;
    const a=slice(s),b=a.p(off),z=b.z;
    if(z<1.4||z>270||b.x<-b.k*2||b.x>w+b.k*2)return;
    const rot=clamp(yaw+a.a-camAngle,-.82,.82),sc=b.k;

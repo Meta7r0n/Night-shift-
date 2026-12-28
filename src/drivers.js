@@ -8,7 +8,7 @@ function driverPanel({book,modal,exit,activate,manual}){
  const current=()=>book.slots[index]?.current;
  const selected=()=>book.active===index;
  const date=ms=>new Date(ms).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
- const pct=s=>Math.round(s.chapter/Career.chapters.length*100);
+ const pct=s=>Career.completion(s);
  const clock=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
  function node(parent,tag,text,css){
   const el=document.createElement(tag);el.textContent=text;

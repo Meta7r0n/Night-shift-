@@ -215,7 +215,7 @@
   const head=$(container),words=venue.name.split(' '),accent=words.pop();
   const mapId=venue.origin||venue.id;
   const area=mapId==='denver'?'Colorado':mapId==='desert'?'Southern California':mapId==='woods'?'Northern California':'Yokohama';
-  head.innerHTML='<div class="navline"><button id="walk'+container+'" class="under">Career · '+save.chapter+'/9</button><button class="under" id="hunt'+container+'">Secrets · '+NS.sites.filter(s=>found(s.car)).length+'/9</button></div><div class="routes" role="group" aria-label="Select course">'+
+  head.innerHTML='<div class="navline"><button id="walk'+container+'" class="under">World map · '+save.chapter+'/9</button><button class="under" id="hunt'+container+'">Secrets · '+NS.sites.filter(s=>found(s.car)).length+'/9</button></div><div class="routes" role="group" aria-label="Select course">'+
    available().map(v=>'<button data-route="'+v.id+'" aria-pressed="'+(v===venue)+'">'+v.short+'</button>').join('')+
    '</div><div class="district"><div class="eyebrow"><i></i>'+area+' &nbsp; / &nbsp; '+(records?'Personal records':venue.area)+'</div><h1>'+words.join(' ')+' <em>'+accent+'</em></h1></div>';
   head.querySelector('#hunt'+container).onclick=directory;
@@ -242,17 +242,17 @@
   })
  }
  function season(){
-  const n=save.chapter,next=Career.chapters[n];
-  const rows=Career.chapters.map(({venue:id,run,goal,reward,bonus},i)=>{
-   const v=NS.venues.find(v=>v.id===id),event=v.events.find(e=>e.id===run);
-   const status=i<n?'Cleared':i>n?'Locked':'Drive ›';
-   return '<button class="mission chapter '+(i===n?'now':'')+'" '+(i>n?'disabled':'')+' data-go="'+id+'" data-run="'+run+'"><span><b>0'+(i+1)+' / '+v.short+' · '+event.label+'</b>'+goal+'<small>'+reward+' · +'+num(bonus)+' CR</small></span><strong>'+status+'</strong></button>'
-  });
-  const intro='<p>Street wins count in order. Use Garage → Customize to spend credits on Lineage cars. Each car keeps its own parts.</p>';
+  const active=Math.min(save.chapter,Career.chapters.length-1);
   $('shade').classList.add('careerView');
-  modal('list',next?'Career':'Season cleared',intro+rows.join(''),n+' / 9 complete　·　'+num(save.credits)+' CR',hideModal);
-  bindList();
-  if(next&&n>1)$('sheet').querySelector('.now').focus()
+  modal('list','World <em>map</em>','<div id="worldCount"></div><div id="atlas"><div id="chart" role="group" aria-label="Territories"></div><div id="territory" aria-live="polite"></div></div>',
+   'NightShift  /  Career',hideModal);
+  function visit(area,event){
+   venue=area;save.venue=area.id;
+   if(venue.id==='pier')pierNight=!!event?.afterHours;
+   persist();home('events');
+   if(event)start(event.id)
+  }
+  worldMap(save,active,visit,()=>home('garage'),visit)
  }
  let pierNight=true;
  function eventsView(){
@@ -266,7 +266,7 @@
   }
   const races=pier?venue.events.filter(e=>!!e.afterHours===pierNight):venue.events;
   selectVenue('raceCourses',false);
-  $('eventGrid').classList.toggle('layouts',venue.id==='pier'||venue.secret);
+  $('eventGrid').classList.toggle('layouts',races.length===4);
   const a=venue.secret?models[venue.car]:built(save.active);
   $('change').textContent=venue.secret?venue.short+' controls':'Change car';
   $('change').onclick=venue.secret?settings:()=>home('garage');
@@ -282,7 +282,7 @@
   selectVenue('recordCourses',true);
   $('bests').innerHTML =venue.events.map(e=>{
    let a=save.records[e.key],legacy=save.legacyTrials[e.key],n=save.wins[e.key]||0;
-   return '<div class="row"><b>'+e.label+'</b><b><em>'+(a?score(e.mode,a.value):'—')+'</em></b><span class="rank">'+(a?models[a.car].nick+(e.mode==='circuit'?' · Lap '+time(a.lap):''):legacy?'V1.1 · '+score(e.mode,legacy.value):'No runs')+'</span><span class="rank '+(n?'gold':'')+'">'+(venue.secret?(medals[rank(e)]+(a?.lap?' · '+time(a.lap):'')):n?icon('cup')+' '+n+(n===1?' win':' wins'):e.target)+'</span></div>'
+   return '<div class="row"><b>'+e.label+'</b><b><em>'+(a?score(e.mode,a.value):'—')+'</em></b><span class="rank">'+(a?models[a.car].nick+(e.mode==='circuit'||e.loop?' · Lap '+time(a.lap):''):legacy?'V1.1 · '+score(e.mode,legacy.value):'No runs')+'</span><span class="rank '+(n?'gold':'')+'">'+(venue.secret?(medals[rank(e)]+(a?.lap?' · '+time(a.lap):'')):n?icon('cup')+' '+n+(n===1?' win':' wins'):e.target)+'</span></div>'
   }).join('');
   $('stats').innerHTML='<span>'+save.finishes+' finishes</span><span>'+save.owned.length+' / '+models.length+' cars</span>'
  }
@@ -291,7 +291,7 @@
   if(action==='career'){season();return}
   if(action==='options'){settings();return}
   if(action==='credits'){
-   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.3')+
+   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.4')+
     ctrl('Cars',models.length)+ctrl('Events',NS.venues.flatMap(v=>v.events).length)+
     '<p>Type by the Barlow and Inter projects. This independent arcade racer uses fictional settings and game-tuned vehicle ratings.</p>',
     'Credits',hideModal);return
@@ -422,7 +422,7 @@
   if(models.some(m=>m.secret&&found(m.id)))text='<p><em>Off-road trials</em> · Auto-gas. '+(touch?'Tap + to shift up and − to shift down. Hold Brake to slow. Steer and hold Drift to rotate.':'E shifts up, Q shifts down. Brake with S and drift with Space while steering.')+' The number after a turn is the suggested gear. Brake before downshifting.</p>'+text;
   text='<p>At a service sign, steer through the opening on the right. In a yard, hold gas to drive and hold brake to reverse. Use the map to reach the car. Check Secrets in Race for clues.</p>'+text;
   if(venue.secret)text='<p>'+venue.events[0].copy+'</p>'+text;
-  modal('settings','Options','<div id="prefs"></div>','NightShift  /  2.3',hideModal);
+  modal('settings','Options','<div id="prefs"></div>','NightShift  /  2.4',hideModal);
   mountOptions(text+'<p>Drag the car in the garage to rotate it. Double-tap to reset. Finish street events to earn keys.</p>')
  }
  $('help').onclick=settings;
@@ -590,9 +590,11 @@
   let eventScore=r.value??(r.solo?r.points:r.t);
   let head=r.solo?(r.won?'Target cleared':'Drift complete'):['','1st place','2nd place','3rd place','4th place'][r.place];
   let stats=ctrl(r.solo?'Drift score':'Finish time',score(r.mode,eventScore))+ctrl('Personal best',score(r.mode,save.records[r.event.key].value)+(result.record?'  •  New':''));
-  if(r.mode==='circuit'){
-   head=r.won?'Target cleared':'Over time';
+  if(r.mode==='circuit'||r.event.loop){
+   if(!r.event.loop){
+    head=r.won?'Target cleared':'Over time';
    stats+=ctrl('Target',time(r.event.limit))+ctrl('Cone penalties','+'+r.penalty+' s');
+   }
    r.splits.forEach((split,i)=>stats+=ctrl('Lap '+(i+1),time(split)));
    stats+=ctrl('Best lap',time(save.records[r.event.key].lap))
   }
@@ -602,9 +604,9 @@
   }
   if(r.mode==='duel')stats+=ctrl(r.won?'Winning margin':'Behind rival',r.won&&!r.ai[0].finished?(r.target-r.ai[0].s).toFixed(1)+' m':time(Math.abs(r.ai[0].finished-r.t)));
   if(r.drag)stats+=ctrl('Perfect shifts',r.perfect+' / '+(r.gear-1));
-  if(r.venue.id==='desert'&&!r.drag&&!found(venue.rewardCar))stats+='<p>Trail clue · Follow the amber fuel arrows off the right shoulder at Coyote Wash.</p>';
-  if(r.venue.id==='woods'&&!r.drag&&!found(venue.rewardCar))stats+='<p>Trail clue · Where the rail ends at Old Mill, blue markers lead off the road.</p>';
-  if(venue.site&&!r.event.afterHours&&!r.backcountry&&!r.drag&&!found(venue.rewardCar))stats+='<p>On your right · '+venue.site.marker+' at '+venue.site.start+' m.</p>';
+  if(!r.event.loop&&r.venue.id==='desert'&&!r.drag&&!found(venue.rewardCar))stats+='<p>Trail clue · Follow the amber fuel arrows off the right shoulder at Coyote Wash.</p>';
+  if(!r.event.loop&&r.venue.id==='woods'&&!r.drag&&!found(venue.rewardCar))stats+='<p>Trail clue · Where the rail ends at Old Mill, blue markers lead off the road.</p>';
+  if(!r.event.loop&&venue.site&&!r.event.afterHours&&!r.backcountry&&!r.drag&&!found(venue.rewardCar))stats+='<p>On your right · '+venue.site.marker+' at '+venue.site.start+' m.</p>';
   if(r.solo)stats+=ctrl('Target',num(r.event.goal)+' pts');
   if(r.garage&&r.mode!=='circuit')stats+=ctrl('Clean gates',r.clean+' / '+r.event.gates.length)+ctrl('Cone or boundary penalties',r.hits);
   if(r.event.apex)stats+=ctrl('Blue gates drifted',r.bonuses+' / '+r.event.gates.filter(g=>g.bonus).length);
@@ -615,12 +617,14 @@
   }else if(save.keys&&!r.rally)stats+='<p><em>'+save.keys+' '+(save.keys===1?'key':'keys')+' ready.</em> Visit the garage to unlock a car.</p>';
   if(!local)stats+='<p>Progress is available for this session only.</p>';
   const follow=r.event.afterHours&&r.won&&venue.events[venue.events.indexOf(r.event)+1];
-  const next=!follow&&Career.chapters[save.chapter];
+  const next=Career.chapters[save.chapter];
   if(follow)stats+='<button class="mission" id="afterNext"><b>After Hours</b><span>'+follow.label+' ›</span></button>';
-  if(next)stats+='<button class="mission" id="nextCh"><b>Career '+(save.chapter+1)+' / 9</b><span>'+next.goal+' ›</span></button>';
+  if(pay?.extra)stats+=ctrl(pay.kind==='cup'?'Rival cup bonus':'Side event bonus','+'+pay.extra+' CR included');
+  const todo=next&&Career.goals(save,save.chapter).slice(0,3).filter(g=>!g.done).length;
+  stats+='<button class="mission" id="nextCh"><b>World map</b><span>'+(next?NS.venues.find(v=>v.id===next.venue).short+' · '+todo+' left':'Season cleared')+'</span></button>';
   modal('results',head,receipt+stats+'<div class="actions"><button id="back" class="primary">Garage</button><button class="primary alt" id="again">Race again</button><button class="under" id="switch">Change event</button></div>',venue.name+' / '+r.event.label+' / '+r.model.nick);
   if(follow)$('afterNext').onclick=()=>start(follow.id);
-  if(next)$('nextCh').onclick=()=>{venue=NS.venues.find(v=>v.id===next.venue);save.venue=venue.id;persist();home('events');start(next.run)};
+  $('nextCh').onclick=()=>{home('events');season()};
   $('back').onclick=()=>home('garage');$('again').onclick=()=>start(r.event.id);$('switch').onclick=()=>home('events')
  }
  const show=(id,value)=>{const el=$(id);if(el.textContent!==String(value))el.textContent=value};
@@ -643,6 +647,10 @@
   show('progressText',r.yard?segment:(r.demo?r.venue.short:lookout)+'  /  '+Math.floor(r.s/r.target*100)+'%');
   if(r.snow&&!r.yard)show('gateStatus',r.route.ice(r.s)?'ICE':r.route.ice(r.s+38)?'Ice ahead':'Packed snow');
   if(r.yard)show('gateStatus',r.spur?'':r.mode==='gym'?'+'+r.penalty+' s':'Drops');
+  if(r.event.loop){
+   show('gateStatus','Lap '+r.lap+' / 3 · '+time(Math.max(0,r.t-r.lastSplit))+(r.snow&&r.route.ice(r.s+20)?' · ICE':''));
+   show('progressText',r.event.label+' / '+Math.floor(r.s/r.target*100)+'%')
+  }
   if(r.mode==='circuit')show('gateStatus',r.event.limit+' s goal · +'+r.penalty+' s');
   if(r.mode==='relay')show('gateStatus',r.extensions+' / '+r.event.clocks+' cyan');
   if(r.mode==='duel')show('gateStatus',Math.abs(r.ai[0].s-r.s).toFixed(1)+' m '+(r.place===1?'ahead':'behind'));

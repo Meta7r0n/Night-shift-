@@ -60,7 +60,8 @@ const NS=(()=>{
  function migrate(save){
   // Keep V1.1 medals, but give the steeper climb and new pursuit scoring
   // their own personal bests. Do not compare incompatible times or scores.
-  if(!save.legacyTrials){
+  const legacy=!save.legacyTrials;
+  if(legacy){
    save.legacyTrials={};
    for(const id of ['hill','pursuit']){
     venues.find(v=>v.id===id).events.forEach((e,i)=>{
@@ -72,7 +73,7 @@ const NS=(()=>{
     })
    }
   }
-  const settled=C.settle(save);
+  const settled=C.settle(save,legacy);
   save.keys=Math.min(save.keys,models.filter(m=>!m.secret&&!save.owned.includes(m.id)).length);
   return settled
  }
@@ -84,7 +85,7 @@ const NS=(()=>{
   const ev=race.event.key,score=race.value??(race.solo?race.points:race.t);
   const prev=save.records[ev],record=!prev||(race.solo||race.event.high?score>prev.value:score<prev.value);
   if(record)save.records[ev]={value:score,car:race.model.id};
-  if(race.rally||race.mode==='circuit'){
+  if(race.rally||race.mode==='circuit'||race.event.loop){
    const lap=Math.min(...race.splits);
    save.records[ev].lap=Math.min(prev?.lap??Infinity,lap)
   }
@@ -103,6 +104,7 @@ const NS=(()=>{
   constructor(id,eventId,venueId='bay',save=null){
    this.venue=venues.find(v=>v.id===venueId);
    this.event=this.venue.events.find(e=>e.id===eventId);
+   if(this.event.loop)this.venue={...this.venue,turnout:null};
    this.fuji=venueId==='fuji';this.coast=venueId==='shore';this.route=this.event.route;this.garage=!!this.event.gates;
    this.turnIntent=0;this.bonuses=0;this.gateIndex=0;this.hits=0;this.clean=0;this.knocked=new Set();this.outside=false;
    const mode=this.event.mode;
@@ -262,7 +264,9 @@ const NS=(()=>{
       lane=turn?2.45:1.55+1.1*Math.sin(a.s*.035)
      }else{
      const bend=this.route.curve(a.s+38);
-     const pace=this.fuji?Math.max(26,57-Math.abs(bend)*1250):[58,64,55][i]+3.2*Math.sin(a.s*.008+i*1.2)-Math.abs(bend)*1460;
+     const pace=this.event.loop?
+      Math.max(this.snow?23:29,(this.snow?[38,41,35][i]:this.fuji?54:[56,61,52][i])-Math.abs(bend)*(this.snow?655:1220)):
+      this.fuji?Math.max(26,57-Math.abs(bend)*1250):[58,64,55][i]+3.2*Math.sin(a.s*.008+i*1.2)-Math.abs(bend)*1460;
      a.v+=dt*clamp((pace-a.v)*1.3,-10,8.85+i*.14-a.v*.08);
      lane=(i===1?-1:1)*(2.48+1.1*Math.sin(.011*a.s+2*i))+bend*95;
      if(this.fuji)lane=clamp(1.2+1.3*Math.sin(.017*a.s)+bend*80,-3.35,3.35);
@@ -419,7 +423,7 @@ const NS=(()=>{
    }else if(this.cool<=0&&this.pending>0)this.bank();
    this.s+=this.v*dt;this.rivals(dt);
    if(this.trial){T.update(this);if(this.done)return}
-   if((this.rally||this.mode==='circuit')&&this.s>=this.lap*this.route.lap){
+   if((this.rally||this.mode==='circuit'||this.event.loop)&&this.s>=this.lap*this.route.lap){
     const stamp=this.t-(this.s-this.lap*this.route.lap)/this.v+(this.mode==='circuit'?this.penalty:0);
     this.splits.push(stamp-this.lastSplit);this.lastSplit=stamp;
     if(this.lap<this.event.laps){

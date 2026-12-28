@@ -121,7 +121,7 @@ const Redwoods=(()=>{
   const u=s=>rally?route.local(s):s;
   const bridge=s=>!dirt&&!r.drag&&s>=1616&&s<1832;
   const exit=r.venue.turnout;
-  const fork=s=>!dirt&&!r.drag&&exit.open(s);
+  const fork=s=>!dirt&&!r.drag&&exit?.open(s);
   const trackX=s=>7.3+(s-exit.start)*.044;
   const lot=s=>spur&&s>=110;
   const sw=Math.max(w*1.25,h*2.42),sh=sw*.55,top=Math.min(0,hz-.748*sh);
@@ -236,7 +236,7 @@ const Redwoods=(()=>{
       line('#623d2a',k*.29,a.p(x,.33),slice(a.s+8).p(x,5.94))
      }
     }else if(t===1&&fork(s)){
-     if(exit.markers.includes(s)&&a.z>2){
+     if(exit?.markers.includes(s)&&a.z>2){
       line('#4b3721',k*.16,a.p(10.6),a.p(10.6,2.6));
       billboard(blaze,a,10.6,1.36,1.15,1.43)
      }
