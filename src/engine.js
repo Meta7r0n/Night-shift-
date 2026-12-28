@@ -52,7 +52,7 @@ const NS=(()=>{
  function unlock(save,id){if(!reachable(save,id)||!save.keys)return false;save.keys--;save.owned.push(id);save.active=id;return true}
  function discover(save,race){
   const {rewardCar,trials}=race.venue;
-  if(!race.parked||!race.spur||!trials||!models[rewardCar]?.secret)return false;
+  if(race.demo||!race.parked||!race.spur||!trials||!models[rewardCar]?.secret)return false;
   const fresh=!save.owned.includes(rewardCar);
   if(fresh)save.owned.push(rewardCar);
   save.active=rewardCar;save.venue=trials;return fresh
@@ -77,7 +77,7 @@ const NS=(()=>{
   return settled
  }
  function reward(save,race){
-  if(!race.done||race.paid||race.spur)return {record:false,key:false};
+  if(race.demo||!race.done||race.paid||race.spur)return {record:false,key:false};
   race.paid=true;
   if(race.failed)return {record:false,key:false};
   if(!save.legacyTrials)migrate(save);
@@ -128,7 +128,13 @@ const NS=(()=>{
     }
     if(mode==='relay'){this.deadline=this.event.budget;this.extensions=0}
    }
+   this.setControls(save);
    T.init(this)
+  }
+  setControls(prefs){
+   this.responseRate={soft:.68,sharp:1.45}[prefs?.steering]||1;
+   this.assist=!!prefs?.assist;
+   this.paceFactor={relaxed:.9,expert:1.05}[prefs?.pace]||1
   }
   message(note,duration=1){this.note=note;this.noteUntil=this.t+duration}
   // The access road is untimed. The two long approaches guide the car to
@@ -277,8 +283,8 @@ const NS=(()=>{
       const limit=this.fuji?4:5.65;a.x=clamp(a.x+dir*2.6*dt,-limit,limit);this.x-=dir*dt*1.5;
      }
     }
-    a.s+=dt*a.v;
-    if(!a.finished&&a.s>=this.target)a.finished=this.t-(a.s-this.target)/a.v;
+    a.s+=dt*a.v*this.paceFactor;
+    if(!a.finished&&a.s>=this.target)a.finished=this.t-(a.s-this.target)/(a.v*this.paceFactor);
    }
    this.place=1+this.ai.filter(a=>a.s>this.s).length
   }
@@ -292,9 +298,13 @@ const NS=(()=>{
    this.brake=!this.drag&&k.brake;this.gas=(this.rally||this.manual||k.gas)&&!this.brake;
    if(this.t<0){this.rpm=damp(this.rpm,this.gas?.68+.055*Math.sin(this.t*24):.15,9,dt);return}
    this.cd-=dt;this.shiftLock-=dt;this.pop-=dt;this.shock=Math.max(0,this.shock-2.4*dt);this.cool-=dt;
+   if(this.assist&&(this.drag||this.manual||this.rally)&&this.shiftLock<=0){
+    if(this.lowGear)this.shift(-1);
+    else if(this.gas&&this.rpm>=.88)this.shift()
+   }
    let {model:m,v}=this;
    let bend=this.route.curve(this.s+(this.garage?2:5)),input=this.drag||this.mode==='stop'?0:Number(!!k.right)-Number(!!k.left);
-   this.steer=damp(this.steer,input,input?7:10,dt);
+   this.steer=damp(this.steer,input,input?7*this.responseRate:10,dt);
    const ice=this.snow&&this.route.ice(this.s),sand=this.mode==='tide'&&T.sand(this.s);
    const traction=this.snow?(ice?.49:.7)+(m.offroad-6)*.018:sand?.7:1;
    const sliding=!this.drag&&k.slide&&v>11&&(Math.abs(this.steer)>.23||Math.abs(this.slide)>.45&&Math.abs(bend)>.0022);
@@ -352,6 +362,7 @@ const NS=(()=>{
     else if(this.gear>1&&v<this.limits[this.gear-2]*.71){this.gear--;this.shiftLock=.12}
    }
    this.v=clamp(v+(acc-dragLoss)*dt,0,this.drag||this.rally||this.manual?limit:this.garage?Math.max(max,v-dt*5):m.vmax+12);
+   if(this.demo)this.peak=Math.max(this.peak,this.v);
    const rev=this.v/this.limits[this.gear-1];
    this.rpm=damp(this.rpm,clamp(Math.max(this.gas?.28:.13,rev)+slip*.105,.12,1),16,dt);
    if(this.drag&&rev>.997)this.rpm=.989+.011*Math.sin(this.t*62);
@@ -424,6 +435,16 @@ const NS=(()=>{
    }
   }
  }
- return {Career:C,migrate,rank:U.rank,progress:save=>U.progress(save,venues),medal:U.medal,sites:U.sites,Race,discover,impreza,time,clamp,damp,mix,curve,heading,at,height,models,lineage,editions,events,venues,blank,reward,prerequisite,reachable,unlock}
+ // Loaners use factory parts and their own closed instance of the course.
+ const demoCars=[2,0,7,4,5],demoRoutes=['bay','summit','shore'];
+ function testDrive(id,venueId,prefs){
+  if(!demoCars.includes(id)||!demoRoutes.includes(venueId))throw RangeError('Unknown test drive');
+  const race=new Race(id,'sprint',venueId);
+  race.demo=true;race.ai=[];race.place=1;race.x=0;race.peak=0;
+  race.venue={...race.venue,turnout:null,site:null,trials:null};
+  race.setControls(prefs);
+  return race
+ }
+ return {demoCars,demoRoutes,testDrive,Career:C,migrate,rank:U.rank,progress:save=>U.progress(save,venues),medal:U.medal,sites:U.sites,Race,discover,impreza,time,clamp,damp,mix,curve,heading,at,height,models,lineage,editions,events,venues,blank,reward,prerequisite,reachable,unlock}
 })();
 if(typeof module!=='undefined')module.exports=NS;

@@ -1,4 +1,4 @@
-# Nightshift GT-R · v2.1 · Pier 9 After Hours
+# Nightshift GT-R · v2.2 · Main Menu & Test Drive
 
 The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 72 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
@@ -6,7 +6,13 @@ The fictional Yokohama region spans the city, coast and mountains. Nine street v
 
 On mobile, open the hosted game in your browser. For offline desktop play, open the bundled HTML in a modern browser. For development, open src/index.html or serve src/ as static files. The build uses no network dependencies. The gamepad icon opens the controls and settings.
 
-Choose **Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fuji**, **Coast**, **Redwoods**, **Desert** or **Denver**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start in Bayside.
+Skip the opening with a tap, click or Enter. Start from the title and use the arrows and Enter or tap a destination. Choose **Career** to see chapter goals, **My Garage** to change cars and parts, or **Records** to review your times. The Nightshift logo in the garage returns to the main menu. Replay Intro and Credits are in the footer.
+
+**Test Drive** offers five stock loaners and three routes. Use the left and right arrows or the on-screen controls to select a car. Each solo run shows its time and peak speed. Finishing, restarting or leaving a run preserves the garage, credits, records and career progress. Run `node test/launcher.cjs` to check the 15 combinations and driving assists.
+
+In **Options**, choose controls, shift assist, steering response, rival pace, units, camera, HUD, route preview, graphics, reduced motion and audio levels. Preferences and progress stay in this browser.
+
+Choose **Quick Race**, then tap **Bayside**, **Midtown**, **Pier 9**, **Summit**, **Fuji**, **Coast**, **Redwoods**, **Desert** or **Denver**. The left and right arrows also switch venues. The same tabs in **Records** show separate personal bests. New players start in Bayside.
 
 | Venue | Events | Course |
 | --- | --- | --- |

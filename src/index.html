@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080a0e">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Nightshift • GT-R | Pier 9 After Hours · 2.1</title>
+<title>Nightshift • GT-R | Lobster Labz · 2.2</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23dcff3c' d='M0 38 16 10h10L10 38zm15 0 16-28h14L29 38z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -28,12 +28,62 @@
 <symbol id="loc" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></symbol>
 </defs></svg>
 <main id="app">
-<section id="home" class="view" aria-label="Garage">
+<section id="launch" class="view" aria-label="NightShift" data-screen="title">
+ <img id="dock" alt="">
+ <div class="portTint"></div>
+ <canvas id="displayCar" role="img" aria-label="Showcase car"></canvas>
+ <div id="mast">
+  <div class="studioMark"><svg viewBox="0 0 52 40" aria-hidden="true"><path d="M2 34L17 6h9L15 26h10l-5 8zm22 0L39 6h9L37 26h12l-5 8z"/></svg> Lobster Labz</div>
+  <div class="tools"><button class="ic audio" aria-label="Sound"></button><button id="wideScreen" aria-label="Fullscreen" class="ic"><svg><use href="#expand"/></svg></button></div>
+ </div>
+ <div class="startWords">
+  <div class="deckLine">Yokohama <i></i> GT-R Series</div>
+  <h1 class="wordmark">Night<em>Shift</em></h1>
+  <button id="ignition" class="goDrive">Press Start <i></i></button>
+ </div>
+ <div id="launchNav" hidden>
+  <h1 class="wordmark">Night<em>Shift</em></h1>
+  <div id="destinations" aria-label="Main menu" role="group">
+   <button data-open="career"><small>01</small><span id="careerText">Career</span></button>
+   <button data-open="events"><small>02</small>Quick Race</button>
+   <button data-open="garage"><small>03</small>My Garage</button>
+   <button data-open="test"><small>04</small>Test Drive</button>
+   <button data-open="records"><small>05</small>Records</button>
+   <button data-open="options"><small>06</small>Options</button>
+  </div>
+ </div>
+ <div id="demoPanel" hidden>
+  <button class="under" id="toMenu">‹ Main menu</button>
+  <h1>Test <em>Drive</em></h1>
+  <div class="deckLine" id="fleetCount"></div>
+  <div class="switcher">
+   <button id="prevDemo" aria-label="Previous test car"><svg><use href="#left"/></svg></button>
+   <div id="demoName" aria-live="polite"></div>
+   <button id="nextDemo" aria-label="Next test car"><svg><use href="#left"/></svg></button>
+  </div>
+  <div id="demoSpec"></div>
+  <div id="testRoutes" role="group" aria-label="Test route"></div>
+  <button class="goDrive" id="goDemo">Drive <i></i></button>
+  <p>Solo run in a stock car. Career progress stays unchanged.</p>
+ </div>
+ <div id="carTag"></div>
+ <div id="consoleFoot">
+  <span>V2.2</span><button id="replayIntro">Replay intro</button>
+  <button id="credits">Credits</button>
+  <span id="balance"></span>
+ </div>
+ <button id="intro" aria-label="Skip intro">
+  <img id="stillBay" alt=""><img id="stillPeak" alt=""><img id="stillDock" alt="">
+  <span class="studioMark"><svg viewBox="0 0 52 40" aria-hidden="true"><path d="M2 34L17 6h9L15 26h10l-5 8zm22 0L39 6h9L37 26h12l-5 8z"/></svg>Lobster Labz</span>
+  <span class="introSkip">Skip ›</span>
+ </button>
+</section>
+<section id="home" hidden class="view" aria-label="Garage">
   <div class="backdrop" id="studio"><canvas id="workshop"></canvas><img src="assets/garage.webp" alt=""></div>
   <div class="backdrop" id="sky"><img src="assets/bay.webp" alt=""><canvas id="snowView"></canvas><img id="desertView" src="assets/desert.webp" alt=""><img id="woodsView" src="assets/woods.webp" alt=""><img id="shoreView" src="assets/shore.webp" alt=""><img id="fujiView" src="assets/fuji.webp" alt=""></div>
   <header>
-   <button id="brand" aria-label="Nightshift garage"><svg viewBox="0 0 61 38"><path fill="currentColor" stroke="none" d="M0 35 17 3h6L6 35zm10 0L27 3h10l-1 15L44 3h11L38 35H27l2-16-8 16z"/></svg>NIGHTSHIFT</button>
-   <nav aria-label="Main menu"><button data-tab="garage">Garage</button><button data-tab="events">Race</button><button data-tab="records">Records</button></nav>
+   <button id="brand" aria-label="Return to main menu" title="Main menu"><svg viewBox="0 0 61 38"><path fill="currentColor" stroke="none" d="M0 35 17 3h6L6 35zm10 0L27 3h10l-1 15L44 3h11L38 35H27l2-16-8 16z"/></svg>NIGHTSHIFT</button>
+   <nav aria-label="Garage navigation"><button data-tab="garage">Garage</button><button data-tab="events">Race</button><button data-tab="records">Records</button></nav>
    <div class="tools"><button class="ic" id="help" title="Controls & settings" aria-label="Controls and settings"><svg><use href="#pad"/></svg></button><button class="ic audio" aria-label="Sound" title="Sound"></button><button class="ic" id="full" title="Fullscreen" aria-label="Fullscreen"><svg><use href="#expand"/></svg></button></div>
   </header>
   <div id="garage" class="pane">
@@ -77,6 +127,7 @@
 <section id="road" class="view" hidden>
  <canvas id="scene" aria-label="Race on Bayside Express"></canvas>
  <div id="hud">
+   <canvas id="miniRoute" width="240" height="240" aria-label="Course ahead" hidden></canvas>
    <div id="raceInfo"><div id="position"></div><div id="timer"></div><div id="gateStatus"></div></div>
    <div id="progress"><div id="pace"></div><div id="progressText"></div><div id="track"><div id="travel"></div></div></div>
    <div id="tools2"><button class="ic audio" title="Sound" aria-label="Sound"></button><button class="ic" id="pauseBtn" aria-label="Pause" title="Pause"><svg><use href="#pause"/></svg></button></div>
@@ -131,5 +182,7 @@
 <script src="climb.js"></script>
 <script src="road.js"></script>
 <script src="workshop.js"></script>
+<script src="launcher.js"></script>
+<script src="options.js"></script>
 <script src="game.js"></script>
 </body></html>

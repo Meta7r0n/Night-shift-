@@ -654,3 +654,133 @@ nav button.active:after{content:'';background:var(--acid);width:100%;height:3px;
 #home[data-route=pier] .event:is([data-event=roof],[data-event=pulse],[data-event=rise],[data-event=duel]){border-top:3px solid var(--accent)}
 #home[data-route=pier] .event:is([data-event=roof],[data-event=pulse],[data-event=rise],[data-event=duel]) :is(.raceMeta:not(.go),svg){color:var(--accent)}
 #road.relay #position{color:#60f6ff}
+
+/* Boot and paddock */
+#launch{isolation:isolate;background:#090c13;--gutter:max(6.3vw,env(safe-area-inset-left),env(safe-area-inset-right));--topbar:max(2.6vh,env(safe-area-inset-top))}
+#dock,.portTint,#intro,#intro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#dock{object-position:74% 52%}
+.portTint{background:linear-gradient(90deg,#03070ef7,#040918b3 26%,transparent 65%),linear-gradient(#060a12b5,transparent 32%,transparent 67%,#020611ed 98%)}
+#displayCar{position:absolute;width:60%;height:57%;top:30%;right:1%;pointer-events:none;filter:drop-shadow(0 12px 9px #02071577)}
+#launch[data-screen=title] #displayCar{width:68%;height:60%;top:29%;right:-1%}
+#mast,#consoleFoot{position:absolute;left:var(--gutter);right:var(--gutter);display:flex;align-items:center}
+#mast{top:var(--topbar);justify-content:space-between}
+.studioMark,.deckLine,#consoleFoot,.introSkip,#carTag,#demoSpec,#testRoutes{font:700 clamp(11px,.92vw,16px) Text,Arial,sans-serif;text-transform:uppercase;letter-spacing:.14em}
+.studioMark{display:flex;align-items:center;gap:.66em;color:#fff}
+.studioMark svg{fill:#ff612f;stroke:none;width:2.55em;height:2em}
+#mast .ic{background:#060d1980;border:1px solid #ffffff50}
+#consoleFoot{bottom:max(1.9vh,env(safe-area-inset-bottom));gap:2.4em;border-top:1px solid #ffffff45;color:#cdd3df;min-height:6vh;font-size:clamp(10px,.86vw,14px)}
+#consoleFoot button{min-height:40px;font-weight:700}
+#consoleFoot button:hover,#consoleFoot button:focus-visible,#balance{color:var(--acid)}
+#balance{margin-left:auto}
+#carTag{position:absolute;right:var(--gutter);bottom:12%;text-align:right;text-shadow:0 2px 8px #000;color:#edf1ff}
+#carTag:before,.deckLine:before{content:"";display:inline-block;width:1.3em;height:.8em;transform:skew(-27deg);background:repeating-linear-gradient(90deg,var(--acid) 0 22%,transparent 22% 35%);margin-right:.7em}
+.deckLine{color:#fff;display:flex;align-items:center;white-space:nowrap;letter-spacing:.23em}
+.deckLine i{width:3em;background:#ffffff96;height:1px;margin:0 1em}
+.startWords,#launchNav,#demoPanel{position:absolute;left:var(--gutter);top:49%;transform:translateY(-50%)}
+.startWords{top:43%}
+.wordmark{font:700 min(14.1vw,23vh)/.98 Drive,Impact,sans-serif;letter-spacing:-.03em;transform:skewX(-9deg);width:max-content;margin:.07em 0 .27em -.02em;text-shadow:0 .035em 0 #060a16,0 .07em .3em #0009}
+.goDrive,#destinations button{font:700 clamp(17px,min(2.95vw,4.8vh),54px)/1 Drive,sans-serif;text-align:left;text-transform:uppercase;display:flex;align-items:center;position:relative;isolation:isolate}
+.goDrive{justify-content:space-between;padding:0 1em 0 .78em;min-width:7.4em;height:1.68em;min-height:46px;color:#090b10;background:var(--acid);clip-path:polygon(0 0,100% 0,94% 100%,0 100%);transition:background .2s}
+.goDrive:hover,.goDrive:focus-visible{background:#fff}
+.goDrive i,#destinations button.active:after{content:"";width:.72em;height:.72em;background:currentColor;clip-path:polygon(0 0,28% 0,57% 50%,28% 100%,0 100%,29% 50%,0 0,42% 0,70% 0,100% 50%,70% 100%,42% 100%,71% 50%,42% 0)}
+#ignition i{animation:beckon 1s ease-in-out infinite alternate}
+@keyframes beckon{to{transform:translateX(.19em)}}
+#launchNav,#demoPanel{width:min(32vw,55vh);max-width:620px}
+#launchNav .wordmark{font-size:min(7.65vw,13.3vh);margin-bottom:.25em}
+#destinations{display:grid;gap:clamp(2px,.46vh,8px)}
+#destinations button{gap:.65em;padding:0 .9em 0 .54em;color:#e1e6f1;min-height:clamp(33px,7.25vh,84px);text-shadow:1px 2px 6px #010410}
+#destinations button:before{content:'';position:absolute;inset:0;z-index:-1;border-bottom:1px solid #ffffff32;background:linear-gradient(90deg,#0b132295,transparent);clip-path:polygon(0 0,100% 0,94% 100%,0 100%)}
+#destinations small{font:700 .37em Text,sans-serif;letter-spacing:.08em;opacity:.72}
+#destinations button.active{color:#090b12;text-shadow:none}
+#destinations button.active:before{background:var(--acid)}
+#destinations button.active:after{margin-left:auto}
+#demoPanel h1{font-size:min(7.5vw,12vh);margin:.17em 0;line-height:1}
+.switcher{display:flex;align-items:center;justify-content:space-between;margin:1.3vh 0;border-block:1px solid #ffffff36;background:#090d187a}
+.switcher button{width:3em;height:clamp(42px,8.5vh,105px);color:var(--acid)}
+#nextDemo svg{transform:rotate(180deg)}
+#demoName{font:700 min(3.6vw,6vh) Drive,sans-serif;text-transform:uppercase}
+#demoSpec{color:#ced4e1;line-height:1.5;letter-spacing:.055em}
+#testRoutes{display:flex;gap:4px;margin:2.4vh 0;letter-spacing:.04em}
+#testRoutes button{flex:1;background:#0c1525cf;border:1px solid #ffffff52;min-height:42px;font-weight:700}
+#testRoutes [aria-pressed=true]{border-color:var(--acid);color:var(--acid);background:#262f19}
+#demoPanel .goDrive{width:100%}
+#demoPanel p{margin-top:1.5vh;line-height:1.4;color:#d4dae6;font-size:clamp(13px,1.03vw,18px)}
+#intro{z-index:3;background:#05070a;display:grid;place-items:center;overflow:hidden}
+#intro .studioMark{font-size:clamp(22px,4vw,80px);animation:bootMark 1.45s ease-out both}
+#intro img{opacity:0;animation:passing 1.12s ease-out both;animation-delay:1.25s;object-position:55% 55%}
+#intro #stillPeak{animation-delay:2.08s}
+#intro #stillDock{animation-delay:2.91s}
+#intro:after{content:'';position:absolute;inset:0;background:linear-gradient(#02051074,transparent 30%,transparent 70%,#020510bf);pointer-events:none}
+.introSkip{position:absolute;bottom:6%;right:var(--gutter);z-index:1}
+@keyframes bootMark{0%{opacity:0;transform:translateX(-6%)}20%,79%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes passing{0%{opacity:0}17%,80%{opacity:1}100%{opacity:0}}
+#launch[data-screen=title] .startWords{animation:titleIn .45s ease-out}
+@keyframes titleIn{from{opacity:0;translate:-3vw 0}}
+@media(max-aspect-ratio:1.0999){
+ #launch{--gutter:max(6vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+ #dock{height:72%;object-position:72% center}
+ .portTint{background:linear-gradient(#050911cb,transparent 27%,#060a120f 40%,#070b13 70%)}
+ .startWords{top:17%;width:88vw;transform:none;text-align:center}
+ .startWords .deckLine{font-size:min(2.65vw,15px);justify-content:center}
+ .wordmark{font-size:21.8vw;margin:.05em auto}
+ #launch[data-screen=title] #displayCar{top:31%;height:36%;width:101%;right:-.5%}
+ #ignition{margin:39vh auto 0;font-size:min(8.5vw,5.4vh)}
+ #carTag{top:63%;bottom:auto;text-align:center;left:var(--gutter);font-size:11px}
+ #consoleFoot{gap:1.4em;font-size:10px;letter-spacing:.06em}
+ #launch:not([data-screen=title]) #dock{height:52%}
+ #launch:not([data-screen=title]) .portTint{background:linear-gradient(#070a15b3,transparent 20%,#070b13 51%)}
+ #launch:not([data-screen=title]) #carTag{display:none}
+ #displayCar{top:8%;height:31%;width:90%;right:5%}
+ #launchNav,#demoPanel{top:auto;bottom:max(10vh,calc(50px + env(safe-area-inset-bottom)));transform:none;width:calc(100% - 2 * var(--gutter));max-width:none}
+ #launchNav .wordmark{font-size:min(14vw,9vh);margin:0 0 1.5vh}
+ #destinations button{min-height:clamp(35px,6.6vh,68px);font-size:min(7.1vw,4.8vh)}
+ #demoPanel h1{font-size:7vh}
+ #demoPanel p{font-size:13px;margin-top:1vh}
+ #demoName{font-size:min(8vw,5.5vh)}
+ #demoPanel .deckLine,#demoSpec{font-size:11px}
+ #testRoutes{margin:1.3vh 0}
+ .switcher button{height:6vh}
+}
+@media(max-height:550px) and (min-aspect-ratio:1.1){
+ #launch{--topbar:max(1vh,env(safe-area-inset-top))}
+ #consoleFoot{bottom:0;min-height:9vh}
+ #consoleFoot button{min-height:32px}
+ #mast .ic{height:32px;width:32px}
+ #launchNav .wordmark{font-size:10vh;margin-bottom:.13em}
+ #launchNav{width:min(38vw,75vh)}
+ #destinations button{min-height:9.5vh;font-size:min(3.45vw,6.5vh)}
+ #launch:not([data-screen=title]) #displayCar{width:54%;right:1%}
+ #demoPanel{width:38vw}
+ #demoPanel h1{font-size:9vh}
+ #testRoutes{margin:1.6vh 0}
+ #demoPanel p{font-size:11px;margin-top:1vh}
+ #demoPanel .goDrive,.switcher button,#testRoutes button{min-height:34px;height:10vh}
+ #demoPanel .deckLine{display:none}
+ #demoSpec,#testRoutes{font-size:10px}
+ #carTag{bottom:14%}
+}
+@media(max-height:700px) and (max-aspect-ratio:1.0999){
+ #demoPanel .deckLine,#demoPanel h1,#launchNav .wordmark{display:none}
+ #launchNav,#demoPanel{background:linear-gradient(transparent,#070b13 18%)}
+}
+@media(max-width:370px){#consoleFoot{gap:.95em;font-size:9px}}
+.preferenceTabs{display:flex;gap:4px;margin:0 0 9px}
+.preferenceTabs button{font-size:clamp(12px,2vw,15px);font-weight:700;padding:.8em .24em;flex:1;border-bottom:2px solid #556077}
+.preferenceTabs button[aria-pressed=true]{background:var(--acid);color:#0b1019;border-color:var(--acid)}
+.preferenceBody .control{font-weight:600;font-size:clamp(13px,1.25vw,16px);padding:8px 0}
+.preferenceBody select{appearance:auto;color:var(--acid);background:#202837;border:1px solid #3a4757;padding:7px 9px;font:700 14px Text,sans-serif;min-width:36%;min-height:36px}
+.preferenceBody input{accent-color:var(--acid);margin-left:auto;width:33%;min-height:28px;touch-action:none}
+.preferenceBody output{min-width:3em;text-align:right;color:var(--acid)}
+#prefs .dim{font-size:11px;color:#a5b6cb}
+#prefs .preferenceBody p{font-size:14px}
+#miniRoute{position:absolute;top:calc(var(--edge) + clamp(110px,16vh,200px));left:var(--side);width:clamp(82px,11vw,150px);border-radius:50%;border:1px solid #ffffff6b;background:#050a19aa}
+#road.compact #guide,#road.compact #timer,#road.compact #track{display:none}
+#road.practice #position{font-size:clamp(27px,4.6vh,64px)}
+#home #brand{cursor:pointer}
+#brand:before{content:'‹';font:600 1em/1 Text;color:#fff;margin-right:.16em}
+#brand:hover:before{color:var(--acid)}
+@media(max-width:470px){#brand{font-size:20px}#home #brand svg{width:1.1em}#home .tools{gap:0}#home .tools .ic{width:34px}}
+@media(max-height:530px){#miniRoute{top:32%;width:18vh}#prefs .control{padding:4px 0}}
+@media(max-aspect-ratio:1.0999){#miniRoute{top:34%;width:18vw}}
+@media(prefers-reduced-motion:reduce){#app *{transition:none;animation:none}}
+#app.quiet *{transition:none;animation:none}

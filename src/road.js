@@ -106,7 +106,7 @@ const City=(()=>{
   let offset=r.x*(garage?.84:.905)-r.steer*.32-r.slide*.19;
   let cx=w*.5,hz=h*(r.backcountry?.398:coast?(portrait?.401:wide?.369:.414):portrait?.423:wide?.396:.437)+(height(r.s+10)-station.y)*f*.079;
   if(r.rally)hz+=r.bump*h*.052;
-  let shake=r.shock*h*.018;
+  let shake=options.shake===false||options.still?0:r.shock*h*.018;
   if(shake>0){cx+=shake*Math.sin(r.t*120);hz+=shake*Math.sin(r.t*82)}
   const x0=station.x+cs*offset-sn*dist,z0=station.z-sn*offset-cs*dist;
   const y0=station.y+lift-(station.y-height(r.s-dist))*.77;
@@ -699,7 +699,7 @@ const City=(()=>{
    else{let radius=(.19+p.t*2.5)*a.k;halo(c,a.x,a.y,radius,radius,r.rally?'203,145,85':'166,189,223',.38*(1-p.t/.56))}
   }
   if(r.backcountry||r.snow)ridge.atmosphere();
-  if(r.boost)for(let i=0;i<39;i++){
+  if(r.boost&&!options.still)for(let i=0;i<39;i++){
    const a=i*7.16,b=(r.t*2+i*.261)%1,dx=w*Math.sin(a),dy=h*Math.cos(a);
    line('#a2daff80',1+2*b,{x:cx+dx*(.4+b*.27),y:hz+dy*(.4+b*.27)},{x:cx+dx*(.48+b*.29),y:hz+dy*(.48+b*.29)})
   }
