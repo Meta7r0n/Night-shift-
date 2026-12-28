@@ -48,11 +48,13 @@ function finish(i,j,won){
 assert.equal(C.completion(s),0);
 for(let i=0;i<9;i++){
  assert.equal(s.chapter,i);
- assert.equal(C.goals(s,i).length,5);
- finish(i,2,true);finish(i,0,false);
+ const goals=C.goals(s,i);
+ assert.deepEqual(goals.map(g=>g.id),main[i].events.map(e=>e.id));
+ for(let j=1;j<goals.length;j++)finish(i,j,true);
+ finish(i,0,false);
  assert.equal(s.chapter,i);assert.ok(C.completion(s)<100);
- const pay=finish(i,1,false);assert.equal(pay.cleared.length,1);assert.equal(s.chapter,i+1);
- assert.equal(finish(i,3,true).extra,350);assert.equal(finish(i,3,true).extra,0);
+ const pay=finish(i,0,true);assert.equal(pay.cleared.length,1);assert.equal(s.chapter,i+1);
+ assert.equal(finish(i,0,true).extra,0);
  const exported=JSON.stringify({format:'nightshift-driver',version:1,driver:S.driver('Test',s)});
  assert.deepEqual(S.parse(exported).save,s)
 }

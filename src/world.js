@@ -1,7 +1,7 @@
 'use strict';
 // A schematic atlas. Route previews in the event list use the actual
 // centreline samples, independently of the territory markers on this chart.
-function worldMap(save,initial,drive,garage,events){
+function worldMap(save,initial,drive,garage,events,replay){
  const $=id=>document.getElementById(id);
  const areas=Career.chapters.map(ch=>NS.venues.find(v=>v.id===ch.venue));
  const points=[[340,374],[224,262],[366,152],[130,115],[90,374],[218,486],[597,115],[608,414],[714,244]];
@@ -23,9 +23,9 @@ function worldMap(save,initial,drive,garage,events){
    rings+='<path transform="translate('+x+' '+y+') rotate('+angle+')" d="M'+path.join('L')+'Z"/>'
   }
  }
- const done=save.chapter,percent=Career.completion(save);
- const cups=areas.filter((v,i)=>Career.goals(save,i)[4].done).length;
- meter.innerHTML='<b>'+percent+'% career</b><span>'+done+' / 9 cleared</span><span>'+cups+' / 9 cups</span>';
+ const done=Career.stage(save),percent=Career.completion(save);
+ const gold=Career.goals(save,2).filter(g=>g.rank===3).length;
+ meter.innerHTML='<b>'+percent+'% career</b><span>'+done+' / 9 cleared</span><span>'+gold+' / 8 Pier golds</span>';
  chart.innerHTML=`<svg viewBox="0 0 800 600" aria-hidden="true" preserveAspectRatio="none">
   <defs>
    <pattern id="streets" width="38" height="30" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)">
@@ -61,15 +61,17 @@ function worldMap(save,initial,drive,garage,events){
   const goals=Career.goals(save,i),site=area.site,found=save.owned.includes(site.car);
   const rows=goals.map((g,j)=>{
    const e=area.events.find(e=>e.id===g.id);
-   const status=g.done?'✓':locked?'–':j<3?'0'+(j+1):j===3?'+':'★';
-   const label=j===4?'Rival cup · '+(i===2?'Last Ferry':e.label):j===3?'Side event · '+e.label:e.label;
-   const detail=j===4?'Win · +750 CR':j===3?e.target+' · +350 CR':j===2?ch.goal:g.label;
-   return '<button class="task '+(g.done?'passed':'')+'" data-run="'+g.id+'" '+(locked?'disabled':'')+'><i>'+status+'</i><span><b>'+label+'</b><small>'+detail+'</small></span><canvas width="132" height="78" aria-hidden="true"></canvas></button>'
+   const status=g.done?'✓':locked?'–':'0'+(j+1);
+   const label=e.label+(g.rank?' · '+Career.metals[g.rank]:'');
+   const detail=g.label;
+   return '<button class="task '+(g.done?'passed':'')+'" data-run="'+g.id+'" '+(locked?'disabled':'')+'><i>'+status+'</i><span><b class="'+(g.rank===3?'gold':'')+'">'+label+'</b><small>'+detail+'</small></span><canvas width="132" height="78" aria-hidden="true"></canvas></button>'
   });
-  const gate=locked?'Clear '+areas[i-1].short+' to enter':cleared?'Cleared · Reward claimed':goals.slice(0,3).filter(g=>g.done).length+' / 3 complete';
+  const gate=locked?'Clear '+areas[i-1].short+' to enter':cleared?'Cleared · Reward claimed':goals.filter(g=>g.done).length+' / '+goals.length+' complete';
   panel.innerHTML='<div class="regionLine">0'+(i+1)+' / '+gate+'</div><h3>'+area.name+'</h3>'+
    '<div class="prize">'+ch.reward+' · +'+ch.bonus.toLocaleString('en-US')+' CR</div>'+
-   rows.slice(0,3).join('')+'<div class="optional">Optional</div>'+rows.slice(3).join('')+
+   (i<3&&!locked?'<button id="films">▶ Replay chapter scenes</button>':'')+
+   (i===2?'<p>Bronze passes each event. Medal bonuses total 250 CR for bronze, 1,000 for silver or 3,000 for gold. Upgrades pay the difference.</p>':'')+
+   rows.join('')+'<div class="optional">Optional discovery</div>'+
    '<button class="task" id="worldSecret" '+(locked||!found?'disabled':'')+'><i>'+(found?'✓':'?')+'</i><span><b>'+(found?site.name+' · '+NS.models[site.car].nick:'???')+'</b><small>'+(found?'Open trials':'Find a hidden exit')+'</small></span></button>'+
    '<div id="worldActions"><button id="areaEvents" '+(locked?'disabled':'')+'>All events</button><button id="worldGarage">My garage</button></div>';
   pins.forEach((pin,n)=>pin.setAttribute('aria-pressed',n===i));
@@ -78,6 +80,7 @@ function worldMap(save,initial,drive,garage,events){
    draw(b.querySelector('canvas'),e);
    b.onclick=()=>drive(area,e)
   });
+  if($('films'))$('films').onclick=()=>replay(i);
   $('worldGarage').onclick=garage;
   $('areaEvents').onclick=()=>events(area);
   $('worldSecret').onclick=()=>events(NS.venues.find(v=>v.id===site.id));

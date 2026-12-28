@@ -927,3 +927,27 @@ nav button.active:after{content:'';background:var(--acid);width:100%;height:3px;
  .task small{font-size:13px}
  .task canvas{width:45px;height:auto}
 }
+.cinema #sheet{width:min(92vw,820px);padding:0;overflow:auto;max-height:94%;background:#0b111b;border:1px solid #344452;border-top:3px solid var(--acid)}
+.cinema #sheet>.eyebrow{padding:18px 5% 0}
+.cinema #dialogtitle{margin:6px 5% 12px;font-size:clamp(34px,6vh,62px)}
+.still{position:relative;background:#080c12}
+#frame{display:block;width:100%;height:clamp(185px,38vh,340px);filter:contrast(1.08) saturate(.85)}
+.still b{position:absolute;bottom:9px;left:5%;background:#060a12df;padding:6px 10px;color:white;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+#script{padding:18px 5% 0;min-height:134px}
+#script strong{color:var(--acid);text-transform:uppercase;letter-spacing:.15em;font-size:14px}
+#script p{font-size:clamp(17px,2.2vh,21px);line-height:1.38;color:white;margin:7px 0}
+.sceneNav{display:flex;align-items:center;justify-content:space-between;padding:12px 5% 18px;border-top:1px solid #ffffff24}
+.sceneNav .primary{width:45%;font-size:21px;min-height:44px}
+#skipScene,#lineNo{font-size:14px;color:#bdcddd}
+#films{color:var(--acid);font-weight:bold;font-size:14px;min-height:38px}
+.task b.gold{color:#ffcf67}
+@media(max-height:520px) and (orientation:landscape){
+ .cinema #sheet{width:96vw;padding:12px}
+ .cinema #sheet>.eyebrow{display:none}
+ .cinema #dialogtitle{font-size:28px;margin:0 0 8px}
+ .still{float:left;width:46%;margin-right:3%}
+ #frame{height:67vh}
+ #script{margin-left:49%;padding:0;min-height:44vh}
+ #script p{font-size:15px}
+ .sceneNav{padding:7px 0;margin-left:49%}
+}

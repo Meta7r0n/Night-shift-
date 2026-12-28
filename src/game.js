@@ -215,7 +215,7 @@
   const head=$(container),words=venue.name.split(' '),accent=words.pop();
   const mapId=venue.origin||venue.id;
   const area=mapId==='denver'?'Colorado':mapId==='desert'?'Southern California':mapId==='woods'?'Northern California':'Yokohama';
-  head.innerHTML='<div class="navline"><button id="walk'+container+'" class="under">World map · '+save.chapter+'/9</button><button class="under" id="hunt'+container+'">Secrets · '+NS.sites.filter(s=>found(s.car)).length+'/9</button></div><div class="routes" role="group" aria-label="Select course">'+
+  head.innerHTML='<div class="navline"><button id="walk'+container+'" class="under">World map · '+Career.stage(save)+'/9</button><button class="under" id="hunt'+container+'">Secrets · '+NS.sites.filter(s=>found(s.car)).length+'/9</button></div><div class="routes" role="group" aria-label="Select course">'+
    available().map(v=>'<button data-route="'+v.id+'" aria-pressed="'+(v===venue)+'">'+v.short+'</button>').join('')+
    '</div><div class="district"><div class="eyebrow"><i></i>'+area+' &nbsp; / &nbsp; '+(records?'Personal records':venue.area)+'</div><h1>'+words.join(' ')+' <em>'+accent+'</em></h1></div>';
   head.querySelector('#hunt'+container).onclick=directory;
@@ -241,8 +241,17 @@
    if(b.dataset.run)start(b.dataset.run)
   })
  }
+ function film(ids,area){
+  Story.play(ids,save,modal,()=>{
+   for(const n of ids)save.scenes=(save.scenes||0)|(1<<n);
+   persist();$('shade').classList.remove('cinema');atlas(area)
+  })
+ }
  function season(){
-  const active=Math.min(save.chapter,Career.chapters.length-1);
+  const ids=Story.pending(save);
+  if(ids.length)film(ids);else atlas()
+ }
+ function atlas(active=Math.min(Career.stage(save),Career.chapters.length-1)){
   $('shade').classList.add('careerView');
   modal('list','World <em>map</em>','<div id="worldCount"></div><div id="atlas"><div id="chart" role="group" aria-label="Territories"></div><div id="territory" aria-live="polite"></div></div>',
    'NightShift  /  Career',hideModal);
@@ -252,7 +261,7 @@
    persist();home('events');
    if(event)start(event.id)
   }
-  worldMap(save,active,visit,()=>home('garage'),visit)
+  worldMap(save,active,visit,()=>home('garage'),visit,i=>film(Story.available(save).filter(n=>Math.floor(n/3)===i),i))
  }
  let pierNight=true;
  function eventsView(){
@@ -291,7 +300,7 @@
   if(action==='career'){season();return}
   if(action==='options'){settings();return}
   if(action==='credits'){
-   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.4')+
+   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.5')+
     ctrl('Cars',models.length)+ctrl('Events',NS.venues.flatMap(v=>v.events).length)+
     '<p>Type by the Barlow and Inter projects. This independent arcade racer uses fictional settings and game-tuned vehicle ratings.</p>',
     'Credits',hideModal);return
@@ -422,7 +431,7 @@
   if(models.some(m=>m.secret&&found(m.id)))text='<p><em>Off-road trials</em> · Auto-gas. '+(touch?'Tap + to shift up and − to shift down. Hold Brake to slow. Steer and hold Drift to rotate.':'E shifts up, Q shifts down. Brake with S and drift with Space while steering.')+' The number after a turn is the suggested gear. Brake before downshifting.</p>'+text;
   text='<p>At a service sign, steer through the opening on the right. In a yard, hold gas to drive and hold brake to reverse. Use the map to reach the car. Check Secrets in Race for clues.</p>'+text;
   if(venue.secret)text='<p>'+venue.events[0].copy+'</p>'+text;
-  modal('settings','Options','<div id="prefs"></div>','NightShift  /  2.4',hideModal);
+  modal('settings','Options','<div id="prefs"></div>','NightShift  /  2.5',hideModal);
   mountOptions(text+'<p>Drag the car in the garage to rotate it. Double-tap to reset. Finish street events to earn keys.</p>')
  }
  $('help').onclick=settings;
@@ -451,6 +460,13 @@
  window.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return;
   const key=e.code;
+  if(popup==='story'){
+   if(['Escape','Enter','Space','ArrowRight'].includes(key)){
+    if(key!=='Escape'&&key!=='ArrowRight'&&e.target.id==='skipScene')return;
+    e.preventDefault();if(!e.repeat)$(key==='Escape'?'skipScene':'advance').click()
+   }
+   return
+  }
   if(state==='launch'&&!popup){launcher.key(e);return}
   if(popup&&e.target.matches('input,select')&&key!=='Escape')return;
   if(state==='found'){if(key==='Escape')home('garage');return}
@@ -617,11 +633,17 @@
   }else if(save.keys&&!r.rally)stats+='<p><em>'+save.keys+' '+(save.keys===1?'key':'keys')+' ready.</em> Visit the garage to unlock a car.</p>';
   if(!local)stats+='<p>Progress is available for this session only.</p>';
   const follow=r.event.afterHours&&r.won&&venue.events[venue.events.indexOf(r.event)+1];
-  const next=Career.chapters[save.chapter];
+  const current=Career.stage(save),next=Career.chapters[current];
   if(follow)stats+='<button class="mission" id="afterNext"><b>After Hours</b><span>'+follow.label+' ›</span></button>';
-  if(pay?.extra)stats+=ctrl(pay.kind==='cup'?'Rival cup bonus':'Side event bonus','+'+pay.extra+' CR included');
-  const todo=next&&Career.goals(save,save.chapter).slice(0,3).filter(g=>!g.done).length;
-  stats+='<button class="mission" id="nextCh"><b>World map</b><span>'+(next?NS.venues.find(v=>v.id===next.venue).short+' · '+todo+' left':'Season cleared')+'</span></button>';
+  if(pay?.rank){
+   head=Career.metals[pay.rank]+' · '+head;
+   const best=Career.goals(save,2).find(g=>g.id===r.event.id);
+   stats+=ctrl('Best medal',Career.metals[best.rank]);
+   if(best.rank<3)stats+=ctrl('Next medal',best.label.split(' · ').at(-1))
+  }
+  if(pay?.extra)stats+=ctrl(pay.kind==='medal'?'Medal bonus':pay.kind==='cup'?'Rival cup bonus':'Side event bonus','+'+pay.extra+' CR included');
+  const todo=next&&Career.goals(save,current).filter(g=>!g.done).length;
+  stats+='<button class="mission" id="nextCh"><b>'+(Story.pending(save).length?'Continue story':'World map')+'</b><span>'+(next?NS.venues.find(v=>v.id===next.venue).short+' · '+todo+' left':'Season cleared')+'</span></button>';
   modal('results',head,receipt+stats+'<div class="actions"><button id="back" class="primary">Garage</button><button class="primary alt" id="again">Race again</button><button class="under" id="switch">Change event</button></div>',venue.name+' / '+r.event.label+' / '+r.model.nick);
   if(follow)$('afterNext').onclick=()=>start(follow.id);
   $('nextCh').onclick=()=>{home('events');season()};

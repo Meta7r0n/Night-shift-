@@ -23,7 +23,7 @@ const DriverSaves=(()=>{
  };
  const flags=['auto','music','audio','mph','assist','map','shake','still'];
  const gains=['masterVol','musicVol','motorVol','effectsVol'];
- const dataKeys=new Set([...Object.keys(game.blank()),'venue','legacyTrials','liveries','playMs',...flags,...gains,...Object.keys(options)]);
+ const dataKeys=new Set([...Object.keys(game.blank()),'venue','pierMedals','scenes','legacyTrials','liveries','playMs',...flags,...gains,...Object.keys(options)]);
  function normalize(raw,old=false){
   check(object(raw)&&Array.isArray(raw.owned)&&raw.owned.includes(2)&&car(raw.active)&&raw.owned.includes(raw.active));
   const s={...game.blank(),playMs:0};
@@ -38,6 +38,13 @@ const DriverSaves=(()=>{
   }
   for(const k of ['credits','finishes','keys','playMs'])check(integer(s[k]));
   check(integer(s.chapter,game.Career.chapters.length));
+  if('scenes' in s)check(integer(s.scenes,511));
+  if('pierMedals' in s){
+   const events=game.venues.find(v=>v.id==='pier').events;
+   check(object(s.pierMedals)&&object(s.wins));
+   for(const [id,rank] of Object.entries(s.pierMedals))
+    check(events.some(e=>e.id===id)&&s.wins['pier/'+id]&&integer(rank,3)&&rank>0)
+  }
   if(s.venue!==undefined)check(game.venues.some(v=>v.id===s.venue));
   for(const k of flags)if(k in s)check(typeof s[k]==='boolean');
   for(const k of gains)if(k in s)check(integer(s[k],100));

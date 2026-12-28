@@ -21,12 +21,12 @@ const result=(i,won=true)=>{
  const ch=C.chapters[i],r=new NS.Race(2,ch.run,ch.venue,s);
  Object.assign(r,{t:67,done:true,won,points:9999});return r
 };
-// Bank both support finishes before exercising the signature wins.
+// Bank all other wins before exercising the signature wins.
 for(let i=0;i<C.chapters.length;i++){
  const ch=C.chapters[i];
- for(const {id} of C.goals(s,i).slice(0,2)){
+ for(const {id} of C.goals(s,i).filter(g=>g.id!==ch.run)){
   const event=NS.venues.find(v=>v.id===ch.venue).events.find(e=>e.id===id);
-  s.records[event.key]={car:2,value:100}
+  s.wins[event.key]=1
  }
 }
 let race=result(1);

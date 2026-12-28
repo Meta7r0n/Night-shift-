@@ -1,4 +1,4 @@
-# Nightshift GT-R · v2.4 · World Map
+# Nightshift GT-R · v2.5 · First Sailing
 
 The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 80 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
 
@@ -6,7 +6,7 @@ The fictional Yokohama region spans the city, coast and mountains. Nine street v
 
 Open **Profiles** beside the sound control on the main menu. Slot 1 starts with a copy of your previous career on the same site and browser. The original single save stays untouched. Choose an empty slot to name a new driver, or select an existing one and choose **Load driver**. The last active slot loads on startup.
 
-Each of the three slots stores its own car collection, installed and purchased parts, chapters, credits, keys, records, secret rewards, selected venue and options. Career completion measures chapters cleared. Playtime counts active driving from V2.3 onward, excluding menus, pauses and Test Drive.
+Each of the three slots stores its own car collection, installed and purchased parts, chapters, credits, keys, records, secret rewards, selected venue and options. Career completion measures the share of 40 main events passed. Playtime counts active driving from V2.3 onward, excluding menus, pauses and Test Drive.
 
 - **Autosave** records changes, results, discoveries and pauses. On long runs it also updates the clock every 30 seconds. Races restart at the line.
 - **Save now** sets one manual checkpoint for the active driver. **Recover** previews that checkpoint before restoring it. Replacing a driver also puts the displaced career in the recovery position, replacing the earlier checkpoint.
@@ -70,11 +70,22 @@ Start with **Powder Run**. Brake before the ice warning, start the slide on pack
 
 ## Career and Workshop
 
-Choose **Career** or **Race → World map**. Select a territory to preview its rewards, course outlines and event goals. Finish the first two listed events and meet the signature target in any order. The second objective uses Roof Circuit at Pier 9 and the new circuit everywhere else. Clearing all three goals unlocks the next territory. The career percentage counts these 27 goals. Previously cleared chapters stay cleared in all three driver slots.
+Choose **Career** or **Race → World map** for the opening three chapters. Nine still scenes follow Mika, Ren and Aya through Bayside, Midtown and Pier 9. New dialogue unlocks at the start, halfway point and end of each chapter. Select **Continue story** from results or return to Career. Press Enter or tap Next to advance, Esc to skip. Replay unlocked scenes from each territory. Summit through Denver have full race requirements with story scenes reserved for the next phase.
 
-Quick Race stays open and its results count toward career goals. Win the optional side event for an extra 350 CR or take the rival cup for an extra 750 CR. Each bonus pays once per profile. A circuit win earns both the finish objective and the cup in one run. Pier 9 uses Last Ferry for its cup. Secret trials remain optional. Discover exits on the original roads, then return to the trials from their map entry.
+Win every street race and meet every drift, clock and circuit target. Each region has four required events except Pier 9, which has eight. Quick Race stays open and its wins count. Secret trials remain optional. The first incomplete territory sets your story position. V2.4 drivers retain earned credits, cars and workshop tiers even if they have races to revisit. An earlier chapter reward cannot pay twice.
 
-The signature goals and rewards are listed below.
+### Pier 9 standings
+
+Bronze requires the original event win. Earlier wins count as bronze. The medal bonus totals 250 CR for bronze, 1,000 for silver or 3,000 for gold per event. Improving your medal pays the difference. The best medal stays with the driver.
+
+| Event | Bronze | Silver | Gold |
+| --- | --- | --- | --- |
+| Five drift courses | Base target | 115% | 130% |
+| Roof Circuit, including penalties | 60 s | 55 s | 50 s |
+| Neon Relay | Finish in time | 12 s left | 22 s left |
+| Last Ferry | First | 10 m lead | 25 m lead |
+
+The following signature races are part of each area's full card. Rewards require clearing the entire card and all preceding areas.
 
 | Chapter | Venue and goal | Workshop access and cars |
 | --- | --- | --- |
@@ -243,7 +254,7 @@ The edition ratings feed into acceleration, top speed and lateral grip. Each var
 
 ## Build and test
 
-Run `node test/world.cjs` to verify loop geometry, timing, progression, bonuses and save compatibility. Run `node test/ground.cjs` to check the road surface across the lap line. Run `node test/career.cjs` for credit, tuning, migration and visual checks. Use `node test/pace.cjs` to verify the eight new medal targets. Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/expansion.cjs` to check all nine turnoffs, reverse, scoring, Denver drift targets, the reward chain and save reload. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 1,680 street car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 126 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/desert.cjs` to check the highway exit and both discovery orders. Run `node test/redwoods.cjs` to check the forest route, persistence, lap seams, gearbox, landings and solo results across both series. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+Run `node test/story.cjs` for all required events, story milestones, medal upgrades and replay protection. Run `node test/world.cjs` to verify loop geometry, timing, progression, bonuses and save compatibility. Run `node test/ground.cjs` to check the road surface across the lap line. Run `node test/career.cjs` for credit, tuning, migration and visual checks. Use `node test/pace.cjs` to verify the eight new medal targets. Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/expansion.cjs` to check all nine turnoffs, reverse, scoring, Denver drift targets, the reward chain and save reload. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 1,680 street car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 126 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/desert.cjs` to check the highway exit and both discovery orders. Run `node test/redwoods.cjs` to check the forest route, persistence, lap seams, gearbox, landings and solo results across both series. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
 

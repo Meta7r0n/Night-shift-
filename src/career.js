@@ -40,37 +40,51 @@ const Career=(()=>{
   brakes:{braking:.65},suspension:{shocks:.65,stability:.4},wing:{stability:.4}
  };
  const eligible=m=>!!m&&!m.secret&&m.parent===undefined;
- // Finish a support event and a three-lap race, then meet the existing
- // signature target. Extra wins and underground series never gate a chapter.
- const schedule=[
-  ['drift','drag'],['sprint','drift'],['switch','pulse'],['drag','sprint'],['drift','drag'],
-  ['sprint','drift'],['drift','drag'],['sprint','drag'],['powder','black']
- ];
+ // Story progress follows the first unfinished card. chapter is the high
+ // water mark for purchased parts and previously paid chapter rewards.
+ function races(i){
+  const routes=typeof module==='undefined'?Routes:require('./tracks.js');
+  return routes.venues.find(v=>v.id===chapters[i].venue).events
+ }
+ const metals=['Unranked','Bronze','Silver','Gold'];
+ const purses=[0,250,1000,3000];
+ function tiers(e){
+  if(e.mode==='drift')return [e.goal,Math.ceil(e.goal*1.15),Math.ceil(e.goal*1.3)];
+  if(e.id==='roof')return [e.limit,55,50];
+  if(e.id==='pulse')return [0,12,22];
+  return [0,10,25]
+ }
+ function grade(r){
+  if(!r.won)return 0;
+  const e=r.event,t=tiers(e);
+  if(e.id==='roof')return r.value<=t[2]?3:r.value<=t[1]?2:1;
+  const value=r.solo?r.points:e.id==='pulse'?r.deadline-r.t:r.target-r.ai[0].s;
+  return value>=t[2]?3:value>=t[1]?2:1
+ }
  function goals(s,i){
-  const ch=chapters[i],pier=ch.venue==='pier',[support,side]=schedule[i];
-  const key=id=>ch.venue==='bay'?id:ch.venue+'/'+id;
-  function objective(id,kind,label){
-   const k=key(id),done=!!s.wins[k]||(kind==='finish'&&!!s.records[k]);
-   return {id,kind,label,done}
-  }
-  return [
-   objective(support,'finish','Finish the event'),
-   objective(pier?'roof':'loop','finish','Finish all 3 laps'),
-   objective(ch.run,'win',ch.goal),
-   objective(side,'side','Win the side event'),
-   objective(pier?'duel':'loop','cup','Beat the field')
-  ]
+  return races(i).map(e=>{
+   const done=!!s.wins[e.key],rank=i===2&&done?s.pierMedals?.[e.id]||1:0;
+   let label=e.target;
+   if(i===2){
+    const t=tiers(e),unit=e.id==='pulse'?'s left':e.id==='duel'?'m lead':e.id==='roof'?'s':' pts';
+    label=(e.id==='pulse'?'Reach P1 in time':e.target)+' · '+(rank===3?'Gold secured':(rank===2?'Gold ':'Silver ')+t[Math.max(1,rank)]+unit)
+   }
+   return {id:e.id,label,done,rank}
+  })
+ }
+ function stage(s){
+  const i=chapters.findIndex((_,i)=>races(i).some(e=>!s.wins[e.key]));
+  return i<0?chapters.length:i
  }
  function completion(s){
-  const total=chapters.length*3;
-  const count=s.chapter*3+(s.chapter<chapters.length?goals(s,s.chapter).slice(0,3).filter(g=>g.done).length:0);
-  return Math.floor(100*count/total)
+  const list=chapters.flatMap((_,i)=>races(i));
+  return Math.floor(100*list.filter(e=>s.wins[e.key]).length/list.length)
  }
  function settle(s,legacy=false){
   s.builds??={};s.credits??=1200;s.chapter??=0;
   const cleared=[],cars=[];
   let bonus=0;
-  while(s.chapter<chapters.length&&(legacy?s.wins[chapters[s.chapter].key]:goals(s,s.chapter).slice(0,3).every(g=>g.done))){
+  while(s.chapter<chapters.length&&(legacy?s.wins[chapters[s.chapter].key]:s.chapter<stage(s))){
    const ch=chapters[s.chapter++];
    cleared.push(ch);bonus+=ch.bonus;
    if(ch.car!==undefined){
@@ -84,12 +98,21 @@ const Career=(()=>{
  function pay(s,r,medal,firstWin,firstFinish){
   const result=settle(s);
   const purse=r.venue.secret?200+medal*150:250+(r.won?350:0)+(firstWin?250:0);
-  const index=chapters.findIndex(ch=>ch.venue===r.venue.id);
-  const goal=index>=0&&firstWin&&goals(s,index).find(g=>g.id===r.event.id&&(g.kind==='cup'||g.kind==='side'));
-  const extra=goal?(goal.kind==='cup'?750:350):0;
+  let rank=0,extra=0,kind='';
+  if(r.venue.id==='pier'&&r.won){
+   rank=grade(r);
+   s.pierMedals??={};
+   const best=s.pierMedals[r.event.id]||(firstWin?0:1);
+   extra=Math.max(0,purses[rank]-purses[best]);
+   s.pierMedals[r.event.id]=Math.max(rank,best);
+   kind='medal'
+  }else if(firstWin&&r.event.loop){extra=750;kind='cup'}
+  else if(firstWin&&({bay:'drag',mid:'drift',summit:'sprint',fuji:'drag',shore:'drift',woods:'drag',desert:'drag',denver:'black'})[r.venue.id]===r.event.id){
+   extra=350;kind='side'
+  }
   const credits=extra+purse+(firstFinish?150:0);
   s.credits+=credits;
-  return {...result,extra,kind:goal?.kind,earned:credits+result.bonus}
+  return {...result,extra,rank,kind,earned:credits+result.bonus}
  }
  function status(s,m,slot,i){
   const item=catalog[slot]?.[i];
@@ -126,6 +149,6 @@ const Career=(()=>{
   car.torque=m.torque+.067*(car.accel-m.accel);
   return car
  }
- return {chapters,goals,completion,catalog,effects,upgrades,eligible,settle,pay,status,fit,model}
+ return {chapters,goals,stage,metals,purses,completion,catalog,effects,upgrades,eligible,settle,pay,status,fit,model}
 })();
 if(typeof module!=='undefined')module.exports=Career;

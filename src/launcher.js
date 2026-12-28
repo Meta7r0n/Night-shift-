@@ -50,8 +50,8 @@ function createLauncher({save,built,wake,open,isTouch}){
   $('profiles').hidden=screen!=='menu';
   $('launchNav').hidden=screen!=='menu';$('demoPanel').hidden=screen!=='test';
   $('ignition').firstChild.nodeValue=isTouch()?'Tap to start ':'Press Start ';
-  $('careerText').textContent=save.chapter===Career.chapters.length?'Replay Career':save.chapter||save.finishes?'Continue Career':'Start Career';
-  $('balance').textContent=next==='menu'?save.chapter+'/9  ·  '+save.credits.toLocaleString('en-US')+' CR':'';
+  $('careerText').textContent=Career.stage(save)===Career.chapters.length?'Replay Career':Career.stage(save)||save.finishes?'Continue Career':'Start Career';
+  $('balance').textContent=next==='menu'?Career.stage(save)+'/9  ·  '+save.credits.toLocaleString('en-US')+' CR':'';
   if(next==='test')demo();else label();
   select(index);angle=-2.385;redraw()
  }

@@ -43,7 +43,7 @@ function driverPanel({book,modal,exit,activate,manual}){
   caption.title=caption.textContent;
   const stats=node(info,'div','','driverData');
   node(stats,'strong',d.name);
-  node(stats,'span','Career '+pct(s)+'%  ·  '+s.chapter+' / '+Career.chapters.length+' chapters');
+  node(stats,'span','Career '+pct(s)+'%  ·  '+Career.stage(s)+' / '+Career.chapters.length+' chapters');
   const meter=node(stats,'div','','driverMeter');
   node(meter,'div','').style.width=pct(s)+'%';
   const parts=Object.values(s.builds).reduce((n,b)=>n+b.bought.length,0);

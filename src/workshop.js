@@ -47,7 +47,7 @@ const TuningBay=(()=>{
    slot=slotName;
    const tuned=!!C.upgrades[slot],items=C.catalog[slot];
    $('bank').textContent=money(save.credits);
-   $('tier').textContent='Career　'+save.chapter+' / 9';
+   $('tier').textContent='Parts tier　'+save.chapter+' / 9';
    $('visual').setAttribute('aria-pressed',!tuned);
    $('performance').setAttribute('aria-pressed',tuned);
    $('slots').innerHTML=Object.keys(labels).filter(k=>!!C.upgrades[k]===tuned).map(k=>

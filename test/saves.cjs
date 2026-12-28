@@ -15,9 +15,9 @@ assert.deepEqual(m,D.open(old).current);assert.equal(old.getItem(D.legacy),JSON.
 // Current single-career data, including builds, unlocks, options and personal bests.
 const s=NS.blank();NS.migrate(s);
 for(const ch of NS.Career.chapters){
- for(const g of NS.Career.goals(s,s.chapter).slice(0,2)){
+ for(const g of NS.Career.goals(s,s.chapter).filter(g=>g.id!==ch.run)){
   const ev=NS.venues.find(v=>v.id===ch.venue).events.find(e=>e.id===g.id);
-  s.records[ev.key]={car:2,value:92,lap:28}
+  s.wins[ev.key]=1
  }
  const race=new NS.Race(2,ch.run,ch.venue,s);
  Object.assign(race,{t:52,done:true,won:true,points:8200});
