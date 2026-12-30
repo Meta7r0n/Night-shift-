@@ -32,7 +32,7 @@ const Preferences=(()=>{
   el.innerHTML='<div class="preferenceTabs" role="group" aria-label="Options categories"></div><div class="preferenceBody"></div>';
   const tabs=el.firstChild,body=el.lastChild;
   function fill(tab){
-   for(const b of tabs.children)b.setAttribute('aria-pressed',String(tab===b.textContent));
+   for(const b of tabs.children)b.setAttribute('aria-pressed',String(tab===b.dataset.tab));
    body.replaceChildren();
    if(tab==='Help'){body.innerHTML=help;return}
    for(const [key,title,choices=[false,true],labels] of fields[tab]){
@@ -61,7 +61,7 @@ const Preferences=(()=>{
    const note=document.createElement('p');note.textContent=tips[tab];body.append(note)
   }
   for(const name of Object.keys(fields)){
-   const b=document.createElement('button');b.textContent=name;b.onclick=()=>fill(name);tabs.append(b)
+   const b=document.createElement('button');b.dataset.tab=name;b.textContent=name;b.onclick=()=>fill(name);tabs.append(b)
   }
   fill('Driving');
   const line=document.createElement('div');line.className='dim';line.textContent=storage?'Saved in this browser':'Session only · storage unavailable';el.append(line)

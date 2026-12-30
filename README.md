@@ -1,4 +1,6 @@
-# Nightshift GT-R · v2.12.0 · Prestige
+# Nightshift GT-R · v2.13.0 · Language selection
+
+Choose English or Japanese before the opening reel. Options lets you change the browser preference independently of driver saves. Japanese covers the main menus, career dialogue and race guidance. Some secondary text remains English. The studio mark now appears letter by letter over two extra seconds.
 
 **Pier 9** — Retry round on the results screen keeps the music rolling. A new event, pause restart or garage exit resets playback.
 

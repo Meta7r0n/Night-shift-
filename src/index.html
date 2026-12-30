@@ -5,11 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080a0e">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Nightshift • GT-R | Lobster Labz · 2.12.0</title>
+<title>Nightshift • GT-R | Lobster Labz · 2.13.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23dcff3c' d='M0 38 16 10h10L10 38zm15 0 16-28h14L29 38z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<dialog id="languageGate" aria-labelledby="languageTitle">
+ <div class="langBadge">LLZ　/　NIGHTSHIFT <i></i></div>
+ <h1 id="languageTitle">Language <span lang="ja">言語選択</span></h1>
+ <button lang="en" value="en"><small>01</small> English <b>↗</b></button>
+ <button lang="ja" value="ja"><small>02</small> 日本語 <b>↗</b></button>
+ <p>Change anytime in Options<br><span lang="ja">オプションでいつでも変更できます</span></p>
+</dialog>
 <dialog id="goldCinema" aria-label="Night League end credits">
  <video id="goldMovie" playsinline controls preload="none" aria-label="NightShift end credits"></video>
  <button id="leaveFilm" autofocus>Skip credits　›</button>
@@ -116,7 +123,7 @@
  </div>
  <div id="carTag"></div>
  <div id="consoleFoot">
-  <span>V2.12.0</span><button id="replayIntro">Intros</button>
+  <span>V2.13.0</span><button id="replayIntro">Intros</button>
   <button id="credits">Credits</button>
   <span id="balance"></span>
  </div>
@@ -247,5 +254,6 @@
 <script src="radio.js"></script>
 <script src="flyover.js"></script>
 <script src="credits.js"></script>
+<script src="language.js"></script>
 <script src="game.js"></script>
 </body></html>

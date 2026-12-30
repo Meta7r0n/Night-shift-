@@ -1052,3 +1052,21 @@ nav button.active:after{content:'';background:var(--acid);width:100%;height:3px;
 #filmShelf select{width:100%;background:#1b293a;color:white;padding:10px;font-size:16px;margin:6px 0}
 #filmShelf summary{cursor:pointer;color:var(--acid);padding:10px 0}
 #slots button{padding-inline:2px}
+
+#languageGate{width:min(88vw,420px);max-height:92dvh;padding:clamp(20px,5vh,40px);background:linear-gradient(135deg,#162336,#080e17 75%);color:white;border:1px solid #ffffff3b;border-top:3px solid var(--acid);box-shadow:0 32px 96px #0009;text-align:left}
+#languageGate::backdrop{background:repeating-linear-gradient(115deg,transparent 0 38px,#ffffff04 39px 40px),radial-gradient(ellipse at 30% 30%,#122643,#03070e 75%)}
+.langBadge{font:bold 12px Text;letter-spacing:.15em;color:var(--acid);display:flex;align-items:center;gap:18px}
+.langBadge i{flex:1;height:9px;background:repeating-linear-gradient(115deg,#ff612f 0 4px,transparent 4px 8px)}
+#languageGate h1{font:700 clamp(32px,6vh,54px) Drive,sans-serif;text-transform:uppercase;margin:.45em 0;letter-spacing:0}
+#languageGate h1 span{font:bold .48em sans-serif;color:#b8c6d9}
+#languageGate button{display:flex;align-items:center;gap:14px;background:#ffffff0d;width:100%;padding:14px;margin:9px 0;font:700 21px Text,sans-serif;border:1px solid #ffffff2b;color:white}
+#languageGate button:is(:hover,:focus-visible){background:var(--acid);color:#07121e}
+#languageGate small{font:700 14px Text;opacity:.65}
+#languageGate b{margin-left:auto}
+#languageGate p{font:13px/1.7 Text,sans-serif;color:#c1ccdc;margin:18px 0 0}
+#chooseLanguage{color:var(--acid);padding:10px 0}
+html:lang(ja) #destinations button{font-size:clamp(14px,min(4.7vw,3.6vh),36px);letter-spacing:0}
+html:lang(ja) #ignition{font-size:min(6vw,4.4vh)}
+html:lang(ja) :is(.primary,.under,.series,.control,.mission,.sceneNav button,#script p,#consoleFoot,.preferenceTabs button,#eventGrid button){letter-spacing:normal;line-height:1.35}
+html:lang(ja) :is(#dialogtitle,#shotTitle){font-size:clamp(22px,min(7vw,6vh),54px)}
+html:lang(ja) #touch button{font-size:clamp(11px,3.5vw,19px)}

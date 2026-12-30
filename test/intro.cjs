@@ -1,12 +1,12 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm'),NS=require('../src/engine');
-const labels=new Set(),shots=[],mark={style:{}},button={style:{},clientWidth:390,clientHeight:844,querySelector:()=>mark};
+const labels=new Set(),shots=[],glyphs=[],mark={style:{},lastChild:{nodeType:3,data:'Lobster Labz',replaceWith(){}}},button={style:{},clientWidth:390,clientHeight:844,querySelector:()=>mark};
 const ignore=()=>{},gradient=()=>({addColorStop:ignore});
 const ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,fillText(text){labels.add(text)}},{get:(o,k)=>o[k]??ignore});
 const canvas=(width,height)=>({width,height,getContext:()=>ctx});
 let pending,ended=0,poses=0;
 const create=vm.runInNewContext(fs.readFileSync('src/intro.js','utf8')+';createIntro',{
- NS,Flyover:require('../src/flyover'),document:{addEventListener:ignore},console,devicePixelRatio:2,
+ NS,Flyover:require('../src/flyover'),document:{addEventListener:ignore,createElement:()=>({style:{},setAttribute:ignore,append(el){glyphs.push(el)}})},console,devicePixelRatio:2,
  requestAnimationFrame(fn){pending=fn;return 1},cancelAnimationFrame(){pending=null},
  City:{init:ignore,render(r,o){
   assert.ok(o.opening&&Number.isFinite(o.fly.s)&&!r.venue.secret);
@@ -19,8 +19,15 @@ const reel=create(button,canvas(1,1),canvas(800,500),()=>{ended++;reel.stop()});
 for(const dt of [16,150]){
  shots.length=0;labels.clear();poses=0;reel.play(false);
  let t=0;
- while(pending&&t<30000){t+=dt;pending(t);if(t>600&&t<2400)assert.equal(mark.style.opacity,1)}
- assert.ok(t>=26900&&t<27400);assert.equal(poses,16);
+ while(pending&&t<30000){t+=dt;pending(t);if(t>600&&t<2400)assert.equal(mark.style.opacity,1);
+  if(t>1000&&t<1400){
+   assert.equal(glyphs[0].style.opacity,1);
+   assert.equal(glyphs.at(-1).style.opacity,0)
+  }
+  if(t>2200&&t<2600)assert.equal(glyphs.at(-1).style.opacity,1);
+  if(t<6050)assert.equal(shots.length,0)
+ }
+ assert.ok(t>=28900&&t<29400);assert.equal(poses,16);
  assert.deepEqual([...new Set(shots.map(a=>a.v))],NS.venues.filter(v=>!v.secret).map(v=>v.id));
  for(const id of new Set(shots.map(a=>a.v))){
   const frames=shots.filter(a=>a.v===id);

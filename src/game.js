@@ -344,7 +344,7 @@
   if(action==='career'){season();return}
   if(action==='options'){settings();return}
   if(action==='credits'){
-   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.12.0')+
+   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.13.0')+
     credits.button()+stereo.titles.map((title,i)=>ctrl('Track '+String(i+1).padStart(2,'0'),title)).join('')+ctrl('Cars',models.length)+ctrl('Events',NS.venues.flatMap(v=>v.events).length)+
     '<p>Type by the Barlow and Inter projects. This independent arcade racer uses fictional settings and game-tuned vehicle ratings.</p>',
     'Credits',hideModal);credits.bind();return
@@ -478,7 +478,8 @@
   if(models.some(m=>m.secret&&found(m.id)))text='<p><em>Off-road trials</em> · Auto-gas. '+(touch?'Tap + to shift up and − to shift down. Hold Brake to slow. Steer and hold Drift to rotate.':'E shifts up, Q shifts down. Brake with S and drift with Space while steering.')+' The number after a turn is the suggested gear. Brake before downshifting.</p>'+text;
   text='<p>At a service sign, steer through the opening on the right. In a yard, hold gas to drive and hold brake to reverse. Use the map to reach the car. Check Secrets in Race for clues.</p>'+text;
   if(venue.secret)text='<p>'+venue.events[0].copy+'</p>'+text;
-  modal('settings','Options','<div id="prefs"></div>','NightShift  /  2.12.0',hideModal);
+  modal('settings','Options','<button id="chooseLanguage" class="under">Language / 日本語</button><div id="prefs"></div>','NightShift  /  2.13.0',hideModal);
+  $('chooseLanguage').onclick=()=>Language.choose();
   mountOptions(text+'<p>Drag the car in the garage to rotate it. Double-tap to reset. Finish street events to earn keys.</p>')
  }
  $('help').onclick=settings;
@@ -507,6 +508,7 @@
  window.addEventListener('keydown',e=>{
   if($('radio').open||$('goldCinema').open)return;
   if(e.altKey||e.ctrlKey||e.metaKey)return;
+  if($('languageGate').open)return;
   const key=e.code;
   if(state==='race'&&preview&&['Enter','Space','Escape'].includes(key)){
    e.preventDefault();if(!e.repeat)endPreview();return
@@ -900,5 +902,5 @@
  document.addEventListener('visibilitychange',restoreAudio);
  window.addEventListener('pagehide',()=>Sound.background());
  window.addEventListener('pageshow',restoreAudio);
- wake();launcher.boot();if(book.notice)toast(book.notice)
+ Language.start(()=>{wake();launcher.boot();if(book.notice)toast(book.notice)})
 })();

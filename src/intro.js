@@ -4,6 +4,17 @@ function createIntro(button,canvas,studio,done){
  const mark=button.querySelector('.studioMark'),g=canvas.getContext('2d');
  // Cast by model file, independently of the active driver and unlocked garage.
  const skyline=file=>NS.models.find(m=>m.file===file&&!m.secret&&m.make==='Nissan');
+ const letters=[];
+ if(mark.lastChild?.nodeType===3){
+  const word=document.createElement('span');
+  word.setAttribute('aria-hidden','true');
+  for(const char of mark.lastChild.data){
+   const letter=document.createElement('span');
+   letter.textContent=char===' '?'\u00a0':char;
+   letter.style.display='inline-block';word.append(letter);letters.push(letter)
+  }
+  mark.lastChild.replaceWith(word)
+ }
  const cuts=[[
   ['bay',0,'kpgc10','kpgc110'],
   ['mid',0,'kpgc110','dr30'],
@@ -26,7 +37,7 @@ function createIntro(button,canvas,studio,done){
  let script=cuts[0],star;
  const venues=NS.venues.filter(v=>!v.secret);
  const coupe=skyline('r34');
- const opening=4.05,shot=2.05,dissolve=.57,garage=opening+shot*script.length;
+ const reveal=2,opening=reveal+4.05,shot=2.05,dissolve=.57,garage=opening+shot*script.length;
  const fade=garage+dissolve+3,end=fade+.85;
  const smooth=x=>{x=NS.clamp(x,0,1);return x*x*(3-2*x)};
  let frame,elapsed,last,w,h,still,index,current,prior,poses,shade,lastPaint;
@@ -116,9 +127,18 @@ function createIntro(button,canvas,studio,done){
  function drift(t){
   const size=Math.min(w*.89,h*1.23),road=h*.5+size*.148;
   const xAt=p=>-size*.57+(w+1.14*size)*(.86*p+.14*p*p);
-  const p=(t-2.52)/1.48,x=xAt(p);
+  const p=(t-reveal-2.52)/1.48,x=xAt(p);
   mark.style.opacity=smooth(t/.48)*(1-smooth((p-.32)/.32));
-  if(p<0)return;
+  if(p<0){
+   // The slash emblem powers on first. Each glyph settles on the film clock.
+   for(const [i,letter] of letters.entries()){
+    const u=smooth((t-.34-i*.125)/.32);
+    letter.style.opacity=u;
+    letter.style.transform='translateY('+((1-u)*.42)+'em)';
+    letter.style.color=u===1?'':'#dcff38'
+   }
+   return
+  }
   const trail=x-size*.29;
   mark.style.clipPath='inset(0 0 0 '+(100*smooth((p-.3)/.4))+'%)';
   Chassis.halo(g,x,road,size*.82,size*.13,'51,112,209',.52);
@@ -181,7 +201,7 @@ function createIntro(button,canvas,studio,done){
   shade.addColorStop(0,'#030a184d');shade.addColorStop(.52,'#05091200');shade.addColorStop(1,'#010612d9');
   }
   try{
-   if((elapsed<2.5||!poses.length)&&poses.length<16)preparePose();
+   if((elapsed<reveal+2.5||!poses.length)&&poses.length<16)preparePose();
    paint(elapsed)
   }catch(error){console.warn('Intro unavailable',error);done();return}
   frame=requestAnimationFrame(tick)
