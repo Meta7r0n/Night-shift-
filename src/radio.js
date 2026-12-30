@@ -2,7 +2,7 @@
 function createStereo(save,wake){
  const $=id=>document.getElementById(id),panel=$('radio'),audio=new Audio(),list=$('songs');
  const tracks=[
-  ['main','Intro & Garage',356],
+  ['main','Intro & Garage',364],
   ['bay','Street',82],
   ['mid','Street',244],
   ['pier','Garage',91],
