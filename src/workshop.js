@@ -2,8 +2,8 @@
 // Previewing is read-only. Only the confirmation button writes a fitment.
 const TuningBay=(()=>{
  const $=id=>document.getElementById(id),C=Career;
- const labels={paint:'Paint',decal:'Decals',rim:'Rims',lights:'Lights',wing:'Spoiler',engine:'Engine',exhaust:'Exhaust',tires:'Tires',brakes:'Brakes',suspension:'Dampers'};
- const views={rim:1.57,lights:2.83,wing:.84,exhaust:.52,decal:1.13};
+ const labels={paint:'Paint',decal:'Decals',livery:'Livery',rim:'Rims',lights:'Lights',wing:'Spoiler',engine:'Engine',exhaust:'Exhaust',tires:'Tires',brakes:'Brakes',suspension:'Dampers'};
+ const views={rim:1.57,lights:2.83,wing:.84,exhaust:.52,decal:1.13,livery:-.92};
  const stats={speed:'Speed',accel:'Accel',grip:'Grip',braking:'Braking',stability:'Stability',shocks:'Shocks',offroad:'Dirt'};
  const money=n=>n.toLocaleString('en-US')+' CR';
  const markup=`<div class="bayGrid">
@@ -47,7 +47,7 @@ const TuningBay=(()=>{
    slot=slotName;
    const tuned=!!C.upgrades[slot],items=C.catalog[slot];
    $('bank').textContent=money(save.credits);
-   $('tier').textContent='Parts tier　'+save.chapter+' / 9';
+   $('tier').textContent='Parts tier　'+save.chapter+' / 10';
    $('visual').setAttribute('aria-pressed',!tuned);
    $('performance').setAttribute('aria-pressed',tuned);
    $('slots').innerHTML=Object.keys(labels).filter(k=>!!C.upgrades[k]===tuned).map(k=>
@@ -56,7 +56,7 @@ const TuningBay=(()=>{
    $('options').innerHTML=items.map((p,i)=>{
     const info=C.status(save,m,slot,i);
     const swatch=slot==='paint'?'<i class="'+(p.pearl?'pearl':'')+'" style="--paint:rgb('+(p.rgb||m.rgb).join(',')+')"></i>':'';
-    const mark=info.installed?'Fitted':save.chapter<p.gate?'Ch. '+p.gate:info.price?money(info.price):'Free';
+    const mark=info.installed?'Fitted':info.reason&&p.gate==='gold'?'All golds':info.reason&&p.gate==='story'?'Story':info.reason&&save.chapter<p.gate?'Ch. '+p.gate:info.price?money(info.price):'Free';
     return '<button data-part="'+i+'">'+swatch+(tuned&&i?'<small>S'+i+'</small>':'')+p.name+'<span>'+mark+'</span></button>'
    }).join('');
    for(const b of $('options').children)b.onclick=()=>choose(+b.dataset.part);

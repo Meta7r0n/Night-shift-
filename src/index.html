@@ -5,11 +5,56 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080a0e">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Nightshift • GT-R | Lobster Labz · 2.6</title>
+<title>Nightshift • GT-R | Lobster Labz · 2.12.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23dcff3c' d='M0 38 16 10h10L10 38zm15 0 16-28h14L29 38z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<dialog id="goldCinema" aria-label="Night League end credits">
+ <video id="goldMovie" playsinline controls preload="none" aria-label="NightShift end credits"></video>
+ <button id="leaveFilm" autofocus>Skip credits　›</button>
+ <button id="startFilm" class="primary" hidden>Play credits</button>
+</dialog>
+<audio id="bonusTrack" preload="none" src="assets/let-it-loose.mp3" aria-label="Original Menu"></audio>
+<dialog id="radio" aria-labelledby="radioTitle">
+ <div class="rack">
+  <header><h2 id="radioTitle">Tune <em>In</em></h2><button id="radioExit" autofocus>‹ Main menu</button></header>
+  <section class="receiver" aria-label="Stereo controls">
+   <div class="bezel"><b>LOBSTER LABZ</b><i></i><span>NSX-07</span></div>
+   <div class="unit">
+    <div id="dial"><span>VOL <b id="volumeRead">80</b></span><div class="knob"></div><input type="range" id="deckVol" aria-label="Stereo volume" value="80" min="0" max="100"></div>
+    <div class="lcd">
+     <div class="digits"><b id="counter"></b><span id="deckState"></span><time id="clock"></time></div>
+     <div id="nowPlaying" aria-live="polite"></div>
+     <canvas id="spectrum" width="720" height="78" aria-hidden="true"></canvas>
+     <input type="range" id="scrub" aria-label="Seek through song" min="0" max="1" step=".1" value="0">
+    </div>
+   </div>
+   <div class="deckKeys">
+    <button id="shuffle" aria-label="Shuffle" aria-pressed="false">RDM</button>
+    <button id="prevSong" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M3 4h3v16H3zM21 4 7 12l14 8z"/></svg></button>
+    <button id="transport" aria-label="Play"><svg viewBox="0 0 24 24"><path id="playSymbol" d="M5 3v18l16-9z"/></svg></button>
+    <button id="nextSong" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M18 4h3v16h-3zM3 4l14 8-14 8z"/></svg></button>
+    <button id="repeat" aria-label="Repeat one song" aria-pressed="false">RPT</button>
+    <button id="disp" aria-label="Change spectrum display">DISP</button>
+   </div>
+  </section>
+  <div class="listBar"><b>NightShift &nbsp; / &nbsp; Soundtrack</b><span id="trackCount"></span></div>
+  <div id="songs" role="group" aria-label="Playlist"></div>
+ </div>
+</dialog>
+
+<audio id="trophyTrack" aria-label="Desert Trophy" loop preload="none" src="assets/dismal-trophy.mp3"></audio>
+<audio id="desertTrack" aria-label="Mojave Midnight" loop preload="none" src="assets/are-we-there-yet.mp3"></audio>
+<audio id="woodsTrack" aria-label="Coastal Redwoods" loop preload="none" src="assets/jf-tester.mp3"></audio>
+<audio id="shoreTrack" aria-label="Shonan Coast" loop preload="none" src="assets/pie.mp3"></audio>
+<audio id="fujiTrack" aria-label="Fuji Skyline" loop preload="none" src="assets/amen-take-two-three.mp3"></audio>
+<audio id="summitTrack" aria-label="Summit Pass" loop preload="none" src="assets/study-break.mp3"></audio>
+<audio id="pierTrack" aria-label="Pier 9 Garage" loop preload="none" src="assets/cyber-style.mp3"></audio>
+<audio id="midTrack" aria-label="Midtown Run" loop preload="none" src="assets/midtown-run.mp3"></audio>
+<audio id="denverTrack" aria-label="Denver Peak" loop preload="none" src="assets/shrug.mp3"></audio>
+<audio id="bayTrack" aria-label="Bayside Express" loop preload="none" src="assets/city-drive.mp3"></audio>
+<audio id="mainTrack" aria-label="Main Menu" loop preload="auto" src="assets/main-track.mp3"></audio>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
 <symbol id="flag" viewBox="0 0 24 24"><path d="M4 22V4m0 0q4-3 9-1t8-1v12q-4 2-8 1t-9 1Z"/><path stroke="none" fill="currentColor" d="M4 4q2-1.6 4.3-1.6v4Q6 6.5 4 8zm4.3 2.4q2.1-.3 4.3.6v4q-2.2-.8-4.3-.6zM12.6 3q2.2.8 4.3.6v4q-2.3.2-4.3-.6zm4.3 4.6q2.2-.2 4.1-1.6v4q-2 1.3-4.1 1.6zM4 12q2-1.5 4.3-1.6v4L4 16zm8.6-1q2 .7 4.3.6v4q-2.3.1-4.3-.6Z"/></symbol>
 <symbol id="key" viewBox="0 0 24 24"><path d="M14.8 14.5a6.3 6.3 0 1 0-5.4-5.3L2 16.6V22h5v-3h3v-3H12z"/><circle cx="16.7" cy="7.3" r="1.6"/></symbol>
@@ -51,7 +96,8 @@
    <button data-open="garage"><small>03</small>My Garage</button>
    <button data-open="test"><small>04</small>Test Drive</button>
    <button data-open="records"><small>05</small>Records</button>
-   <button data-open="options"><small>06</small>Options</button>
+   <button data-open="radio"><small>06</small>Tune In</button>
+   <button data-open="options"><small>07</small>Options</button>
   </div>
  </div>
  <div id="demoPanel" hidden>
@@ -70,12 +116,13 @@
  </div>
  <div id="carTag"></div>
  <div id="consoleFoot">
-  <span>V2.6</span><button id="replayIntro">Replay intro</button>
+  <span>V2.12.0</span><button id="replayIntro">Intros</button>
   <button id="credits">Credits</button>
   <span id="balance"></span>
  </div>
+ <button id="introAudio" hidden>▶ Sound on</button>
  <button id="intro" aria-label="Skip intro">
-  <img id="stillBay" alt=""><img id="stillPeak" alt=""><img id="stillDock" alt="">
+  <canvas id="reel" aria-hidden="true"></canvas>
   <span class="studioMark"><svg viewBox="0 0 52 40" aria-hidden="true"><path d="M2 34L17 6h9L15 26h10l-5 8zm22 0L39 6h9L37 26h12l-5 8z"/></svg>Lobster Labz</span>
   <span class="introSkip">Skip ›</span>
  </button>
@@ -128,6 +175,12 @@
 </section>
 <section id="road" class="view" hidden>
  <canvas id="scene" aria-label="Race on Bayside Express"></canvas>
+ <div id="courseIntro" hidden>
+  <div id="cut"></div>
+  <div id="brief"><div id="shotNo"></div><h2 id="shotTitle"></h2><div id="shotInfo"></div><div id="briefChecks" hidden></div></div>
+  <button id="skipCourse">Skip <span>❯❯</span></button>
+  <div id="courseProgress"></div>
+ </div>
  <div id="hud">
    <canvas id="miniRoute" width="240" height="240" aria-label="Course ahead" hidden></canvas>
    <div id="raceInfo"><div id="position"></div><div id="timer"></div><div id="gateStatus"></div></div>
@@ -184,11 +237,15 @@
 <script src="climb.js"></script>
 <script src="road.js"></script>
 <script src="workshop.js"></script>
+<script src="intro.js"></script>
 <script src="launcher.js"></script>
 <script src="options.js"></script>
 <script src="saves.js"></script>
 <script src="drivers.js"></script>
 <script src="story.js"></script>
 <script src="world.js"></script>
+<script src="radio.js"></script>
+<script src="flyover.js"></script>
+<script src="credits.js"></script>
 <script src="game.js"></script>
 </body></html>

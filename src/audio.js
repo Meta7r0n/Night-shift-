@@ -1,6 +1,109 @@
 'use strict';
 const Sound=(()=>{
- let motorBus,effectsBus,musicBus;
+ let motorBus,effectsBus,musicBus,filmOpen=false,deckOpen=false,deck;
+ function stereo(value,player){
+  deckOpen=value;
+  sync();
+  if(!value||!ctx)return;
+  if(!deck){
+   const gain=ctx.createGain(),meter=ctx.createAnalyser();
+   meter.fftSize=1024;meter.smoothingTimeConstant=.76;
+   ctx.createMediaElementSource(player).connect(meter);
+   meter.connect(gain);gain.connect(musicBus);
+   deck={meter,gain:gain.gain}
+  }
+  return deck
+ }
+ // One persistent player. Never seek when navigating or changing drivers.
+ const main=document.getElementById('mainTrack'),classic=document.getElementById('classicTrack');
+ let track=main;
+ const courses={bay:document.getElementById('bayTrack'),mid:document.getElementById('midTrack'),pier:document.getElementById('pierTrack'),summit:document.getElementById('summitTrack'),fuji:document.getElementById('fujiTrack'),shore:document.getElementById('shoreTrack'),woods:document.getElementById('woodsTrack'),desert:document.getElementById('desertTrack')};
+ courses.denver=document.getElementById('denverTrack');
+ courses.trophy=document.getElementById('trophyTrack');
+ // A dedicated soundtrack takes priority over the parent course.
+ const courseSong=v=>courses[v.id]??courses[v.origin]??null;
+ let prepared=null;
+ function prepare(venue){
+  const next=courseSong(venue);
+  if(prepared===next||!active||!bgm)return;
+  if(prepared&&prepared!==playing)prepared.preload='none';
+  prepared=next;
+  if(next)next.preload='auto'
+ }
+ // Pause alone doesn't silence samples already queued in the audio graph.
+ const gates=new Map();
+ let generation=0;
+ function gate(player){
+  const gain=gates.get(player);
+  if(gain)gain.value=player===playing&&!player.paused&&!player.seeking?1:0
+ }
+ function connect(player){
+  const output=ctx.createGain();
+  output.gain.value=0;gates.set(player,output.gain);
+  ctx.createMediaElementSource(player).connect(output);
+  output.connect(musicBus);
+  const refresh=()=>gate(player);
+  player.addEventListener('seeked',refresh);
+  player.addEventListener('playing',refresh);
+  player.addEventListener('seeking',refresh)
+ }
+ let round=null,inMenu=true,connected=false,song=null,racing=false,playing=null,timer=null,synthBus;
+ // Only change players at a screen boundary, or on mute / background.
+ function background(){
+  generation++;
+  if(playing){
+   const previous=playing;
+   playing=null;gate(previous);previous.pause()
+  }
+  if(timer!==null){clearInterval(timer);timer=null;synthBus.disconnect();synthBus=null}
+ }
+ function sync(){
+  const audible=!filmOpen&&!deckOpen&&active&&bgm&&connected&&!document.hidden;
+  const next=audible?(inMenu?track:racing?song:null):null;
+  const synth=audible&&!inMenu&&racing&&!song;
+  if(playing!==next||(!synth&&timer!==null))background();
+  if(synth&&timer===null){
+   synthBus=ctx.createGain();synthBus.connect(musicBus);
+   music();timer=setInterval(music,40)
+  }
+  if(next&&next.paused){
+   playing=next;
+   const request=++generation;
+   // Start within the user gesture, but keep a pending rewind silent.
+   const playback=next.play();
+   gate(next);
+   playback.then(()=>{
+    if(request!==generation||playing!==next)return;
+    gate(next);hint()
+   },error=>{
+    if(request!==generation||playing!==next||error.name==='AbortError')return;
+    background();
+    if(next===song&&error.name==='NotSupportedError'){song=null;sync()}
+    hint()
+   })
+  }
+  hint()
+ }
+ function endRace(){
+  if(!inMenu)background();
+  const previous=song;
+  racing=false;song=null;round=null;
+  // Only a real race exit rewinds. Pause, results and overlays keep position.
+  if(previous&&!previous.error&&previous.currentTime>0)previous.currentTime=0
+ }
+ function hint(){
+  document.getElementById('introAudio').hidden=document.getElementById('intro').hidden||!inMenu||!active||!bgm||
+   (!track.paused&&ctx?.state==='running')
+ }
+ function menu(value){
+  if(value&&racing)endRace();
+  inMenu=value;sync()
+ }
+ for(const player of [main,classic])if(player){
+  player.addEventListener('playing',hint);
+  player.addEventListener('pause',hint)
+ }
+
  let surf,ctx,master,voices,wind,skid,blower,motor,compress,pulse,drumTime,step,active=false,bgm=true;
  function node(type,parent){
   const gain=ctx.createGain();gain.gain.value=0;gain.connect(parent);
@@ -13,10 +116,11 @@ const Sound=(()=>{
  }
  function wake(enabled,music,prefs={}){
   active=enabled;bgm=music;
+  track=classic&&prefs.classicTheme&&NS.allSecrets(prefs)?classic:main;
   try{
    if(!ctx&&!enabled)return;
    if(!ctx){
-    ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=0;
+    ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"balanced"});master=ctx.createGain();master.gain.value=0;
     compress=ctx.createDynamicsCompressor();master.connect(compress);compress.connect(ctx.destination);
     [motorBus,effectsBus,musicBus]=Array.from({length:3},()=>{
      const bus=ctx.createGain();bus.connect(master);return bus
@@ -28,12 +132,24 @@ const Sound=(()=>{
     surf=node('noise',filter('bandpass',660,.62));
     skid=node('noise',filter('bandpass',1850,5));blower=node('noise',filter('lowpass',1250,.35));pulse=node('sine',motorBus)
    }
-   if(ctx.state==='suspended'&&enabled)ctx.resume().catch(()=>{});
-   const set=(bus,level)=>bus.gain.setTargetAtTime(level,ctx.currentTime,.035);
+   if(!connected){
+    connect(main);if(classic)connect(classic);
+    for(const player of new Set(Object.values(courses))){
+     connect(player);
+     player.addEventListener('error',()=>{if(song===player){song=null;sync()}})
+    }
+    connected=true;ctx.addEventListener('statechange',hint)
+   }
+   if(ctx.state!=='running'&&enabled)ctx.resume().catch(hint);
+   const set=(bus,level)=>{
+    if(bus.targetLevel===level)return;
+    bus.targetLevel=level;bus.gain.setTargetAtTime(level,ctx.currentTime,.035)
+   };
    set(master,enabled?.56*(prefs.masterVol??100)/100:0);
    set(motorBus,(prefs.motorVol??100)/100);set(effectsBus,(prefs.effectsVol??100)/100);
    set(musicBus,music?(prefs.musicVol??100)/100:0)
   }catch(e){active=false}
+  sync()
  }
  function tone(type,f1,f2,duration,vol,delay=0,bus=effectsBus){
   if(!active||!ctx)return;
@@ -59,7 +175,7 @@ const Sound=(()=>{
   }
  }
  function music(){
-  const beat=(...args)=>tone(...args,musicBus);
+  const beat=(...args)=>tone(...args,synthBus);
   let now=ctx.currentTime;if(!Number.isFinite(drumTime)||drumTime<now-.25)drumTime=now;
   while(drumTime<now+.08){
    let s=step%16,m=(step>>4)%4,base=[55,55,65.41,49][m],d=Math.max(.001,drumTime-now);
@@ -72,9 +188,10 @@ const Sound=(()=>{
   }
  }
  function mix(r){
+  // Silence vehicle sounds independently of the soundtrack.
   if(!ctx||!voices)return;
   const t=ctx.currentTime,live=!!r&&active;
-  if(live&&bgm&&r.t>-.05)music();
+
   let f=live?(r.model.secret?35:r.model.year<1970?29:r.model.year<1985?34:42)+r.rpm*(r.model.secret?134:r.model.family===5?151:173):55;
   if(live&&r.ev)f=155+r.v*8.2;
   let amp=live?(r.gas?.95:.63)*(r.shiftLock>0?.44:1):0;
@@ -90,6 +207,15 @@ const Sound=(()=>{
   if(live){motor.frequency.setTargetAtTime(270+f*(r.gas?5.2:3.3),t,.08);pulse.n.frequency.setTargetAtTime(740+f*3,t,.06)}
   pulse.g.setTargetAtTime(live&&r.gas&&r.v>20?.012*r.rpm:0,t,.07)
  }
- function reset(){step=0;drumTime=ctx?.currentTime||0}
- return {wake,cue,mix,reset}
+ function reset(r,keepRound=false){
+  if(keepRound&&racing&&r.venue.id==='pier'&&song===courses.pier&&round===r.event.key){
+   sync();return
+  }
+  endRace();round=r.event?.key;step=0;drumTime=ctx?.currentTime||0;
+  inMenu=false;prepare(r.venue);song=courseSong(r.venue);
+  if(song?.error)song=null;
+  if(song&&song.currentTime>0)song.currentTime=0;
+  racing=true;sync()
+ }
+ return {film(value){filmOpen=value;sync()},stereo,prepare,wake,cue,mix,reset,endRace,background,menu,needsGesture:()=>!filmOpen&&!deckOpen&&active&&bgm&&(ctx?.state!=='running'||(inMenu?track.paused:racing&&song?.paused))}
 })();

@@ -41,15 +41,15 @@ for(const v of NS.venues){
 }
 let s=NS.blank();s.playMs=0;NS.migrate(s);
 function finish(i,j,won){
- const g=C.goals(s,i)[j],r=new NS.Race(2,g.id,main[i].id,s);
+ const g=C.goals(s,i)[j],r=new NS.Race(2,g.id,C.chapters[i].venue,s);
  Object.assign(r,{done:true,won,t:60,points:9000,splits:[18,20,22]});
  return NS.reward(s,r).career
 }
 assert.equal(C.completion(s),0);
-for(let i=0;i<9;i++){
+for(let i=0;i<10;i++){
  assert.equal(s.chapter,i);
  const goals=C.goals(s,i);
- assert.deepEqual(goals.map(g=>g.id),main[i].events.map(e=>e.id));
+ assert.deepEqual(goals.map(g=>g.id),main.find(v=>v.id===C.chapters[i].venue).events.filter(e=>!!e.afterHours===(i===9)).map(e=>e.id));
  for(let j=1;j<goals.length;j++)finish(i,j,true);
  finish(i,0,false);
  assert.equal(s.chapter,i);assert.ok(C.completion(s)<100);
@@ -62,4 +62,4 @@ assert.equal(C.completion(s),100);
 assert.equal(s.owned.filter(id=>NS.models[id].secret).length,0);
 const old=NS.blank();old.chapter=5;old.legacyTrials={};old.credits=195;
 NS.migrate(old);assert.equal(old.chapter,5);assert.equal(old.credits,195);
-console.log('Verified all 8 closed routes, timing seams, PBs, all 9 territory gates, bonuses and save compatibility.');
+console.log('Verified all 8 closed routes, timing seams, PBs, all 10 chapter gates, bonuses and save compatibility.');

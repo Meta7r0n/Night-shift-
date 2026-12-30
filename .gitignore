@@ -1,0 +1,4 @@
+src/assets/*.mp3
+src/assets/*.mp4
+dist/music/
+dist/video/

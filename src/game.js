@@ -188,7 +188,11 @@
   btn.innerHTML=owned?icon('flag')+'Race':can&&save.keys?icon('key')+'Unlock':'Drive '+(models[save.active].parent!==undefined?models[save.active].code:models[save.active].abbr);
   btn.onclick=()=>{
    if(owned)home('events');
-   else if(can&&NS.unlock(save,selected)){persist();Sound.cue('unlock');toast(m.nick+' unlocked');garage()}
+   else if(can&&NS.unlock(save,selected)){
+    persist();Sound.cue('unlock');
+    const film=NS.films.find(f=>f.need===opening().cars.length);
+    toast(m.nick+' unlocked'+(film?' · New intro · '+film.title:''));garage()
+   }
    else home('events')
   }
   showCar()
@@ -215,7 +219,7 @@
   const head=$(container),words=venue.name.split(' '),accent=words.pop();
   const mapId=venue.origin||venue.id;
   const area=mapId==='denver'?'Colorado':mapId==='desert'?'Southern California':mapId==='woods'?'Northern California':'Yokohama';
-  head.innerHTML='<div class="navline"><button id="walk'+container+'" class="under">World map · '+Career.stage(save)+'/9</button><button class="under" id="hunt'+container+'">Secrets · '+NS.sites.filter(s=>found(s.car)).length+'/9</button></div><div class="routes" role="group" aria-label="Select course">'+
+  head.innerHTML='<div class="navline"><button id="walk'+container+'" class="under">World map · '+Career.stage(save)+'/10</button><button class="under" id="hunt'+container+'">Secrets · '+NS.sites.filter(s=>found(s.car)).length+'/9</button></div><div class="routes" role="group" aria-label="Select course">'+
    available().map(v=>'<button data-route="'+v.id+'" aria-pressed="'+(v===venue)+'">'+v.short+'</button>').join('')+
    '</div><div class="district"><div class="eyebrow"><i></i>'+area+' &nbsp; / &nbsp; '+(records?'Personal records':venue.area)+'</div><h1>'+words.join(' ')+' <em>'+accent+'</em></h1></div>';
   head.querySelector('#hunt'+container).onclick=directory;
@@ -247,7 +251,7 @@
   },n=>{
    if(save.scenes&(1<<n))return;
    save.scenes=(save.scenes||0)|(1<<n);persist()
-  })
+  },credits)
  }
  function season(){
   const ids=Story.pending(save);
@@ -257,22 +261,23 @@
   $('shade').classList.add('careerView');
   modal('list','World <em>map</em>','<div id="worldCount"></div><div id="atlas"><div id="chart" role="group" aria-label="Territories"></div><div id="territory" aria-live="polite"></div></div>',
    'NightShift  /  Career',hideModal);
-  function visit(area,event){
+  function visit(area,event,chapter){
    venue=area;save.venue=area.id;
-   if(venue.id==='pier')pierNight=!!event?.afterHours;
+   if(venue.id==='pier')pierNight=chapter===9||!!event?.afterHours;
    persist();home('events');
    if(event)start(event.id)
   }
   worldMap(save,active,visit,()=>home('garage'),visit,(i,n)=>film(n===undefined?Story.available(save).filter(k=>Math.floor(k/3)===i):[n],i))
  }
- let pierNight=true;
+ let pierNight=Career.stage(save)>=9;
  function eventsView(){
+  Sound.prepare(venue);
   const pier=venue.id==='pier';
   $('pierSeries').hidden=!pier;
   if(pier)for(const b of all('[data-night]')){
    const night=b.dataset.night==='yes',set=venue.events.filter(e=>!!e.afterHours===night);
    b.setAttribute('aria-pressed',String(pierNight===night));
-   b.querySelector('span').textContent=set.filter(e=>save.wins[e.key]).length+'/'+set.length;
+   b.querySelector('span').textContent=set.filter(e=>Career.stamped(save,e)).length+'/'+set.length;
    b.onclick=()=>{pierNight=night;Sound.cue('select');eventsView()}
   }
   const races=pier?venue.events.filter(e=>!!e.afterHours===pierNight):venue.events;
@@ -282,6 +287,7 @@
   $('change').textContent=venue.secret?venue.short+' controls':'Change car';
   $('change').onclick=venue.secret?settings:()=>home('garage');
   $('choice').textContent=a.year+'  /  '+(a.secret?'Subaru ':'')+a.nick+(a.nick.includes(a.trim)?'':' '+a.trim);
+  if(pier&&pierNight&&Career.stage(save)<9)$('choice').textContent='Practice · Career opens after Denver';
   if(a.custom)$('choice').textContent+='  /  Custom';
   if(venue.site&&venue.secret)$('choice').textContent+='  /  Silver ×4 · '+models[venue.site.prize].nick;
   $('eventGrid').innerHTML =races.map(e=>{
@@ -297,15 +303,51 @@
   }).join('');
   $('stats').innerHTML='<span>'+save.finishes+' finishes</span><span>'+save.owned.length+' / '+models.length+' cars</span>'
  }
- const launcher=createLauncher({save,built,wake,isTouch:()=>touch,open(action,id,course){
+ const credits=createCredits(save,persist);
+ const stereo=createStereo(save,wake);
+ const opening=()=>NS.opening(save,book.active);
+ function filmShelf(){
+  const {cars,film,star}=opening(),progress=NS.mastery(save);
+  const theme=$('classicTrack')?(NS.allSecrets(save)?
+   '<label for="theme">Intro &amp; menu music</label><select id="theme"><option>NightShift</option><option '+(save.classicTheme?'selected':'')+'>Classic · Main Track</option></select>':
+   ctrl('Classic intro · Find every secret',NS.sites.filter(site=>found(site.car)).length+' / '+NS.sites.length)):'';
+  const choices=NS.films.map(({title,need,copy},i)=>{
+   const locked=cars.length<need;
+   return '<button class="cut" data-cut="'+i+'" aria-pressed="'+(i===film)+'" '+(locked?'disabled':'')+'><span><b>'+title+'</b><small>'+copy+'</small></span><strong>'+
+    (locked?cars.length+' / '+need+' cars':i===film?'▶ Play':'Use + play')+'</strong></button>'
+  }).join('');
+  const missing=progress.missing.map(({v,e,gold})=>{
+   if(v.secret&&!found(v.car))return '';
+   const goal=v.secret?'Gold':v.id==='pier'?(!Career.stamped(save,e)&&e.afterHours?'Return + gold':'Gold'):gold?num(gold)+' pts':'1st';
+   return ctrl(v.short+' · '+e.label,goal)
+  }).join('');
+  const hidden=progress.missing.filter(({v})=>v.secret&&!found(v.car)).length;
+  const pick=star?'<label for="lead">Opening and closing car</label><select id="lead">'+cars.map(id=>'<option value="'+id+'" '+(star.id===id?'selected':'')+'>'+models[id].year+' · '+models[id].nick+'</option>').join('')+'</select>':
+   '<p>'+(book.active===0?'Earn 100% to put your own build in the first and last course shots.':'The featured car is a Player 1 reward.')+'</p>';
+  modal('list','Opening <em>films</em>','<section id="filmShelf">'+choices+theme+
+   '<p>Collect street cars to unlock films. Playing a cut sets it as this profile’s opening.</p>'+
+   '<div class="masterBar"><b>Full completion</b><strong>'+progress.count+' / '+progress.total+' · '+Math.floor(progress.count*100/progress.total)+'%</strong></div>'+
+   '<progress value="'+progress.count+'" max="'+progress.total+'"></progress>'+pick+
+   (progress.complete?'<button class="mission" id="prestige"><b>Restart career · Prestige</b><span>Keep one Lineage car ›</span></button>':'<details><summary>Remaining goals</summary>'+missing+(hidden?ctrl('Undiscovered trials',hidden+' golds'):'')+'</details>')+'</section>',
+   'NightShift  /  Player 0'+(book.active+1),hideModal);
+  if($('prestige'))$('prestige').onclick=()=>{hideModal();showProfiles(true)};
+  if($('theme'))$('theme').onchange=e=>{save.classicTheme=e.target.selectedIndex===1;persist();wake()};
+  if(star)$('lead').onchange=e=>{save.star=+e.target.value;persist()};
+  for(const b of all('[data-cut]'))b.onclick=()=>{
+   save.film=+b.dataset.cut;persist();hideModal();launcher.intro()
+  }
+ }
+ const launcher=createLauncher({save,built,wake,opening,isTouch:()=>touch,open(action,id,course){
+  if(action==='films'){filmShelf();return}
+  if(action==='radio'){stereo.open();return}
   if(action==='drive'){start('sprint',id,course);return}
   if(action==='career'){season();return}
   if(action==='options'){settings();return}
   if(action==='credits'){
-   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.6')+
-    ctrl('Cars',models.length)+ctrl('Events',NS.venues.flatMap(v=>v.events).length)+
+   modal('credits','NightShift','<p>Created by <em>Lobster Labz</em></p>'+ctrl('Edition','GT-R · 2.12.0')+
+    credits.button()+stereo.titles.map((title,i)=>ctrl('Track '+String(i+1).padStart(2,'0'),title)).join('')+ctrl('Cars',models.length)+ctrl('Events',NS.venues.flatMap(v=>v.events).length)+
     '<p>Type by the Barlow and Inter projects. This independent arcade racer uses fictional settings and game-tuned vehicle ratings.</p>',
-    'Credits',hideModal);return
+    'Credits',hideModal);credits.bind();return
   }
   home(action)
  }});
@@ -315,15 +357,18 @@
   const m=models[selected];
   lastBase=m.secret?2:m.family;lastSpecial=m.parent===undefined?6:selected;
   lastUnderground=m.secret?selected:null;
-  angle=defaultAngle;eye=defaultHeight;lastTap=0;drag=swipe=null;pierNight=true;
+  angle=defaultAngle;eye=defaultHeight;lastTap=0;drag=swipe=null;pierNight=Career.stage(save)>=9;
   venue=available().find(v=>v.id===save.venue)||NS.venues[0];
   touch=useTouch();motion();audioIcons();wake();
   launcher.show('menu')
  }
- $('profiles').onclick=()=>driverPanel({
+ $('profiles').onclick=()=>showProfiles(false);
+ function showProfiles(restart){
+  driverPanel({restart,
   book,modal,activate:activateDriver,manual:()=>persist(true),
   exit:message=>{hideModal();if(typeof message==='string')toast(message)}
- });
+  })
+ }
  window.addEventListener('storage',e=>{
   if((!e.key||e.key===DriverSaves.key)&&book.changed()){
    const note='Another tab changed profiles. Export before reloading.';
@@ -332,14 +377,14 @@
   }
  });
  function titleMenu(screen='menu'){
-  stopLoop();clear();Sound.mix(null);r=null;state='launch';hideModal();
+  removePreview();stopLoop();clear();Sound.mix(null);r=null;state='launch';hideModal();
   $('home').hidden=$('road').hidden=true;$('toast').hidden=true;
-  launcher.show(screen)
+  Sound.menu(true);launcher.show(screen)
  }
  function home(next){
   launcher.hide();
-  stopLoop();state='home';tab=next;r=null;$('shade').classList.remove('discovery');clear();Sound.mix(null);hideModal();$('road').hidden=true;$('home').hidden=false;
-  $('home').dataset.page=tab;
+  removePreview();stopLoop();state='home';tab=next;r=null;$('shade').classList.remove('discovery');clear();Sound.mix(null);hideModal();$('road').hidden=true;$('home').hidden=false;
+  Sound.menu(true);$('home').dataset.page=tab;
   all('[data-tab]').forEach(b=>{let active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);$(b.dataset.tab).hidden=!active});
   if(next==='garage'){selected=save.active;garage()}
   else if(next==='events')eventsView();else recordsView()
@@ -433,7 +478,7 @@
   if(models.some(m=>m.secret&&found(m.id)))text='<p><em>Off-road trials</em> · Auto-gas. '+(touch?'Tap + to shift up and − to shift down. Hold Brake to slow. Steer and hold Drift to rotate.':'E shifts up, Q shifts down. Brake with S and drift with Space while steering.')+' The number after a turn is the suggested gear. Brake before downshifting.</p>'+text;
   text='<p>At a service sign, steer through the opening on the right. In a yard, hold gas to drive and hold brake to reverse. Use the map to reach the car. Check Secrets in Race for clues.</p>'+text;
   if(venue.secret)text='<p>'+venue.events[0].copy+'</p>'+text;
-  modal('settings','Options','<div id="prefs"></div>','NightShift  /  2.6',hideModal);
+  modal('settings','Options','<div id="prefs"></div>','NightShift  /  2.12.0',hideModal);
   mountOptions(text+'<p>Drag the car in the garage to rotate it. Double-tap to reset. Finish street events to earn keys.</p>')
  }
  $('help').onclick=settings;
@@ -460,8 +505,13 @@
  });
  window.addEventListener('keyup',e=>down.delete(e.code));
  window.addEventListener('keydown',e=>{
+  if($('radio').open||$('goldCinema').open)return;
   if(e.altKey||e.ctrlKey||e.metaKey)return;
   const key=e.code;
+  if(state==='race'&&preview&&['Enter','Space','Escape'].includes(key)){
+   e.preventDefault();if(!e.repeat)endPreview();return
+  }
+  if(state==='race'&&preview&&key!=='KeyP'&&key!=='KeyR')return;
   if(popup==='story'){
    if(['Escape','Enter','Space','ArrowRight'].includes(key)){
     if(key!=='Escape'&&key!=='ArrowRight'&&e.target.id==='skipScene')return;
@@ -517,11 +567,40 @@
   $('unit').textContent=save.mph?'MPH':'KM/H';
   $('guide').innerHTML=r.mode==='stop'?'Auto-gas · E Shift up · S Brake · Esc Pause':r.yard?'W Gas · S Brake / reverse · A D Steer · Space Drift':r.rally||r.manual?'<b>A D</b> Steer　<b>S</b> Brake　<b>Q E</b> − / +　<b>SPACE</b> Drift　<b>ESC</b> Pause':r.drag?'<b>W</b> Gas　<b>SPACE</b> Shift up　<b>ESC</b> Pause':
    '<b>W S</b> Gas / brake　<b>A D</b> Steer　<b>SPACE</b> Drift　'+(r.solo||r.garage||r.trial&&!r.ev?'':'<b>SHIFT</b> N₂O　')+'<b>ESC</b> Pause';
-  City.init($('scene'),quality);City.render(r,save);hud()
+  City.init($('scene'),quality);
+  if(preview)drawPreview();else {City.render(r,save);hud()}
  }
  window.addEventListener('resize',layout);
- function restart(){if(!r.demo&&state==='race')persist();if(r.demo)start('sprint',r.model.id,r.venue.id);else start(r.event.id)}
- function start(mode,loaner,course){
+ function restart(){if(!r.demo&&state==='race')persist();if(r.demo)start('sprint',r.model.id,r.venue.id);else start(r.event.id,undefined,undefined,true)}
+ let preview=null;
+ function removePreview(){
+  preview=null;$('courseIntro').hidden=true;$('hud').hidden=false
+ }
+ function endPreview(){
+  if(!preview||state!=='race')return;
+  removePreview();clear();$('skipCourse').blur();City.render(r,save);hud();prevTime=performance.now()
+ }
+ $('skipCourse').onclick=endPreview;
+ function drawPreview(){
+  const shot=Flyover.shot(r,preview.t),fly=shot.camera,away=shot.index<2;
+  if(preview.index!==shot.index){
+   preview.index=shot.index;
+   $('shotNo').textContent=(r.garage&&r.event.afterHours?'AFTER HOURS':(r.venue.secret?'TRIAL  ·  '+r.event.label:r.venue.short).toUpperCase())+'  /  0'+(shot.index+1)+' — 03';
+   const splits=$('briefChecks');
+   splits.hidden=shot.index!==1||!['hill','tide'].includes(r.mode);
+   if(!splits.hidden)splits.innerHTML=r.checks.map((g,i)=>'<span>G'+(i+1)+' <b>'+Number(g.due.toFixed(2))+'s</b></span>').join('');
+   $('shotTitle').textContent=shot.label;$('shotInfo').textContent=shot.detail
+  }
+  $('brief').style.opacity=shot.fade;
+  $('brief').style.transform='translateX('+(-18*(1-shot.fade))+'px)';
+  $('cut').style.opacity=shot.shade;
+  $('courseProgress').style.transform='scaleX('+preview.t/Flyover.duration(r)+')';
+  const view=preview.view;view.s=fly.s;view.x=0;view.ai=[];
+  if(fly.lead)view.ai=[{...r.ai[0],s:view.s+fly.lead,x:0}];
+  if(r.garage)view.gateIndex=Math.max(0,r.event.gates.findIndex(g=>g.s>=view.s));
+  City.render(away?view:r,{...save,fly,sceneryOnly:away})
+ }
+ function start(mode,loaner,course,retry=false){
   const demo=loaner!==undefined;
   launcher.hide();
   if(!demo&&venue.id==='pier')pierNight=!!venue.events.find(e=>e.id===mode)?.afterHours;
@@ -529,10 +608,16 @@
    if(!found(venue.car))return;
    save.active=venue.car;persist()
   }
-  wake();Sound.reset();clear();hideModal();$('toast').hidden=true;
+  const sameRound=retry&&state==='done'&&r?.venue.id==='pier'&&venue.id==='pier'&&mode===r.event.id;
+  Sound.mix(null);if(!sameRound)Sound.endRace();Sound.menu(false);wake();clear();hideModal();$('toast').hidden=true;
   if(document.activeElement?.blur)document.activeElement.blur();
   state='race';r=demo?NS.testDrive(loaner,course,save):new NS.Race(save.active,mode,venue.id,save);quality=Preferences.resolution(save.quality);slow=0;
-  $('road').hidden=false;$('home').hidden=true;layout();run()
+  removePreview();
+  if(Flyover.eligible(r,retry,save.still??matchMedia('(prefers-reduced-motion: reduce)').matches)){
+   preview={t:0,index:-1,view:Object.create(r)};
+   $('courseIntro').hidden=false;$('hud').hidden=true
+  }
+  Sound.reset(r,sameRound);$('road').hidden=false;$('home').hidden=true;layout();run()
  }
  function run(){stopLoop();prevTime=performance.now();schedule()}
  function pause(){
@@ -564,7 +649,7 @@
   $('shade').classList.add('discovery');
   modal('found','Subaru <em>'+models[venue.car].nick+'</em>',
    '<div class="actions"><button class="primary" id="trials">'+venue.short+' trials</button><button class="primary alt" id="inspect">Garage</button></div>',
-   r.venue.site.name+'  /  '+(fresh?(r.desert?'Truck':'Car')+' + '+venue.events.length+' trials unlocked':'Service park')+(local?'':' · Session only'));
+   r.venue.site.name+'  /  '+(fresh&&$('classicTrack')&&NS.allSecrets(save)?'Classic intro unlocked · ':'')+(fresh?(r.desert?'Truck':'Car')+' + '+venue.events.length+' trials unlocked':'Service park')+(local?'':' · Session only'));
   $('trials').onclick=()=>home('events');$('inspect').onclick=()=>home('garage');
   drawLot()
  }
@@ -575,11 +660,25 @@
     '<p>Practice only. No career rewards or records.</p><div class="actions"><button class="primary" id="tryCar">Change car</button><button class="primary alt" id="again">Retry</button><button class="under" id="exitMain">Main menu</button></div>',r.venue.name+' / '+r.model.nick);
    $('tryCar').onclick=()=>titleMenu('test');$('again').onclick=restart;$('exitMain').onclick=()=>titleMenu();return
   }
-  const result=NS.reward(save,r);persist();
+  const retryLabel=r.venue.id==='pier'?'Retry round':'Race again';
+  const wasGold=Career.medalBook(save).complete,wasComplete=NS.mastery(save).complete;
+  const wasChampion=Career.stage(save)===Career.chapters.length;
+  const hadFilm=Career.creditsUnlocked(save);
+  const before=opening();
+  const result=NS.reward(save,r);
+  const after=opening();
+  const premieres=NS.films.filter(f=>before.cars.length<f.need&&after.cars.length>=f.need);
+  const featured=!before.star&&after.star;
+  if(featured)save.star=after.star.id;
+  persist();
   refreshAwards();
   const pay=result.career;
-  const receipt=pay?ctrl('Credits earned','+'+num(pay.earned)+' CR')+ctrl('Balance',num(save.credits)+' CR')+
-   pay.cleared.map(ch=>'<p><em>Chapter '+(Career.chapters.indexOf(ch)+1)+' cleared</em> · '+ch.reward+(ch.car&&!pay.cars.includes(ch.car)?' (owned · +500 CR)':'')+'</p>').join(''):'';
+  const receipt=(!wasComplete&&NS.mastery(save).complete?'<p>Prestige unlocked · Restart career from Profiles.</p>':'')+
+   (!save.prestige&&!wasGold&&Career.medalBook(save).complete?ctrl('New paint','Podium gold'):'')+
+   (!wasChampion&&Career.stage(save)===Career.chapters.length?ctrl('Champion pack','Two paints + violet lamps'):'')+
+   premieres.map(f=>ctrl('New intro',f.title)).join('')+
+   (featured?'<p><em>100% · Player 1</em> Choose your lead car in Intros.</p>':'')+(pay?ctrl('Credits earned','+'+num(pay.earned)+' CR')+ctrl('Balance',num(save.credits)+' CR')+
+   pay.cleared.map(ch=>'<p><em>Chapter '+(Career.chapters.indexOf(ch)+1)+' cleared</em> · '+ch.reward+(ch.car&&!pay.cars.includes(ch.car)?' (owned · +500 CR)':'')+'</p>').join(''):'');
   if(r.venue.secret){
    const e=r.event,now=r.value??r.t,medal=r.failed?0:NS.medal(e,now),pb=save.records[e.key];
    let body=r.failed?'<p>'+r.failed+'</p>':ctrl(e.mode==='stop'?'From center':e.mode==='tide'?'Schedule error':'Result',score(e.mode,now));
@@ -598,12 +697,12 @@
    if(result.awards?.length)body+='<p>Unlocked · '+result.awards.map(i=>models[i].nick).join(' + ')+'</p>';
    if(r.model.gold)body+='<p>Gold livery · '+r.model.gold+'</p>';
    modal('results',medal?medals[medal]:r.failed?'Try again':'Trial complete',body+receipt+'<div class="actions"><button id="back" class="primary">Trials</button><button class="primary alt" id="again">Retry</button><button class="under" id="returnCar">Garage</button></div>',venue.name+' / '+e.label);
-   $('back').onclick=()=>home('events');$('again').onclick=()=>start(e.id);$('returnCar').onclick=()=>home('garage');return
+   $('back').onclick=()=>home('events');$('again').onclick=restart;$('returnCar').onclick=()=>home('garage');return
   }
   if(r.failed){
    modal('results',r.failed,ctrl('Distance',Math.floor(r.s)+' m')+ctrl('Cyan gates',r.extensions+' / '+r.event.clocks)+
-    '<p>Drive between both cyan cones to add '+r.event.extension+' seconds.</p><div class="actions"><button id="back" class="primary">Events</button><button class="primary alt" id="again">Retry</button></div>',venue.name+' / '+r.event.label);
-   $('back').onclick=()=>home('events');$('again').onclick=()=>start(r.event.id);return
+    '<p>Drive between both cyan cones to add '+r.event.extension+' seconds.</p><div class="actions"><button id="back" class="primary">Events</button><button class="primary alt" id="again">'+retryLabel+'</button></div>',venue.name+' / '+r.event.label);
+   $('back').onclick=()=>home('events');$('again').onclick=restart;return
   }
   let eventScore=r.value??(r.solo?r.points:r.t);
   let head=r.solo?(r.won?'Target cleared':'Drift complete'):['','1st place','2nd place','3rd place','4th place'][r.place];
@@ -626,6 +725,10 @@
   if(!r.event.loop&&r.venue.id==='woods'&&!r.drag&&!found(venue.rewardCar))stats+='<p>Trail clue · Where the rail ends at Old Mill, blue markers lead off the road.</p>';
   if(!r.event.loop&&venue.site&&!r.event.afterHours&&!r.backcountry&&!r.drag&&!found(venue.rewardCar))stats+='<p>On your right · '+venue.site.marker+' at '+venue.site.start+' m.</p>';
   if(r.solo)stats+=ctrl('Target',num(r.event.goal)+' pts');
+  if(r.solo&&!r.garage){
+   const gold=Career.tiers(r.event)[2];
+   stats+=ctrl('Gold',r.points>=gold?'Earned':num(gold)+' pts')
+  }
   if(r.garage&&r.mode!=='circuit')stats+=ctrl('Clean gates',r.clean+' / '+r.event.gates.length)+ctrl('Cone or boundary penalties',r.hits);
   if(r.event.apex)stats+=ctrl('Blue gates drifted',r.bonuses+' / '+r.event.gates.filter(g=>g.bonus).length);
   if(result.key){
@@ -636,6 +739,8 @@
   if(!local)stats+='<p>Progress is available for this session only.</p>';
   const follow=r.event.afterHours&&r.won&&venue.events[venue.events.indexOf(r.event)+1];
   const current=Career.stage(save),next=Career.chapters[current];
+  if(current===9&&pay?.cleared.includes(Career.chapters[8]))stats+='<p><em>Tokyo Underground invitation</em> · Aya wants you back at Pier 9 for After Hours.</p>';
+  if(r.event.afterHours&&current<9)stats+='<p>Practice run · Race again after Denver for a career stamp.</p>';
   if(follow)stats+='<button class="mission" id="afterNext"><b>After Hours</b><span>'+follow.label+' ›</span></button>';
   if(r.rival){
    const a=r.rival,margin=a.finished?time(Math.abs(a.finished-r.t)):Math.max(0,Math.round(r.target-a.s))+' m';
@@ -643,17 +748,18 @@
   }
   if(pay?.rank){
    head=Career.metals[pay.rank]+' · '+head;
-   const best=Career.goals(save,2).find(g=>g.id===r.event.id);
+   const best=Career.goals(save,r.event.afterHours?9:2).find(g=>g.id===r.event.id);
    stats+=ctrl('Best medal',Career.metals[best.rank]);
    if(best.rank<3)stats+=ctrl('Next medal',best.label.split(' · ').at(-1))
   }
   if(pay?.extra)stats+=ctrl(pay.kind==='medal'?'Medal bonus':pay.kind==='cup'?'Rival cup bonus':'Side event bonus','+'+pay.extra+' CR included');
   const todo=next&&Career.goals(save,current).filter(g=>!g.done).length;
-  stats+='<button class="mission" id="nextCh"><b>'+(Story.pending(save).length?'Continue story':'World map')+'</b><span>'+(next?NS.venues.find(v=>v.id===next.venue).short+' · '+todo+' left':'Season cleared')+'</span></button>';
-  modal('results',head,receipt+stats+'<div class="actions"><button id="back" class="primary">Garage</button><button class="primary alt" id="again">Race again</button><button class="under" id="switch">Change event</button></div>',venue.name+' / '+r.event.label+' / '+r.model.nick);
+  stats+='<button class="mission" id="nextCh"><b>'+(Story.pending(save).length?'Continue story':'World map')+'</b><span>'+(next?(current===9?'Tokyo Underground':NS.venues.find(v=>v.id===next.venue).short)+' · '+todo+' left':'Season cleared')+'</span></button>';
+  modal('results',head,receipt+(!hadFilm?credits.button():'')+stats+'<div class="actions"><button id="back" class="primary">Garage</button><button class="primary alt" id="again">'+retryLabel+'</button><button class="under" id="switch">Change event</button></div>',venue.name+' / '+r.event.label+' / '+r.model.nick);
+  if(!hadFilm)credits.bind(wasChampion);
   if(follow)$('afterNext').onclick=()=>start(follow.id);
   $('nextCh').onclick=()=>{home('events');season()};
-  $('back').onclick=()=>home('garage');$('again').onclick=()=>start(r.event.id);$('switch').onclick=()=>home('events')
+  $('back').onclick=()=>home('garage');$('again').onclick=restart;$('switch').onclick=()=>home('events')
  }
  const show=(id,value)=>{const el=$(id);if(el.textContent!==String(value))el.textContent=value};
  let prior='';
@@ -756,6 +862,11 @@
  function loop(now){
   if(state!=='race')return;
   let elapsed=Math.max(0,(now-prevTime)/1000);prevTime=now;
+  if(preview){
+   preview.t+=elapsed;
+   if(preview.t>=Flyover.duration(r))endPreview();else drawPreview();
+   schedule();return
+  }
   // Count active wheel time only. Test drives never write to a career.
   if(!r.demo){
    const previous=save.playMs;
@@ -775,5 +886,19 @@
   if(r.done){finish();return}
   schedule()
  }
- launcher.boot();if(book.notice)toast(book.notice)
+ function unlockMenu(){if(Sound.needsGesture())wake()}
+ // Resolve button actions first so leaving or retrying cannot wake the old race.
+ window.addEventListener('click',unlockMenu);
+ window.addEventListener('keydown',unlockMenu);
+ window.addEventListener('pointerdown',e=>{
+  if(!e.target.closest?.('button,a,input,select,[role="button"]'))unlockMenu()
+ });
+ function restoreAudio(){
+  Sound.menu(state==='launch'||state==='home');
+  if(!document.hidden)unlockMenu()
+ }
+ document.addEventListener('visibilitychange',restoreAudio);
+ window.addEventListener('pagehide',()=>Sound.background());
+ window.addEventListener('pageshow',restoreAudio);
+ wake();launcher.boot();if(book.notice)toast(book.notice)
 })();

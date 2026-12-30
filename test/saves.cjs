@@ -77,4 +77,4 @@ const quota=memory();const temp=D.open(quota);quota.setItem=()=>{throw Error('Qu
 temp.rename(0,'Session');assert.equal(temp.local,false);
 assert.equal(D.parse(temp.export(0)).name,'Session');
 assert.equal(D.open(quota).current.name,'Driver 1');
-console.log('Passed save migrations, 3 slots, 9 chapters and secrets, garage builds, checkpoint undo, file transfer, validation, recovery, quota and stale tab checks.');
+console.log('Passed save migrations, 3 slots, 10 chapters and secrets, garage builds, checkpoint undo, file transfer, validation, recovery, quota and stale tab checks.');

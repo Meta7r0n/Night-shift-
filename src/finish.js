@@ -11,7 +11,7 @@ const Finish=(()=>{
   let key=id*3+level;
   if(custom){
    const {rim='stock',wing='stock',exhaust=0,decal}=custom;
-   const panel=decal==='number'||decal==='works'?decal:'';
+   const panel=decal==='labz'||decal==='number'||decal==='works'?decal:'';
    if(rim!=='stock'||wing!=='stock'||exhaust||panel)key=[key,rim,wing,exhaust,panel].join('/')
   }
   if(!meshes.has(key)){
@@ -162,10 +162,11 @@ const Finish=(()=>{
  function raster(geo,maps,w,h,m){
   const decal=m.custom?.decal,lights=m.custom?.lights,gold=m.gold;
   const racing=decal==='stripe',works=decal==='works',number=decal==='number';
-  const stripedBody=gold||racing||works||number;
+  const lab=m.custom?.livery==='labz';
+  const stripedBody=gold||racing||works||number||lab;
   const ink=m.rgb[0]*.3+m.rgb[1]*.59+m.rgb[2]*.11>151?maps[carbon]:maps[plate];
-  const lens=lights==='amber'?color(255,166,35):lights==='ice'?color(64,211,255):0;
-  const beam=lights==='amber'?color(255,224,109):color(173,249,255);
+  const lens=lights==='violet'?color(184,101,255):lights==='amber'?color(255,166,35):lights==='ice'?color(64,211,255):0;
+  const beam=lights==='violet'?color(229,203,255):lights==='amber'?color(255,224,109):color(173,249,255);
   const size=w*h;
   if(pixels.length<size){pixels=new Uint32Array(size);depth=new Float32Array(size)}
   else {pixels.fill(0,0,size);depth.fill(0,0,size)}
@@ -191,8 +192,13 @@ const Finish=(()=>{
    // x/depth keeps them aligned over the fenders and spoiler as the car turns.
    const striped=stripedBody&&mat===paint;
    const tint=lens&&(mat===opal||mat===white)&&geo.V[a/5*7+2]>geo.fz?(mat===white?beam:lens):0;
-   let lat=0,delta=0,slope=0;
+   let lat=0,delta=0,slope=0,along=0,span=0,step=0;
    if(striped){
+    if(lab){
+     along=geo.V[a/5*7+2]*Z;
+     span=geo.V[c/5*7+2]*p[c+2]-along;
+     step=u*(geo.V[b/5*7+2]*p[b+2]-along)+v*span
+    }
     lat=geo.V[a/5*7]*Z;
     delta=geo.V[c/5*7]*p[c+2]-lat;
     slope=u*(geo.V[b/5*7]*p[b+2]-lat)+v*delta
@@ -209,6 +215,16 @@ const Finish=(()=>{
        const lateral=(lat+delta*t+slope*(off+i-y*w-from))/z;
        const distance=Math.abs(racing?Math.abs(lateral)-.136:lateral-.29);
        let vinyl=data;
+       if(lab){
+        // Diagonal signal bands wrap continuously across the roof and flanks.
+        const longitudinal=(along+span*t+step*(off+i-y*w-from))/z;
+        const band=longitudinal+.83*lateral;
+        const d=Math.abs(lateral+.41);
+        if(band<1.05||d<.15)vinyl=maps[carbon];
+        if(band>=1.05&&band<1.39||d<.042)vinyl=maps[stripe];
+        if(band>=1.39&&band<1.46||d>.16&&d<.183)vinyl=maps[plate];
+        if(band>1.51&&band<1.93&&band%.14<.065)vinyl=maps[carbon]
+       }
        if(gold){
         if(distance<.093||distance>.127&&distance<.152)vinyl=maps[M.gold]
        }else if(works){
@@ -216,7 +232,7 @@ const Finish=(()=>{
         else if(distance<.188)vinyl=lateral<.29?maps[stripe]:maps[plate]
        }else if(number){
         if(distance<.066)vinyl=ink
-       }else if(distance<.1||distance>.119&&distance<.137)vinyl=ink;
+       }else if(racing&&(distance<.1||distance>.119&&distance<.137))vinyl=ink;
        pixels[i]=vinyl[texel]
       }else pixels[i]=tint||data[texel]
      }

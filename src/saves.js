@@ -21,11 +21,11 @@ const DriverSaves=(()=>{
   input:['auto','touch','keyboard'],steering:['standard','soft','sharp'],pace:['standard','relaxed','expert'],
   hud:['full','compact'],quality:['adaptive','low','medium','high'],cam:[0,1]
  };
- const flags=['auto','music','audio','mph','assist','map','shake','still'];
+ const flags=['classicTheme','auto','music','audio','mph','assist','map','shake','still','creditsSeen'];
  const gains=['masterVol','musicVol','motorVol','effectsVol'];
- const dataKeys=new Set([...Object.keys(game.blank()),'venue','pierMedals','scenes','legacyTrials','liveries','playMs',...flags,...gains,...Object.keys(options)]);
+ const dataKeys=new Set([...Object.keys(game.blank()),'prestige','venue','film','star','practicePier','pierMedals','scenes','legacyTrials','liveries','playMs',...flags,...gains,...Object.keys(options)]);
  function normalize(raw,old=false){
-  check(object(raw)&&Array.isArray(raw.owned)&&raw.owned.includes(2)&&car(raw.active)&&raw.owned.includes(raw.active));
+  check(object(raw)&&Array.isArray(raw.owned)&&(raw.owned.includes(2)||raw.prestige&&raw.owned.some(id=>game.lineage.some(m=>m.id===id)))&&car(raw.active)&&raw.owned.includes(raw.active));
   const s={...game.blank(),playMs:0};
   for(const [k,v] of Object.entries(raw)){
    if(dataKeys.has(k))s[k]=v;
@@ -38,7 +38,14 @@ const DriverSaves=(()=>{
   }
   for(const k of ['credits','finishes','keys','playMs'])check(integer(s[k]));
   check(integer(s.chapter,game.Career.chapters.length));
-  if('scenes' in s)check(integer(s.scenes,2**27-1));
+  if('prestige' in s)check(integer(s.prestige)&&s.prestige>0);
+  if('film' in s)check(integer(s.film,game.films.length-1));
+  if('star' in s)check(car(s.star)&&s.owned.includes(s.star)&&!game.models[s.star].secret);
+  if('scenes' in s)check(integer(s.scenes,2**30-1));
+  if('practicePier' in s){
+   const night=game.venues.find(v=>v.id==='pier').events.filter(e=>e.afterHours);
+   check(Array.isArray(s.practicePier)&&s.practicePier.length<=night.length&&s.practicePier.every(id=>night.some(e=>e.id===id&&s.wins?.[e.key])))
+  }
   if('pierMedals' in s){
    const events=game.venues.find(v=>v.id==='pier').events;
    check(object(s.pierMedals)&&object(s.wins));
@@ -75,6 +82,17 @@ const DriverSaves=(()=>{
   }
   game.migrate(s);game.progress(s);
   return s
+ }
+ function prestige(s,id){
+  check(game.mastery(s).complete,'Finish every event at 100% first.');
+  check(s.owned.includes(id)&&game.lineage.some(m=>m.id===id),'Pick an owned Lineage car.');
+  const fresh=game.blank();
+  fresh.prestige=(s.prestige||0)+1;
+  fresh.owned=[id];fresh.active=id;
+  if(s.builds[id])fresh.builds[id]=clone(s.builds[id]);
+  for(const k of [...flags,...gains,...Object.keys(options),'playMs'])
+   if(k!=='creditsSeen'&&k!=='classicTheme'&&k in s)fresh[k]=s[k];
+  return normalize(fresh)
  }
  function driver(name,save=game.blank()){
   return {name:nickname(name),savedAt:Date.now(),save:normalize(save)}
@@ -155,6 +173,13 @@ const DriverSaves=(()=>{
    save(save,manual=false){
     const current={name:slot().current.name,savedAt:Date.now(),save:clone(save)};
     edit(data.active,current,manual?clone(current):slot().backup)
+   },
+   restartCareer(id){
+    check(local,'Reload a local save before restarting.');
+    const previous=data,old=slot().current;
+    const next=driver(old.name,prestige(old.save,id));
+    edit(data.active,next,old);
+    if(!local){data=previous;throw new Error(blocked||warning)}
    },
    rename(i,name){
     const s=data.slots[i];

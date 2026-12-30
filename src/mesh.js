@@ -1033,7 +1033,12 @@ const Coachwork=(()=>{
      bead(id===18?amber:plate,t=>{let z=mix(start,finish,t);return side(s,z,y(z)-.025,.021)},28,.008)
     }
    }
-   if(decal==='number'){
+   if(decal==='labz'){
+    // Twin slashes of the studio mark, mirrored to read on both doors.
+    const signPanel=(x,y,d)=>side(s,rz+(fz-rz)*.55+s*(x+.27*y),.565+y,d);
+    patch(carbon,16,3,(u,v)=>signPanel(1.28*(u-.5),.32*(v-.5),.027));
+    for(let j=0;j<2;j++)patch(j?plate:stripe,3,3,(u,v)=>signPanel(-.59+j*.111+.077*u,.228*(v-.5),.036))
+   }else if(decal==='number'){
     // Apply the roundel and digits to the curved doors, depth tested like
     // the paint. Reverse the local writing axis on the opposite door.
     const panel=(x,y,offset)=>side(s,(start+finish)*.5+s*(x+.205*y),.554+y,offset);

@@ -19,14 +19,14 @@ const Preferences=(()=>{
   ],
   Audio:[
    ['audio','Game audio'],['masterVol','Master volume','slider'],['motorVol','Engine','slider'],
-   ['effectsVol','Effects','slider'],['music','Race music'],['musicVol','Music volume','slider']
+   ['effectsVol','Effects','slider'],['music','Music'],['musicVol','Music volume','slider']
   ],
   Help:[]
  };
  const tips={
   Driving:'Shift assist handles drag, rally and manual trials. You can still shift yourself. Rival pace affects street opponents only.',
   Display:'Adaptive graphics lower resolution during slow frames. Reduced motion stops the turntable, skips the intro and disables camera shake.',
-  Audio:'Volume levels are saved on this device.'
+  Audio:'Main Track plays across menus. Music volume also controls the race soundtrack.'
  };
  function mount(el,save,update,help,storage){
   el.innerHTML='<div class="preferenceTabs" role="group" aria-label="Options categories"></div><div class="preferenceBody"></div>';

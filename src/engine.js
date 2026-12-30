@@ -48,7 +48,7 @@ const NS=(()=>{
  const {venues,events,bay:{curve,heading,at,height}}=typeof module!=='undefined'?require('./tracks.js'):Routes;
  function time(sec){const ms=Math.round(sec*1000);return Math.floor(ms/60000)+':'+String((ms/1000|0)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')}
  function prerequisite(id){if(models[id].secret)return null;return models[id].parent??models[id].requires??(id===2?2:id<2?id+1:id-1)}
- function reachable(save,id){return !!models[id]&&!models[id].secret&&!save.owned.includes(id)&&save.owned.includes(prerequisite(id))}
+ function reachable(save,id){return !!models[id]&&!models[id].secret&&!save.owned.includes(id)&&(id===2&&!!save.prestige||save.owned.includes(prerequisite(id)))}
  function unlock(save,id){if(!reachable(save,id)||!save.keys)return false;save.keys--;save.owned.push(id);save.active=id;return true}
  function discover(save,race){
   const {rewardCar,trials}=race.venue;
@@ -73,6 +73,10 @@ const NS=(()=>{
     })
    }
   }
+  if(save.practicePier===undefined&&C.stage(save)<9){
+   const prior=venues.find(v=>v.id==='pier').events.filter(e=>e.afterHours&&save.wins[e.key]);
+   if(prior.length)save.practicePier=prior.map(e=>e.id)
+  }
   const settled=C.settle(save,legacy);
   save.keys=Math.min(save.keys,models.filter(m=>!m.secret&&!save.owned.includes(m.id)).length);
   return settled
@@ -90,6 +94,12 @@ const NS=(()=>{
    save.records[ev].lap=Math.min(prev?.lap??Infinity,lap)
   }
   const firstWin=race.won&&!save.wins[ev];
+  if(race.won&&race.event.afterHours){
+   if(C.stage(save)<9){
+    save.practicePier??=[];
+    if(!save.practicePier.includes(race.event.id))save.practicePier.push(race.event.id)
+   }else if(save.practicePier)save.practicePier=save.practicePier.filter(id=>id!==race.event.id)
+  }
   if(race.won&&!race.venue.secret)save.wins[ev]=(save.wins[ev]||0)+1;
   save.finishes++;
   const career=C.pay(save,race,U.medal(race.event,score),firstWin,!prev);
@@ -98,6 +108,32 @@ const NS=(()=>{
   const key=!race.venue.secret&&save.keys<remaining;
   if(key)save.keys++;
   return {record,key,career,...U.progress(save,venues)}
+ }
+ // Championship stamps and full mastery are deliberately separate.
+ function mastery(s){
+  const missing=[];
+  let total=0;
+  for(const v of venues)for(const e of v.events){
+   total++;
+   const gold=e.mode==='drift'?C.tiers(e)[2]:0;
+   const ok=v.secret?U.rank(s,e)===3:C.stamped(s,e)&&(
+    v.id==='pier'?s.pierMedals?.[e.id]===3:!gold||s.records[e.key]?.value>=gold);
+   if(!ok)missing.push({v,e,gold})
+  }
+  return {missing,total,count:total-missing.length,complete:missing.length===0}
+ }
+ const films=[
+  {title:'Skyline Years',need:1,copy:'Eight generations from the harbor to the snow'},
+  {title:'Midnight Run',need:3,copy:'Tunnel passes, city lights and a Mojave finish'},
+  {title:'Countersteer',need:6,copy:'Mountain slides and a Pier 9 finale'}
+ ];
+ const allSecrets=s=>U.sites.every(site=>s.owned.includes(site.car));
+ function opening(s,slot){
+  const cars=s.owned.filter(id=>!models[id].secret);
+  const film=films[s.film]?.need<=cars.length?s.film:0;
+  const star=slot===0&&mastery(s).complete?
+    C.model(s,models[cars.includes(s.star)?s.star:cars.includes(s.active)?s.active:cars[0]]):null;
+  return {cars,film,star}
  }
  const blank=()=>({credits:1200,builds:{},chapter:0,owned:[2],active:2,keys:0,records:{},wins:{},finishes:0,mph:false,auto:true,audio:true,cam:0,music:true});
  const nao={name:'Nao',car:7},sol={name:'Sol',car:0},june={name:'June',car:8};
@@ -145,7 +181,8 @@ const NS=(()=>{
   setControls(prefs){
    this.responseRate={soft:.68,sharp:1.45}[prefs?.steering]||1;
    this.assist=!!prefs?.assist;
-   this.paceFactor={relaxed:.9,expert:1.05}[prefs?.pace]||1
+   const pace={relaxed:.9,expert:1.05}[prefs?.pace]||1;
+   this.paceFactor=pace*(prefs?.prestige&&!this.demo?1.06:1)
   }
   message(note,duration=1){this.note=note;this.noteUntil=this.t+duration}
   // The access road is untimed. The two long approaches guide the car to
@@ -461,6 +498,6 @@ const NS=(()=>{
   race.setControls(prefs);
   return race
  }
- return {league,demoCars,demoRoutes,testDrive,Career:C,migrate,rank:U.rank,progress:save=>U.progress(save,venues),medal:U.medal,sites:U.sites,Race,discover,impreza,time,clamp,damp,mix,curve,heading,at,height,models,lineage,editions,events,venues,blank,reward,prerequisite,reachable,unlock}
+ return {allSecrets,mastery,films,opening,league,demoCars,demoRoutes,testDrive,Career:C,migrate,rank:U.rank,progress:save=>U.progress(save,venues),medal:U.medal,sites:U.sites,Race,discover,impreza,time,clamp,damp,mix,curve,heading,at,height,models,lineage,editions,events,venues,blank,reward,prerequisite,reachable,unlock}
 })();
 if(typeof module!=='undefined')module.exports=NS;

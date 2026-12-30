@@ -1,5 +1,5 @@
 'use strict';
-function driverPanel({book,modal,exit,activate,manual}){
+function driverPanel({book,modal,exit,activate,manual,restart=false}){
  const $=id=>document.getElementById(id);
  let index=book.active;
  $('shade').classList.add('driverView');
@@ -42,7 +42,7 @@ function driverPanel({book,modal,exit,activate,manual}){
   const caption=node(art,'b',m.year+'  /  '+m.make+' '+m.nick);
   caption.title=caption.textContent;
   const stats=node(info,'div','','driverData');
-  node(stats,'strong',d.name);
+  node(stats,'strong',d.name+(s.prestige?' · Prestige '+s.prestige:''));
   node(stats,'span','Career '+pct(s)+'%  ·  '+Career.stage(s)+' / '+Career.chapters.length+' chapters');
   const meter=node(stats,'div','','driverMeter');
   node(meter,'div','').style.width=pct(s)+'%';
@@ -65,6 +65,29 @@ function driverPanel({book,modal,exit,activate,manual}){
   const row=node(page,'div','','driverActions');
   button(row,old?'Replace & load':'Load driver',()=>{book.replace(index,d);done('Loaded '+d.name)},'drivePrimary');
   button(row,'Cancel',()=>render()).focus({preventScroll:true})
+ }
+ function restartCareer(){
+  const s=current().save,page=base();
+  node(page,'h3','Prestige '+((s.prestige||0)+1)+' · Keep one Lineage build');
+  node(page,'p','Restart at Bayside with 1,200 CR and 6% faster rivals. Keep the chosen car and all its purchased parts. Champion cosmetics and gold paint stay available.');
+  node(page,'p','Other cars, keys, scores, story, discoveries and intro unlocks reset. Your completed career replaces the previous recovery copy.');
+  const row=node(page,'div','','driverActions');
+  for(const m of NS.lineage.filter(m=>s.owned.includes(m.id))){
+   button(row,m.year+' · '+m.nick+' · '+(s.builds[m.id]?.bought.length||0)+' parts',()=>{
+    const review=base();
+    node(review,'h3','Restart with the '+m.nick+'?');
+    summary(review,{...current(),save:{...s,active:m.id}});
+    node(review,'p','Only this car carries over. Recover in Profiles restores this completed save until you replace the checkpoint.');
+    const buttons=node(review,'div','','driverActions');
+    button(buttons,'Confirm prestige',()=>{
+     try{book.restartCareer(m.id);done('Prestige '+book.current.save.prestige+' · Bayside')}
+     catch(error){feedback(error.message)}
+    },'drivePrimary');
+    button(buttons,'Back',restartCareer);
+    button(buttons,'Cancel',()=>render()).focus({preventScroll:true})
+   })
+  }
+  button(row,'Cancel',()=>render())
  }
  function nameForm(rename){
   const page=base(),form=node(page,'form','');
@@ -128,10 +151,13 @@ function driverPanel({book,modal,exit,activate,manual}){
   button(actions,'Import',importFile);
   if(d){
    if(backup)button(actions,'Recover',()=>confirm(backup,'Restore backup'));
-   button(actions,'Start fresh',()=>nameForm(false));
+   if(NS.mastery(d.save).complete){
+    if(selected())button(actions,'Restart career · Prestige',restartCareer,'drivePrimary');
+    else node(page,'p','Load this completed driver to restart in Prestige.')
+   }else button(actions,'Start fresh',()=>nameForm(false));
    node(page,'div',backup?'Recovery copy • '+backup.name+' · '+date(backup.savedAt):'Save now creates a checkpoint you can restore later.','backupLabel')
   }
   if(note&&book.local)feedback(note)
  }
- render()
+ if(restart&&NS.mastery(current().save).complete)restartCareer();else render()
 }

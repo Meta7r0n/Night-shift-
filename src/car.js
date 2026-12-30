@@ -62,6 +62,10 @@ const Chassis=(()=>{
    const z=geo.rz+(geo.fz-geo.rz)*.611;
    marks=[['NIGHTSHIFT',z,.568,.911,.174,'#fff'],['W  O  R  K  S',z,.428,.725,.08,'#ffbc35']]
   }
+  if(m.custom?.decal==='labz'){
+   const z=geo.rz+(geo.fz-geo.rz)*.55;
+   marks=[['LOBSTER LABZ',z+Math.sign(sa)*.108,.565,.91,.166,'#fff6e9']]
+  }
   if(!marks)return;
   const sign=Math.sign(sa);
   c.save();c.textBaseline='middle';c.textAlign='center';
@@ -171,8 +175,8 @@ const Chassis=(()=>{
    ss:player?NS.clamp(242/k,1.11,1.95):1};
   composite(c,m,o,Finish.draw(m,o))
  }
- function showroom(el,m,angle,fast,eye=1.51){
-  const rect=el.getBoundingClientRect();
+ function showroom(el,m,angle,fast,eye=1.51,pose=null){
+  const rect=pose||el.getBoundingClientRect();
   if(rect.width<1||rect.height<1)return;
   const ratio=Math.min(fast?1:2,window.devicePixelRatio||1,Math.sqrt((fast?550000:1840000)/(rect.width*rect.height)));
   const W=Math.round(rect.width*ratio),H=Math.round(rect.height*ratio);
@@ -182,7 +186,7 @@ const Chassis=(()=>{
   const geo=Finish.model(m.id,fast?1:2,m.custom);
   const distance=11.7+3*Math.cos(2*angle)**6;
   const f=Math.min(W*(.224+.083*Math.cos(angle)**6),H*.54)*distance;
-  const o={angle,fast,oy:eye,oz:distance,pivot:geo.L/2,cx:0,cy:0,f,level:fast?1:2,ss:fast?1:Math.min(2,Math.max(1,1950/W))};
+  const o={angle,fast,spin:pose?.spin||0,oy:eye,oz:distance,pivot:geo.L/2,cx:0,cy:0,f,level:fast?1:2,ss:fast?1:Math.min(2,Math.max(1,1950/W))};
   const view=Finish.project(geo,o);
   o.f*=Math.min(1,W*.969/(view.x1-view.x0),H*.796/(view.y1-view.y0));
   let frame=Finish.draw(m,o);

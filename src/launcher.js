@@ -1,29 +1,33 @@
 'use strict';
 // The launcher never equips a car or changes a career venue.
-function createLauncher({save,built,wake,open,isTouch}){
+function createLauncher({save,built,wake,open,isTouch,opening}){
  const $=id=>document.getElementById(id),root=$('launch'),buttons=[...document.querySelectorAll('[data-open]')];
  const fleet=NS.demoCars,routes=NS.demoRoutes;
  const studio=document.querySelector('#studio img');
- $('dock').src=$('stillDock').src=studio.src;
- $('stillBay').src=document.querySelector('#sky img').src;
- $('stillPeak').src=$('fujiView').src;
+ $('dock').src=studio.src;
+ const reel=createIntro($('intro'),$('reel'),studio,finishIntro);
  $('wideScreen').hidden=$('full').hidden;$('wideScreen').onclick=()=>$('full').click();
- let screen,index=0,car=0,route=routes[0],frame,stamp=0,angle=-2.385,timer;
+ let screen,index=0,car=0,route=routes[0],frame,stamp=0,angle=-2.385;
  const quiet=()=>save.still??matchMedia('(prefers-reduced-motion: reduce)').matches;
- const vehicle=()=>screen==='test'?NS.models[fleet[car]]:built(save.active);
+ const vehicle=()=>{
+  if(screen==='test')return NS.models[fleet[car]];
+  const active=built(save.active);
+  return screen==='title'&&active.make==='Subaru'?NS.models.find(m=>m.file==='r34'):active
+ };
  function spin(now){
-  if(root.hidden||root.inert||document.hidden||!$('intro').hidden)return;
+  if(root.hidden||root.inert||document.hidden||$('radio').open)return;
   if(!stamp||now-stamp>=70){
    if(stamp)angle+=Math.min(125,now-stamp)*.00019;
    stamp=now;
    Chassis.showroom($('displayCar'),vehicle(),angle,!quiet(),1.25)
   }
-  if(!quiet())frame=requestAnimationFrame(spin)
+  if(!quiet()&&$('intro').hidden)frame=requestAnimationFrame(spin)
  }
  function redraw(){
   cancelAnimationFrame(frame);stamp=0;
   if(!root.hidden)frame=requestAnimationFrame(spin)
  }
+ $('radio').addEventListener('close',redraw);
  window.addEventListener('resize',redraw);
  document.addEventListener('visibilitychange',redraw);
  function select(n){
@@ -51,23 +55,24 @@ function createLauncher({save,built,wake,open,isTouch}){
   $('launchNav').hidden=screen!=='menu';$('demoPanel').hidden=screen!=='test';
   $('ignition').firstChild.nodeValue=isTouch()?'Tap to start ':'Press Start ';
   $('careerText').textContent=Career.stage(save)===Career.chapters.length?'Replay Career':Career.stage(save)||save.finishes?'Continue Career':'Start Career';
-  $('balance').textContent=next==='menu'?Career.stage(save)+'/9  ·  '+save.credits.toLocaleString('en-US')+' CR':'';
+  $('balance').textContent=next==='menu'?Career.stage(save)+'/10  ·  '+save.credits.toLocaleString('en-US')+' CR':'';
   if(next==='test')demo();else label();
   select(index);angle=-2.385;redraw()
  }
  function finishIntro(){
-  clearTimeout(timer);$('intro').hidden=true;
+  reel.stop();$('intro').hidden=true;$('introAudio').hidden=true;
   for(const child of root.children)child.inert=false;
   show('title')
  }
  function intro(){
   root.hidden=false;
-  for(const child of root.children)child.inert=child!==$('intro');
-  $('intro').hidden=false;timer=setTimeout(finishIntro,3960)
+  for(const child of root.children)child.inert=child!==$('intro')&&child!==$('introAudio');
+  show('title');$('intro').hidden=false;wake();reel.play(quiet(),opening())
  }
  function tone(){wake();Sound.cue('select')}
+ $('introAudio').onclick=wake;
  $('intro').onclick=()=>{tone();finishIntro()};
- $('replayIntro').onclick=intro;
+ $('replayIntro').onclick=()=>open('films');
  $('ignition').onclick=()=>{tone();show('menu')};
  $('credits').onclick=()=>open('credits');
  buttons.forEach((b,i)=>{
@@ -86,6 +91,7 @@ function createLauncher({save,built,wake,open,isTouch}){
  function key(e){
   const k=e.code,enter=k==='Enter'||k==='Space';
   if(!$('intro').hidden){
+   if(enter&&e.target===$('introAudio'))return;
    if(enter||k==='Escape'){e.preventDefault();if(!e.repeat)$('intro').click()}
    return
   }
@@ -103,5 +109,5 @@ function createLauncher({save,built,wake,open,isTouch}){
    e.preventDefault();if(!e.repeat)(screen==='test'?$('goDemo'):screen==='menu'?buttons[index]:$('ignition')).click()
   }
  }
- return {show,key,redraw,boot(){if(quiet())finishIntro();else intro()},hide(){root.hidden=true;cancelAnimationFrame(frame)}}
+ return {intro,show,key,redraw,boot(){if(quiet())finishIntro();else intro()},hide(){root.hidden=true;cancelAnimationFrame(frame)}}
 }

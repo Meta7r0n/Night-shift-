@@ -1,14 +1,21 @@
 'use strict';
 // Independent metre-space scenes. Bounds, marker positions and solids come from the simulation.
 const Yard=(()=>{
- function draw(c,w,h,r,preview=false){
+ function draw(c,w,h,r,preview=false,lot=null){
   const y=r.yard,site=r.venue.site,color=site.color,id=site.origin;
   const day=['shore','woods','fuji','denver'].includes(id),snow=id==='denver',deck=id==='pier';
-  const f=Math.min(w*.86,h*1.06),eye=preview?2.1:3.65,hz=h*.297;
-  const yaw=preview?-.38:y.a,cs=Math.cos(yaw),sn=Math.sin(yaw),prize=y.goals[0];
-  const x0=preview?prize.x+3:y.x-8*sn,z0=preview?prize.z-8:y.z-8*cs;
+  const f=Math.min(w*.86,h*1.06),overview=lot?.overview;
+  const eye=overview?y.zMax*.68:lot?6-2*lot.p:preview?2.1:3.65,hz=h*(overview?.08:.297);
+  const yaw=lot?(overview?.28-.56*lot.p:(deck?0:Math.PI)+.42-.84*lot.p):preview?-.38:y.a,cs=Math.cos(yaw),sn=Math.sin(yaw),prize=y.goals[0];
+  const distance=overview?y.zMax*.95:lot?22-9*lot.p:8;
+  const x0=preview?prize.x+3:(lot&&!overview?y.home.x:y.x)-distance*sn;
+  const z0=preview?prize.z-8:(lot&&!overview?y.home.z:overview?y.zMax*.44:y.z)-distance*cs;
   const project=(x,z,a=0)=>{
    const d=(x-x0)*sn+(z-z0)*cs,k=f/Math.max(.45,d);
+   if(overview){
+    const depth=.8*d+.6*(eye-a),scale=Math.min(w/(2*y.xMax+20),h/(y.zMax+30))*y.zMax/Math.max(1,depth);
+    return {x:w*.5+scale*((x-x0)*cs-(z-z0)*sn),y:h*.38+scale*(.8*(eye-a)-.6*d),d:depth,k:scale}
+   }
    return {x:w*.5+k*((x-x0)*cs-(z-z0)*sn),y:hz+(eye-a)*k,d,k}
   };
   const fill=(col,...p)=>{
@@ -104,7 +111,7 @@ const Yard=(()=>{
    const name=type==='shop'?site.name:type==='stall'?'市場  •  MARKET':type==='post'?'P2':type==='crate'?'13':type==='pump'?'GAS':type==='beach'?'RESCUE':'SERVICE';
    jobs.push([p.d-Math.max(W,D)*.57,()=>text(project(x,z,H-.95),name.toUpperCase(),Math.max(8,p.k*.59),color)])
   }
-  const todo=y.goals.filter(q=>!q.hit);
+  const todo=lot&&!overview?[]:y.goals.filter(q=>!q.hit);
   function marker(q,label,col,radius){
    const p=project(q.x,q.z);
    if(p.d<2)return;
@@ -114,7 +121,7 @@ const Yard=(()=>{
    }
    jobs.push([p.d,()=>{
     const u=project(q.x,q.z,2.65+.16*Math.sin(y.t*3));
-    text(u,label,Math.min(w*.05,Math.max(w*.016,p.k*.8)),col);
+    text(u,label,overview?Math.max(14,Math.min(w,h)*.035):Math.min(w*.05,Math.max(w*.016,p.k*.8)),col);
     if(y.discovery&&p.d>3&&Math.abs(p.x-w/2)<w/2+3*p.k)Chassis.draw(c,{x:(p.x-w/2)/p.k,y:eye,z:p.d,f,cx:w/2,hz,grade:0},NS.models[site.car],-2.37-yaw,0,0,false,false,false,1,preview,day)
    }])
   }
@@ -126,7 +133,7 @@ const Yard=(()=>{
    if(p.d>1)jobs.push([p.d,()=>{line('#ff6327',p,project(q.x,q.z,.75),.33);line('#fff',project(q.x,q.z,.4),project(q.x,q.z,.52),.34)}])
   }
   jobs.sort((a,b)=>b[0]-a[0]);for(const [,draw] of jobs)draw();
-  if(preview)return;
+  if(preview||lot)return;
   Chassis.draw(c,{x:0,y:eye,z:8,f,cx:w/2,hz,grade:0},r.model,Math.min(.62,Math.max(-.62,y.a-y.dir)),0,r.s,r.brake,false,false,1,true,day);
   const size=Math.min(w*.24,h*.28),k=size/Math.max(y.xMax*2,y.zMax+9);
   c.save();c.translate(w*.042+size/2,h*.37+size*.5);c.scale(k,-k);c.translate(0,-(y.zMax-9)*.5);

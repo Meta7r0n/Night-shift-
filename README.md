@@ -1,6 +1,22 @@
-# Nightshift GT-R · v2.6 · Night League
+# Nightshift GT-R · v2.12.0 · Prestige
 
-The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 80 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Engine sounds and music are synthesized in the browser. Speeds and car ratings are arcade tuning values.
+**Pier 9** — Retry round on the results screen keeps the music rolling. A new event, pause restart or garage exit resets playback.
+
+**Workshop** — Clear the story for Lagoon pearl, Black cherry and Ultraviolet lights. Podium gold requires 58 gold results across all street drifts, Pier 9 and secret trials. The workshop shows progress against the goal.
+
+**Prestige** — At 80/80, choose Restart career in Profiles or Intros. Select one owned Lineage build, then confirm. Other cars and career progress reset. The chosen car keeps its parts and tuning. The three story rewards and gold paint remain available. Rivals run 6% faster at the selected pace. The completed driver becomes the recovery checkpoint until replaced.
+
+**Media** — The public source branch excludes private recordings and the credits movie. Supply the original assets in src/assets before running python3 build.py --hosted for the full soundtrack. Adding intro-theme.mp3 alongside main-track.mp3 makes the new theme the default and unlocks the classic menu loop in Intros after all nine discoveries.
+
+Finish all 40 career events and earn gold in all eight Pier 9 challenges to unlock the end credits film. It premieres after the final scene or on earning a missing gold after the championship. Replay it from Credits on the title screen or from the championship recap.
+
+All 40 main events open with a 7.5-second course preview. The 40 secret trials get 9.6-second flyovers with driving instructions, course landmarks and medal targets. Select Skip or press Space, Enter or Escape to jump to staging. Restarts, test drives and reduced motion bypass the sequence. The race soundtrack starts with the preview.
+
+Secret trials use the soundtrack of their origin venue except for Desert Trophy, which uses its dedicated guitar track. Race music continues through results and resets on exit or a standard restart.
+
+Choose 06 Tune In to play the 12-track soundtrack. Drag the dial for local volume and scrub below the display to seek. RDM shuffles the playlist, RPT repeats a song and DISP cycles between spectrum, waveform and off. Returning to the menu resumes the original menu music.
+
+The fictional Yokohama region spans the city, coast and mountains. Nine street venues connect to nine discovery lots, from the harbor to a fictional Colorado summit. The game has 42 cars and 80 events. A real-time 3D renderer draws cars in both the workshop and the race. The road uses perspective projection on Canvas. Main Menu loops across the intro, title, story, garage and menu screens. Tap Sound on during the intro or Press Start if the browser requires a gesture. Races and test drives pause the track until you return to a menu. Adjust Music and Music volume under Options → Audio. Tune In lists each race song by venue. Midtown Run and Denver Peak have independent recordings. Test drives use their venue’s music. Race songs start at the preview or countdown, continue through pause and results, and restart on retry outside Pier 9. Backgrounding the page silences playback. Desert Trophy uses Dismal from 10.50 seconds onward on every start, retry and loop. Other secret trials use their home course music. Speeds and car ratings are arcade tuning values.
 
 ## Driver profiles and recovery
 
@@ -19,7 +35,11 @@ Run `node test/saves.cjs` to check migration, profile isolation, save files and 
 
 On mobile, open the hosted game in your browser. For offline desktop play, open the bundled HTML in a modern browser. For development, open src/index.html or serve src/ as static files. The build uses no network dependencies. The gamepad icon opens the controls and settings.
 
-Skip the opening with a tap, click or Enter. Start from the title and use the arrows and Enter or tap a destination. Choose **Career** to open the world map, **My Garage** to change cars and parts, or **Records** to review your times. The Nightshift logo in the garage returns to the main menu. Replay Intro and Credits are in the footer.
+Choose **Intros** on the title screen. Play Skyline Years immediately, Midnight Run with three street cars or Countersteer with six. Each local profile remembers the chosen opening. Clear Midtown for the Lobster Labz door decal and Shonan for the Signal livery. Both are free under Garage → Style for base cars.
+
+Player 1 can feature an owned street build in the first and last course shots of every cut at 80/80. Win all street races, score 130% of the pass target on street drifts and earn gold on every Pier 9 and secret challenge. Remaining goals appear under Intros. Story completion is tracked separately. Secret cars stay out of the opening.
+
+Skip the opening with a tap, click or Enter. Start from the title and use the arrows and Enter or tap a destination. Choose **Career** to open the world map, **My Garage** to change cars and parts, or **Records** to review your times. The Nightshift logo in the garage returns to the main menu. Intros and Credits are in the footer.
 
 **Test Drive** offers five stock loaners and three routes. Use the left and right arrows or the on-screen controls to select a car. Each solo run shows its time and peak speed. Finishing, restarting or leaving a run preserves the garage, credits, records and career progress. Run `node test/launcher.cjs` to check the 15 combinations and driving assists.
 
@@ -70,7 +90,7 @@ Start with **Powder Run**. Brake before the ice warning, start the slide on pack
 
 ## Career and Workshop
 
-Choose **Career** or **Race → World map** to follow the Night League from Bayside to Denver. All nine territories have scenes on entry, halfway through the card and after the last required win. Choose **Continue story** from results or return to Career to catch up. Enter advances dialogue. Escape skips the current scene. Completed and skipped scenes save per driver and can be replayed from their territory. V2.5 saves keep their first nine scene flags. Denver offers a separate **Replay finale** button after all 40 events clear.
+Choose **Career** or **Race → World map** to follow the Night League from Bayside through Denver and back to Pier 9. All ten chapters have scenes on entry, halfway through the card and after the last required win. Choose **Continue story** from results or return to Career to catch up. Enter advances dialogue. Escape skips the current scene. Completed and skipped scenes save per driver and can be replayed from their territory. V2.5 saves keep their first nine scene flags. Tokyo Underground offers a separate **Replay finale** button after all 40 events clear.
 
 | Circuit rivals | Car | Driving style |
 | --- | --- | --- |
@@ -80,7 +100,7 @@ Choose **Career** or **Race → World map** to follow the Night League from Bays
 
 The HUD shows the named driver's distance from you. Win against the whole field for the stamp. The championship recap tracks Pier 9 golds and discoveries separately.
 
-Win every street race and meet every drift, clock and circuit target. Each region has four required events except Pier 9, which has eight. Quick Race stays open and its wins count. Secret trials remain optional. The first incomplete territory sets your story position. V2.4 drivers retain earned credits, cars and workshop tiers even if they have races to revisit. An earlier chapter reward cannot pay twice.
+Win every street race and meet every drift, clock and circuit target. Each chapter requires four events. Pier 9 Drift Series opens Summit. Clearing Denver unlocks Tokyo Underground at Pier 9 for four After Hours events. Early After Hours runs keep their medals and records but need fresh wins after the invitation. Previously completed seasons retain completion. Other Quick Race wins count as usual. Secret trials remain optional. The first incomplete territory sets your story position. V2.4 drivers retain earned credits, cars and workshop tiers even if they have races to revisit. An earlier chapter reward cannot pay twice.
 
 ### Pier 9 standings
 
@@ -106,6 +126,7 @@ The following signature races are part of each area's full card. Rewards require
 | 7 | Redwoods sprint | Free white rally rims |
 | 8 | Desert drift, 6,200 pts | Sunset pearl |
 | 9 | Denver Divide Drop, 6,500 pts | R35 and free Works livery |
+| 10 | Tokyo Underground · Pier 9 After Hours | Night League title and 1,500 CR |
 
 Start with 1,200 CR. Street finishes pay 250 CR, plus 350 for winning and 250 for a first win. Trial finishes pay 200 plus 150 per medal tier. A first recorded finish adds 150. Chapter bonuses start at 600 and increase by 100 each chapter. An already-owned reward car pays 500 extra. Failed attempts and discoveries pay no credits. Your browser saves progress locally for this site.
 
@@ -262,7 +283,7 @@ The edition ratings feed into acceleration, top speed and lateral grip. Each var
 
 ## Build and test
 
-Run `node test/story.cjs` for all required events, story milestones, medal upgrades and replay protection. Run `node test/world.cjs` to verify loop geometry, timing, progression, bonuses and save compatibility. Run `node test/ground.cjs` to check the road surface across the lap line. Run `node test/career.cjs` for credit, tuning, migration and visual checks. Use `node test/pace.cjs` to verify the eight new medal targets. Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. Run `node test/expansion.cjs` to check all nine turnoffs, reverse, scoring, Denver drift targets, the reward chain and save reload. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 1,680 street car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 126 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/desert.cjs` to check the highway exit and both discovery orders. Run `node test/redwoods.cjs` to check the forest route, persistence, lap seams, gearbox, landings and solo results across both series. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
+Run `node test/story.cjs` for all required events, story milestones, medal upgrades and replay protection. Run `node test/world.cjs` to verify loop geometry, timing, progression, bonuses and save compatibility. Run `node test/ground.cjs` to check the road surface across the lap line. Run `node test/career.cjs` for credit, tuning, migration and visual checks. Use `node test/pace.cjs` to verify the eight new medal targets. Run `python3 build.py` to bundle the scripts, fonts and art into dist/index.html. For the private site use `python3 build.py --hosted` to serve race songs separately from dist/music and keep the initial download small. Run `node test/expansion.cjs` to check all nine turnoffs, reverse, scoring, Denver drift targets, the reward chain and save reload. Run `node test/handling.cjs` to check the turnout at different speeds, steering release and cancellation, the opposite rail, card data and tuning effects. Run `node test/tracks.cjs` to simulate all 1,680 street car and event combinations and check ramps, gates, scoring and record isolation. Run `node test/runs.cjs` to simulate the 126 Bayside combinations and check control response, a late-shift loss, keys and personal bests. Run `node test/desert.cjs` to check the highway exit and both discovery orders. Run `node test/redwoods.cjs` to check the forest route, persistence, lap seams, gearbox, landings and solo results across both series. Run `node test/geometry.cjs` to check the finished meshes against length, body width, height and wheelbase targets in all three detail levels. It also tests 12 garage views per car, both racing detail levels, wheel animation and brake lights.
 
 Source files in src/ separate the simulation (engine.js), racing view (road.js), body dimensions and curves (profiles.js), body and trim construction (mesh.js), depth-buffered triangle rasterization (finish.js), car compositing and lighting effects (car.js), Web Audio (audio.js) and menu, input and game loop (game.js). Fonts are Inter and Barlow Condensed. Their OFL licenses are included in src/assets and the bundled HTML.
 

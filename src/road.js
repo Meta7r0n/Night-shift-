@@ -81,17 +81,17 @@ const City=(()=>{
    q.beginPath();q.moveTo(-13,-32);q.lineTo(15,0);q.lineTo(-13,32);q.stroke();arrows.push(b)
   }
  }
- function init(can,quality=1){
+ function init(can,quality=1,viewport=null){
   c=can.getContext('2d',{alpha:false});
-  const d=can.getBoundingClientRect();
+  const d=viewport||can.getBoundingClientRect();
   let pixel=Math.min(window.devicePixelRatio||1,2,Math.sqrt(1780000/(d.width*d.height)))*quality;
   w=can.width=Math.max(10,Math.round(d.width*pixel));h=can.height=Math.max(10,Math.round(d.height*pixel));
   prepare();c.lineJoin='round';c.lineCap='butt';c.imageSmoothingEnabled=true
  }
 
  function render(r,options,dt=0){
-  if(r.yard)return Yard.draw(c,w,h,r);
-  const fork=!r.event.afterHours&&!r.drag&&!r.spur&&r.venue.turnout;
+  if(r.yard)return Yard.draw(c,w,h,r,false,options.fly?.lot);
+  const fork=!options.opening&&!r.event.afterHours&&!r.drag&&!r.spur&&r.venue.turnout;
   const {curve,heading,height,at}=r.route,garage=r.garage,mid=r.region==='mid',hill=r.mode==='hill',mountain=r.region==='summit'&&!hill,coast=r.coast,day=hill||r.snow||r.fuji||coast||r.backcountry;
   const tunnel=s=>!day&&!garage&&!mid&&!mountain&&s>=1300&&s<=1650,bridge=s=>!day&&!garage&&!mid&&!mountain&&s>280&&s<812;
   const portrait=w/h<1.1;
@@ -99,13 +99,15 @@ const City=(()=>{
   lastTime=r.t;
   const wide=options.cam===1;
   let f=Math.min(h*1.19,w*1.061)*(1-r.burst*.07);
-  const dist=(portrait?4.85:5.59)+(wide?1.54:0)+(r.backcountry?.84:coast?.65:0),lift=(portrait?1.94:1.787)+(wide?(garage?.64:1.12):0)+(r.backcountry?.83:coast?.72:0);
+  const fly=options.fly;
+  const dist=(fly?.back||0)+(portrait?4.85:5.59)+(wide?1.54:0)+(r.backcountry?.84:coast?.65:0),lift=(fly?.up||0)+(portrait?1.94:1.787)+(wide?(garage?.64:1.12):0)+(r.backcountry?.83:coast?.72:0);
   if(garage)f*=.89;
   if(day)f*=r.backcountry?(portrait?.78:.86):coast?(portrait?.84:.9):.932;
   const station=at(r.s),camAngle=station.a+(heading(r.s+(garage?9:day?15:22))-station.a)*(garage?.29:.38)+r.steer*.018;
   const sn=Math.sin(camAngle),cs=Math.cos(camAngle);
   let offset=r.x*(garage?.84:.905)-r.steer*.32-r.slide*.19;
   let cx=w*.5,hz=h*(r.backcountry?.398:coast?(portrait?.401:wide?.369:.414):portrait?.423:wide?.396:.437)+(height(r.s+10)-station.y)*f*.079;
+  if(fly){offset+=fly.side;hz-=h*fly.drop}
   if(r.rally)hz+=r.bump*h*.052;
   let shake=options.shake===false||options.still?0:r.shock*h*.018;
   if(shake>0){cx+=shake*Math.sin(r.t*120);hz+=shake*Math.sin(r.t*82)}
@@ -694,7 +696,8 @@ const City=(()=>{
    Chassis.draw(c,{x:(p.x-cx)/p.k,y:a.y,z:p.z,f,cx,hz,grade:0},NS.models[r.venue.rewardCar],-2.39,0,0,false,false,false,1,false,true)
   }
   const vehicles=r.ai.map(a=>({s:a.s,off:a.x,id:a.id,brake:a.brake,yaw:a.yaw||0}));
-  vehicles.push({s:r.s,off:r.x,id:r.model.id,yaw:r.yaw,user:true});vehicles.sort((a,b)=>b.s-a.s);
+  if(!options.sceneryOnly)vehicles.push({s:r.s,off:r.x,id:r.model.id,yaw:r.yaw,user:true});
+  vehicles.sort((a,b)=>b.s-a.s);
   for(let a of vehicles){
    let p=!!a.user;vehicle(a.s,a.off,a.yaw,p?r.roll:0,a.id,a.brake||p&&(r.brake||Math.abs(r.slide)>.1),p&&r.boost,p&&r.pop>0,p)
   }
@@ -716,7 +719,7 @@ const City=(()=>{
    const a=i*7.16,b=(r.t*2+i*.261)%1,dx=w*Math.sin(a),dy=h*Math.cos(a);
    line('#a2daff80',1+2*b,{x:cx+dx*(.4+b*.27),y:hz+dy*(.4+b*.27)},{x:cx+dx*(.48+b*.29),y:hz+dy*(.48+b*.29)})
   }
-  if(!hill&&!r.snow&&!r.spur&&!r.rally&&!r.drag&&!garage&&r.t>1){
+  if(!options.opening&&!hill&&!r.snow&&!r.spur&&!r.rally&&!r.drag&&!garage&&r.t>1){
    const future=curve(r.s+Math.min(90,Math.max(33,r.v*1.52)));
    if(Math.abs(future)>.0028&&r.target-r.s>130){
     const size=Math.min(w*.063,h*.082);

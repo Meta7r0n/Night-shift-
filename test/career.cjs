@@ -66,7 +66,7 @@ for(let i=0;i<840;i++)for(const r of [stock,tuned])r.tick(1/120,{gas:true});
 assert.ok(tuned.v>stock.v);
 assert.equal(stock.model.custom,undefined);
 const render=(a,angle)=>Finish.draw(a,{angle,level:2,oy:1.6,oz:9.2,pivot:2,cx:370,cy:270,f:750,ss:1,s:12}).rgba.slice();
-for(const [slot,angle] of Object.entries({rim:1.4,wing:.55,paint:1.2,lights:2.65,exhaust:.55,decal:1.4})){
+for(const [slot,angle] of Object.entries({rim:1.4,wing:.55,paint:1.2,lights:2.65,exhaust:.55,decal:1.4,livery:1.4})){
  const factory=render(m,angle);
  for(let i=1;i<C.catalog[slot].length;i++){
   const pixels=render(C.model(NS.blank(),m,{[slot]:i}),angle);
